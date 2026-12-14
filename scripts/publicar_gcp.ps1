@@ -41,9 +41,16 @@ function Invoke-Checked {
         [Parameter(Mandatory = $true)]
         [string[]]$Argumentos
     )
-    & $Comando @Argumentos
-    if ($LASTEXITCODE -ne 0) {
-        throw "Falha ao executar: $Comando $($Argumentos -join ' ') (exit code $LASTEXITCODE)"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $Comando @Argumentos | Out-Host
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+    if ($code -ne 0) {
+        throw "Falha ao executar: $Comando $($Argumentos -join ' ') (exit code $code)"
     }
 }
 
@@ -119,7 +126,7 @@ $gcsDbUri = "gs://$BucketName/$ObjetoGcs"
 $gcsShaUri = "$gcsDbUri.sha256"
 
 Write-Host "2/6 Verificando snapshot SQLite em $gcsDbUri..."
-& gcloud storage ls $gcsDbUri --project $ProjectId 2>$null | Out-Null
+$prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & gcloud storage ls $gcsDbUri --project $ProjectId *>$null } finally { $ErrorActionPreference = $prevEap }
 $snapshotExisteNoGcs = ($LASTEXITCODE -eq 0)
 
 if (-not $snapshotExisteNoGcs -or $EnviarBanco) {

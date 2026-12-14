@@ -35,12 +35,22 @@ function Invoke-GCloud {
         [string[]]$ArgsGcloud,
         [switch]$PermitirErro
     )
-    & gcloud @ArgsGcloud
-    $code = $LASTEXITCODE
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($PermitirErro) {
+            & gcloud @ArgsGcloud *>$null
+        } else {
+            & gcloud @ArgsGcloud | Out-Host
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
     if (-not $PermitirErro -and $code -ne 0) {
         throw "Falha ao executar: gcloud $($ArgsGcloud -join ' ') (exit code $code)"
     }
-    return $code
+    return [int]$code
 }
 
 function New-HexAleatorio {
@@ -75,7 +85,7 @@ function Ensure-Secret {
         ) | Out-Null
     }
 
-    $versoes = & gcloud secrets versions list $SecretName --project $Project --filter="state=ENABLED" --format="value(name)" 2>$null
+    $prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $versoes = & gcloud secrets versions list $SecretName --project $Project --filter="state=ENABLED" --format="value(name)" 2>$null } finally { $ErrorActionPreference = $prevEap }
     $temVersaoAtiva = ($LASTEXITCODE -eq 0) -and (-not [string]::IsNullOrWhiteSpace(($versoes -join '')))
 
     if ($Rotacionar -or -not $temVersaoAtiva) {
