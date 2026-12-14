@@ -315,6 +315,123 @@ class RevisaoEditorialE2ETest(unittest.TestCase):
                 chave_adi, decisao='aprovar', revisor='Outro', caminho_banco=self.banco
             )
 
+    def test_aviso_explicito_falha_gcs_e_isolamento_temporarios(self):
+        import concurrent.futures
+        import time
+        from unittest.mock import patch
+
+        from constituicao.persistencia_gcs import PersistenciaGCSError, enviar_snapshot_gcs
+
+        executar_sentinela_stf(self.banco, transporte=_transporte_com_dois_acordaos)
+
+        app = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'REVISAO_TOKEN': 'tok-gcs-123',
+            }
+        )
+        client = app.test_client()
+        client.post('/revisao/entrar', data={'revisor': 'Boni', 'token': 'tok-gcs-123'})
+        html_painel = client.get('/revisao').get_data(as_text=True)
+        m_csrf = re.search(r'name="csrf_token" value="([^"]+)"', html_painel)
+        assert m_csrf is not None
+        csrf = m_csrf.group(1)
+
+        headers_bearer = {'Authorization': 'Bearer tok-gcs-123'}
+        cands = client.get('/api/revisao/candidatos', headers=headers_bearer).get_json()[
+            'candidatos'
+        ]
+        cand_1, cand_2 = cands[0], cands[1]
+
+        with patch(
+            'constituicao.web.sincronizar_se_configurado',
+            side_effect=PersistenciaGCSError('falha simulada GCS'),
+        ):
+            r_form = client.post(
+                '/revisao/decidir',
+                data={
+                    'csrf_token': csrf,
+                    'chave': cand_1['chave'],
+                    'decisao': 'rejeitar',
+                    'motivo': 'Teste falha GCS form',
+                },
+                follow_redirects=True,
+            )
+            self.assertEqual(r_form.status_code, 200)
+            corpo_form = r_form.get_data(as_text=True)
+            self.assertIn('GCS', corpo_form)
+            self.assertIn('revisao-alerta erro', corpo_form)
+
+            r_api = client.post(
+                f'/api/revisao/candidatos/{cand_2["chave"]}/decisao',
+                headers=headers_bearer,
+                json={'decisao': 'rejeitar', 'revisor': 'Boni', 'motivo': 'Teste falha GCS api'},
+            )
+            self.assertEqual(r_api.status_code, 200)
+            payload_api = r_api.get_json()
+            self.assertIs(payload_api['sincronizado_gcs'], False)
+            self.assertIn('falha simulada GCS', payload_api['aviso_gcs'])
+
+        # Falha de I/O durante backup/sync GCS também não deve devolver HTTP 500
+        executar_sentinela_stf(
+            self.banco,
+            transporte=lambda _payload: {
+                'total': 1,
+                'documentos': [
+                    {
+                        'id': 'sjur950099',
+                        'titulo': 'ADI 9.999',
+                        'classe': 'ADI',
+                        'numero': '9999',
+                        'orgao_julgador': 'Plenário',
+                        'relator': 'Min. Teste',
+                        'julgamento_data': '2026-11-25',
+                        'publicacao_data': '2026-12-01',
+                        'ementa': 'Teste de resiliência OSError no sync.',
+                        'legislacao_citada_texto': 'CF-1988 ART-00001',
+                    }
+                ],
+            },
+        )
+        cand_3 = client.get('/api/revisao/candidatos', headers=headers_bearer).get_json()[
+            'candidatos'
+        ][0]
+        with patch(
+            'constituicao.web.sincronizar_se_configurado',
+            side_effect=OSError('disco cheio simulado'),
+        ):
+            r_io = client.post(
+                f'/api/revisao/candidatos/{cand_3["chave"]}/decisao',
+                headers=headers_bearer,
+                json={'decisao': 'rejeitar', 'revisor': 'Boni', 'motivo': 'Teste OSError'},
+            )
+            self.assertEqual(r_io.status_code, 200)
+            self.assertIs(r_io.get_json()['sincronizado_gcs'], False)
+
+        # Uploads concorrentes ao GCS não colidem em arquivo temporário fixo
+        enviados: list[str] = []
+
+        def _enviar_lento(url: str, dados: bytes, headers: dict[str, str], timeout: float) -> None:
+            time.sleep(0.05)
+            enviados.append(url)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            futs = [
+                pool.submit(
+                    enviar_snapshot_gcs,
+                    bucket='meu-bucket',
+                    origem=self.banco,
+                    obter_token=lambda: 'tok',
+                    enviar=_enviar_lento,
+                )
+                for _ in range(2)
+            ]
+            shas = [f.result() for f in futs]
+        self.assertEqual(len(shas), 2)
+        self.assertEqual(shas[0], shas[1])
+        self.assertEqual(len(enviados), 4)
+
 
 if __name__ == '__main__':
     unittest.main()

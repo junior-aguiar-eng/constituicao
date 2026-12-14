@@ -8,7 +8,11 @@ from pathlib import Path
 
 from constituicao.consultas import (
     buscar_global,
+    listar_atualizacoes_editoriais,
+    listar_dispositivos_destaque,
     listar_secoes,
+    listar_sumulas_vinculantes,
+    listar_temas_repercussao_geral,
     obter_dispositivo_por_slug,
     obter_timeline_dispositivo,
     obter_titulo,
@@ -139,6 +143,59 @@ class ConsultasReadOnlyTest(unittest.TestCase):
                 obter_timeline_dispositivo('item-7', limit=200, caminho_banco=banco)
             with self.assertRaises(ValueError):
                 obter_timeline_dispositivo('item-7', offset=-1, caminho_banco=banco)
+
+    def test_indices_sumulas_vinculantes_rg_atualizacoes_e_destaques(self):
+        from constituicao.vigilancia.editorial import decidir_candidato
+        from constituicao.vigilancia.sentinela_stf import executar_sentinela_stf
+        from test_editorial_mcp import _transporte_com_dois_acordaos
+
+        with tempfile.TemporaryDirectory() as tmp:
+            banco = Path(tmp) / 'cf-stf.sqlite3'
+            ingerir_dados(_payload_denso(10), banco, ano_maximo=2026)
+
+            # Súmulas vinculantes ordenadas numericamente e filtráveis
+            svs = listar_sumulas_vinculantes(caminho_banco=banco)
+            self.assertEqual(len(svs), 2)
+            self.assertEqual([s['numero_sv'] for s in svs], [11, 56])
+            self.assertEqual(svs[0]['dispositivos'][0]['slug'], 'art-1-inc-iii')
+            svs_filtradas = listar_sumulas_vinculantes(q='algemas', caminho_banco=banco)
+            self.assertEqual([s['numero_sv'] for s in svs_filtradas], [11])
+
+            # Temas de Repercussão Geral com filtro e paginação
+            rg = listar_temas_repercussao_geral(caminho_banco=banco)
+            self.assertEqual(rg['total'], 1)
+            self.assertEqual(rg['temas'][0]['numero_tema'], 1375)
+            self.assertEqual(rg['temas'][0]['dispositivos'][0]['slug'], 'art-1-inc-iii')
+            rg_vazio = listar_temas_repercussao_geral(q='termo-inexistente', caminho_banco=banco)
+            self.assertEqual(rg_vazio['total'], 0)
+            self.assertEqual(rg_vazio['temas'], [])
+
+            # Atualizações editoriais: vazio inicialmente, populado após aprovação humana
+            self.assertEqual(listar_atualizacoes_editoriais(caminho_banco=banco), [])
+            executar_sentinela_stf(banco, transporte=_transporte_com_dois_acordaos)
+            from constituicao.vigilancia.editorial import listar_candidatos
+
+            cand = listar_candidatos(estado='pendente', caminho_banco=banco)['candidatos'][0]
+            decidir_candidato(
+                cand['chave'],
+                decisao='aprovar',
+                revisor='Editor',
+                dispositivo_id_final='art-1-inc-iii',
+                motivo='Confirmado no inteiro teor.',
+                caminho_banco=banco,
+            )
+            atuls = listar_atualizacoes_editoriais(caminho_banco=banco)
+            self.assertEqual(len(atuls), 1)
+            self.assertEqual(atuls[0]['dispositivo_slug'], 'art-1-inc-iii')
+            self.assertEqual(atuls[0]['motivo'], 'Confirmado no inteiro teor.')
+            self.assertNotEqual(atuls[0]['titulo'], 'Decisão oficial do STF')
+            self.assertIn(atuls[0]['titulo'], {'ADI 8.888', 'ADPF 1.555'})
+            self.assertTrue(len(atuls[0]['sintese']) > 20)
+
+            # Dispositivos destaque por volume de julgados
+            destaques = listar_dispositivos_destaque(limite=3, caminho_banco=banco)
+            self.assertGreaterEqual(len(destaques), 2)
+            self.assertEqual(destaques[0]['slug'], 'art-1')
 
 
 if __name__ == '__main__':

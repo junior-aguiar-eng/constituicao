@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body>
+  <a class="pular" href="#conteudo-capa">Ir para o conteúdo principal</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="capa-wrap" id="conteudo-capa" tabindex="-1">
+    <section class="capa-hero" aria-labelledby="capa-titulo">
+      <p class="leitor-kicker">Constituição Federal de 1988 · Dados Públicos Oficiais do STF</p>
+      <h1 id="capa-titulo">Estude a Constituição de 1988 com linhas do tempo jurisprudenciais do STF</h1>
+      <p class="capa-sub">
+        Cada artigo, parágrafo, inciso e alínea com precedentes oficiais do Supremo Tribunal Federal
+        organizados cronologicamente logo abaixo da norma — sem poluição visual e sem doutrina comercial.
+      </p>
+
+      <div class="capa-busca-box">
+        <div class="busca-topo busca-capa">
+          <span class="lupa" aria-hidden="true">⌕</span>
+          <input id="busca-global" type="search" placeholder="Buscar artigo, inciso, ADI, Tema RG ou Súmula Vinculante…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência do STF">
+          <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
+          <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
+          <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+        </div>
+      </div>
+
+      <div class="capa-acoes">
+        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Começar leitura pelo Título I →</a>
+        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
+        <a href="{{ url_for('indice_sumulas_vinculantes') }}" class="btn-titulo-anterior">Súmulas Vinculantes</a>
+        <a href="{{ url_for('indice_repercussao_geral') }}" class="btn-titulo-anterior">Repercussão Geral</a>
+      </div>
+
+      <dl class="capa-stats" aria-label="Números da base oficial">
+        <div>
+          <dt>Seções da CF/88</dt>
+          <dd>{{ stats.secoes }}</dd>
+        </div>
+        <div>
+          <dt>Dispositivos catalogados</dt>
+          <dd>{{ stats.dispositivos }}</dd>
+        </div>
+        <div>
+          <dt>Precedentes do STF</dt>
+          <dd>{{ stats.julgados }}</dd>
+        </div>
+        <div>
+          <dt>Vínculos por dispositivo</dt>
+          <dd>{{ stats.vinculos }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="capa-bloco" aria-labelledby="sec-titulos">
+      <div class="capa-bloco-topo">
+        <h2 id="sec-titulos">Navegue por Título da Constituição</h2>
+        <span class="capa-bloco-nota">Leitura focada: um título por vez em cena</span>
+      </div>
+      <div class="capa-grade-titulos">
+        {% for s in secoes %}
+        <a href="{{ url_for('ver_titulo', slug=s.id) }}" class="capa-card-titulo">
+          <span class="capa-card-rotulo">{{ s.rotulo }}</span>
+          <span class="capa-card-meta">
+            {% if s.faixa %}{{ s.faixa }} · {% endif %}{{ s.total_julgados }} decisões do STF
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if destaques %}
+    <section class="capa-bloco" aria-labelledby="sec-destaques">
+      <div class="capa-bloco-topo">
+        <h2 id="sec-destaques">Dispositivos mais densos em jurisprudência</h2>
+        <span class="capa-bloco-nota">Acesso direto à linha do tempo inline</span>
+      </div>
+      <div class="capa-grade-destaques">
+        {% for d in destaques %}
+        <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.slug) }}" class="capa-card-disp">
+          <div class="capa-card-disp-topo">
+            <strong>{{ d.rotulo_completo }}</strong>
+            <span class="badge-cat{{ ' vinc' if d.total_vinculantes > 0 else '' }}">{{ d.total_julgados }} julgados</span>
+          </div>
+          <p>{{ d.texto }}</p>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="capa-radar" aria-labelledby="sec-radar">
+      <div>
+        <p class="leitor-kicker">Acompanhamento Semanal · 100% Revisão Humana</p>
+        <h2 id="sec-radar">Radar Semanal do Supremo</h2>
+        <p class="capa-radar-texto">
+          Receba o resumo das novas decisões constitucionais do STF revisadas e vinculadas aos
+          dispositivos exatos da CF/88, sem ruído e sem spam.
+        </p>
+      </div>
+      {% if newsletter_action %}
+      <form method="post" action="{{ newsletter_action }}" class="capa-radar-form" target="_blank" rel="noopener noreferrer">
+        <label class="capa-radar-campo">
+          <span class="sr-only">Seu e-mail</span>
+          <input type="email" name="email" required placeholder="seu@email.com.br" autocomplete="email" aria-label="Seu e-mail para o Radar Semanal do Supremo">
+        </label>
+        <button type="submit" class="btn-proximo-titulo">Assinar gratuitamente</button>
+        <p class="capa-radar-lgpd">Ao assinar, você concorda com nossa <a href="{{ url_for('pagina_privacidade') }}">Política de Privacidade (LGPD)</a>. Cancelamento em 1 clique.</p>
+      </form>
+      {% else %}
+      <div class="capa-radar-cta">
+        <a href="{{ url_for('pagina_atualizacoes') }}" class="btn-proximo-titulo">Ver trilha de atualizações →</a>
+        <a href="{{ url_for('pagina_contato') }}" class="btn-titulo-anterior">Falar com a curadoria</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+      <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+      <nav class="rodape-links" aria-label="Links institucionais">
+        <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+        <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+        <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+        <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
+  <script src="{{ asset_url('js/app.js') }}" defer></script>
+</body>
+</html>

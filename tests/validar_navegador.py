@@ -115,10 +115,16 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         ),
                     )
 
-                    # 1. Abre raiz -> redireciona para Título I
+                    # 1. Abre capa editorial na raiz / e navega para Título I
                     page.goto(f'{base_url}/', wait_until='networkidle')
-                    assert '/titulo/titulo-1' in page.url, f'URL inesperada: {page.url}'
                     assert 'Constituição e o Supremo' in page.locator('.marca-nome').inner_text()
+                    assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
+                    assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
+                    _checar_sem_overflow(page, f'{nome_vp}/capa')
+
+                    page.locator('.capa-acoes .btn-proximo-titulo').click()
+                    page.wait_for_load_state('networkidle')
+                    assert '/titulo/titulo-1' in page.url, f'URL inesperada: {page.url}'
                     assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
                     assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/titulo-1')
@@ -170,10 +176,13 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     )
                     _checar_sem_overflow(page, f'{nome_vp}/proximo-titulo')
 
-                    # 4. Paginação progressiva 6 + 10 em dispositivo denso
+                    # 4. Paginação progressiva 6 + 10 em dispositivo denso (SSR sem duplicação)
                     alvo_denso = '/cf/art-5-inc-lv' if usando_base_completa else '/cf/art-1'
                     page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
                     page.locator('.cf-bloco.aberto .tl-card').first.wait_for(state='visible')
+                    assert page.locator('.cf-bloco.aberto .inline-tl').count() == 1, (
+                        'Hidratação SSR não pode duplicar .inline-tl.'
+                    )
                     cards_iniciais = page.locator('.cf-bloco.aberto .tl-card').count()
                     assert cards_iniciais == 6, (
                         f'Esperava 6 cards iniciais em {alvo_denso}, veio {cards_iniciais}'
@@ -184,7 +193,26 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     page.wait_for_function(
                         "() => document.querySelectorAll('.cf-bloco.aberto .tl-card').length === 16"
                     )
+                    # Cópia de citação forense em cartão expandido
+                    primeiro_card = page.locator('.cf-bloco.aberto .tl-card').first
+                    primeiro_card.locator('summary').click()
+                    btn_copiar = primeiro_card.locator('.btn-copiar-citacao')
+                    btn_copiar.wait_for(state='visible')
+                    btn_copiar.click()
+                    assert 'Copiado' in btn_copiar.inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/denso-16')
+
+                    # 4b. Índices orgânicos e páginas institucionais sem overflow
+                    for rota_extra in (
+                        '/sumulas-vinculantes',
+                        '/repercussao-geral',
+                        '/atualizacoes',
+                        '/sobre',
+                        '/privacidade',
+                    ):
+                        page.goto(f'{base_url}{rota_extra}', wait_until='networkidle')
+                        _checar_sem_overflow(page, f'{nome_vp}{rota_extra}')
+                    page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
 
                     # 5. Leitura focada no desktop (1440px) / Drawer no mobile (360px)
                     if nome_vp == 'desktop':

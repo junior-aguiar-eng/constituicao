@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import hmac
 import os
 import re
 import secrets
+import sqlite3
+import time
+import unicodedata
+from collections import deque
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
 
 from flask import (
@@ -20,6 +26,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -29,8 +36,12 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from . import SCHEMA_VERSION
 from .consultas import (
     buscar_global,
+    listar_atualizacoes_editoriais,
+    listar_dispositivos_destaque,
     listar_secoes,
     listar_slugs_para_sitemap,
+    listar_sumulas_vinculantes,
+    listar_temas_repercussao_geral,
     obter_dispositivo_por_slug,
     obter_estatisticas_gerais,
     obter_timeline_dispositivo,
@@ -49,15 +60,15 @@ from .vigilancia.editorial import (
     resumo_execucoes_vigilancia,
 )
 
-CSP_PADRAO = (
-    "default-src 'self'; "
-    "img-src 'self' data:; "
-    "style-src 'self'; "
-    "script-src 'self'; "
-    "base-uri 'self'; "
-    "frame-ancestors 'none'; "
-    "form-action 'self'"
-)
+RE_HOST_SEGURO = re.compile(r'^[A-Za-z0-9.-]+(?::\d{1,5})?$')
+RE_CARACTERES_PROIBIDOS_URL = re.compile(r'[\s;"\'<>\\]')
+
+ACAO_EC_ROTULO: dict[str, str] = {
+    'alterado': 'Redação alterada',
+    'incluido': 'Dispositivo incluído',
+    'revogado': 'Dispositivo revogado',
+    'referencia': 'Emenda Constitucional',
+}
 
 RE_LEAD_DISPOSITIVO = re.compile(
     r'^(Art\.\s*[0-9A-Z]+[º°]?(?:-[A-Z]+)?\s*[—\u2013-]|'
@@ -70,6 +81,163 @@ RE_LEAD_DISPOSITIVO = re.compile(
 )
 
 SECAO_PADRAO = 'titulo-1'
+
+
+def _url_https_segura(url: str) -> str | None:
+    """Valida URL HTTPS segura (sem quebras de linha, espaços ou delimitadores CSP/HTML)."""
+    limpa = url.strip()
+    if not limpa or RE_CARACTERES_PROIBIDOS_URL.search(limpa):
+        return None
+    parsed = urlparse(limpa)
+    if parsed.scheme != 'https' or not parsed.netloc or '@' in parsed.netloc:
+        return None
+    if not RE_HOST_SEGURO.match(parsed.netloc):
+        return None
+    return limpa
+
+
+def _origem_https_segura(url: str) -> str | None:
+    """Extrai origem `https://host` validada para diretivas CSP (rejeita delimitadores)."""
+    limpa = _url_https_segura(url)
+    if not limpa:
+        return None
+    parsed = urlparse(limpa)
+    return f'https://{parsed.netloc}'
+
+
+def _montar_csp(*, newsletter_action: str = '', analytics_script_src: str = '') -> str:
+    form_actions = ["'self'"]
+    script_srcs = ["'self'"]
+    connect_srcs = ["'self'"]
+
+    origem_news = _origem_https_segura(newsletter_action)
+    if origem_news:
+        form_actions.append(origem_news)
+
+    origem_analytics = _origem_https_segura(analytics_script_src)
+    if origem_analytics:
+        script_srcs.append(origem_analytics)
+        connect_srcs.append(origem_analytics)
+
+    return (
+        "default-src 'self'; "
+        "img-src 'self' data:; "
+        "style-src 'self'; "
+        f'script-src {" ".join(script_srcs)}; '
+        f'connect-src {" ".join(connect_srcs)}; '
+        "base-uri 'self'; "
+        "frame-ancestors 'none'; "
+        f'form-action {" ".join(form_actions)}'
+    )
+
+
+def _normalizar_ssr(texto: str) -> str:
+    return (
+        unicodedata.normalize('NFKD', texto)
+        .encode('ascii', 'ignore')
+        .decode('ascii')
+        .lower()
+        .strip()
+    )
+
+
+def _formatar_divergencia_ssr(div: Any) -> str | None:
+    if not isinstance(div, dict):
+        return None
+    partes: list[str] = []
+    if isinstance(div.get('julgamento'), dict):
+        j = div['julgamento']
+        partes.append(
+            f'Data de julgamento: captura {j.get("captura") or "—"} '
+            f'vs. índice STF {j.get("indice_stf") or "—"}'
+        )
+    if isinstance(div.get('publicacao'), dict):
+        p = div['publicacao']
+        partes.append(
+            f'Publicação: captura {p.get("captura") or "—"} '
+            f'vs. índice STF {p.get("indice_stf") or "—"}'
+        )
+    if not partes:
+        return None
+    return f'Divergência registrada na fonte oficial — {" · ".join(partes)}.'
+
+
+def _agrupar_timeline_ssr(
+    timeline: dict[str, Any] | None,
+    julgado_destaque: str | None,
+) -> list[dict[str, Any]]:
+    """Monta itens ordenados (grupos por ano + marcos de EC) idênticos à espinha do front-end."""
+    if not timeline:
+        return []
+    destaque_norm = _normalizar_ssr(julgado_destaque) if julgado_destaque else ''
+    grupos: list[dict[str, Any]] = []
+    por_ano: dict[str, dict[str, Any]] = {}
+    for j in timeline.get('julgados') or []:
+        chave_ano = str(j['ano']) if j.get('ano') else 'S/ data'
+        if chave_ano not in por_ano:
+            g = {'tipo': 'grupo', 'ano': chave_ano, 'itens': [], 'tem_vinculante': False}
+            por_ano[chave_ano] = g
+            grupos.append(g)
+        item = dict(j)
+        item['eh_destaque'] = bool(
+            destaque_norm
+            and (
+                _normalizar_ssr(str(j.get('julgado_id') or '')) == destaque_norm
+                or _normalizar_ssr(str(j.get('titulo') or '')) == destaque_norm
+            )
+        )
+        item['divergencia_texto'] = _formatar_divergencia_ssr(j.get('divergencia_data'))
+        g = por_ano[chave_ano]
+        g['itens'].append(item)
+        if j.get('vinculante'):
+            g['tem_vinculante'] = True
+
+    marcos_ordenados = sorted(
+        timeline.get('marcos_emenda') or [],
+        key=lambda m: int(m.get('ano') or 0),
+        reverse=True,
+    )
+    marcos_inseridos: set[str] = set()
+    itens_eixo: list[dict[str, Any]] = []
+
+    def _adicionar_marco(m: dict[str, Any]) -> None:
+        rot = str(m.get('rotulo') or '')
+        if not rot or rot in marcos_inseridos:
+            return
+        marcos_inseridos.add(rot)
+        acao = str(m.get('acao') or 'referencia')
+        itens_eixo.append(
+            {
+                'tipo': 'marco_ec',
+                'rotulo': rot,
+                'detalhe': ACAO_EC_ROTULO.get(acao, 'Emenda Constitucional'),
+                'texto_original': str(m.get('texto_original') or rot),
+            }
+        )
+
+    anos_num = [int(g['ano']) for g in grupos if g['ano'].isdigit()]
+    min_ano_vis = min(anos_num) if anos_num else None
+
+    for idx_g, grupo in enumerate(grupos):
+        ano_atual = int(grupo['ano']) if grupo['ano'].isdigit() else None
+        ano_ant = (
+            int(grupos[idx_g - 1]['ano'])
+            if idx_g > 0 and grupos[idx_g - 1]['ano'].isdigit()
+            else None
+        )
+        if ano_atual is not None and ano_ant is not None:
+            for m in marcos_ordenados:
+                ano_m = int(m.get('ano') or 0)
+                if ano_ant >= ano_m > ano_atual:
+                    _adicionar_marco(m)
+        itens_eixo.append(grupo)
+
+    if min_ano_vis is not None:
+        for m in marcos_ordenados:
+            if int(m.get('ano') or 0) <= min_ano_vis:
+                _adicionar_marco(m)
+
+    return itens_eixo
 
 
 def _partir_texto_dispositivo(texto: str, tipo_no: str) -> tuple[str, str]:
@@ -107,11 +275,17 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     env_atual = (os.environ.get('CONSTITUICAO_ENV') or 'development').strip().lower()
     eh_producao = env_atual == 'production'
     public_url_env = (os.environ.get('CONSTITUICAO_PUBLIC_URL') or '').strip().rstrip('/')
+    newsletter_env = (os.environ.get('CONSTITUICAO_NEWSLETTER_ACTION') or '').strip()
+    analytics_src_env = (os.environ.get('CONSTITUICAO_ANALYTICS_SCRIPT') or '').strip()
+    analytics_dom_env = (os.environ.get('CONSTITUICAO_ANALYTICS_DOMAIN') or '').strip()
     app.config.update(
         SECRET_KEY=secret_env or secrets.token_hex(32),
         DB_PATH=caminho_banco_padrao(),
         REVISAO_TOKEN=revisao_token_env,
         PUBLIC_BASE_URL=public_url_env,
+        NEWSLETTER_ACTION=newsletter_env,
+        ANALYTICS_SCRIPT_SRC=analytics_src_env,
+        ANALYTICS_DOMAIN=analytics_dom_env,
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
         SESSION_COOKIE_NAME='__session',
@@ -125,6 +299,61 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
+
+    static_dir = Path(app.static_folder or (Path(__file__).resolve().parent / 'static'))
+    cache_hashes_static: dict[str, str] = {}
+
+    def _hash_asset(filename: str) -> str:
+        if filename in cache_hashes_static:
+            return cache_hashes_static[filename]
+        alvo = static_dir / filename
+        if alvo.is_file():
+            digest = hashlib.sha256(alvo.read_bytes()).hexdigest()[:10]
+            cache_hashes_static[filename] = digest
+            return digest
+        return ''
+
+    def asset_url(filename: str) -> str:
+        base_static = url_for('static', filename=filename)
+        v = _hash_asset(filename)
+        return f'{base_static}?v={v}' if v else base_static
+
+    app.jinja_env.globals['asset_url'] = asset_url
+
+    @app.context_processor
+    def injetar_telemetria_opcional() -> dict[str, str]:
+        src_seguro = _url_https_segura(str(app.config.get('ANALYTICS_SCRIPT_SRC') or '')) or ''
+        return {
+            'analytics_script_src': src_seguro,
+            'analytics_domain': str(app.config.get('ANALYTICS_DOMAIN') or '').strip(),
+        }
+
+    # Rate-limit em memória para tentativas falhas de login editorial (por IP)
+    max_tentativas_login = 10
+    janela_login_seg = 15 * 60
+    falhas_login_por_ip: dict[str, deque[float]] = {}
+
+    def _ip_cliente() -> str:
+        return (request.remote_addr or 'desconhecido').strip()
+
+    def _login_bloqueado(ip: str) -> bool:
+        agora = time.monotonic()
+        hist = falhas_login_por_ip.get(ip)
+        if not hist:
+            return False
+        while hist and (agora - hist[0]) > janela_login_seg:
+            hist.popleft()
+        return len(hist) >= max_tentativas_login
+
+    def _registrar_falha_login(ip: str) -> None:
+        agora = time.monotonic()
+        hist = falhas_login_por_ip.setdefault(ip, deque())
+        while hist and (agora - hist[0]) > janela_login_seg:
+            hist.popleft()
+        hist.append(agora)
+
+    def _limpar_falhas_login(ip: str) -> None:
+        falhas_login_por_ip.pop(ip, None)
 
     def db_path() -> Path:
         return Path(app.config['DB_PATH'])
@@ -167,15 +396,25 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.after_request
     def aplicar_headers_seguranca(resp: Response) -> Response:
-        resp.headers.setdefault('Content-Security-Policy', CSP_PADRAO)
+        csp_dinamica = _montar_csp(
+            newsletter_action=str(app.config.get('NEWSLETTER_ACTION') or ''),
+            analytics_script_src=str(app.config.get('ANALYTICS_SCRIPT_SRC') or ''),
+        )
+        resp.headers.setdefault('Content-Security-Policy', csp_dinamica)
         resp.headers.setdefault('X-Frame-Options', 'DENY')
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        if app.config.get('SESSION_COOKIE_SECURE'):
+            resp.headers.setdefault(
+                'Strict-Transport-Security', 'max-age=31536000; includeSubDomains'
+            )
         if _eh_rota_revisao():
             resp.headers['Cache-Control'] = 'private, no-store'
         elif request.path == '/saude':
             resp.headers['Cache-Control'] = 'no-store'
-        elif request.path.startswith('/static/') and resp.status_code == 200:
+        elif (
+            request.path.startswith('/static/') or request.path == '/favicon.ico'
+        ) and resp.status_code == 200:
             resp.headers['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
         elif request.method == 'GET' and resp.status_code == 200:
             resp.headers.setdefault('Cache-Control', 'public, max-age=300, s-maxage=3600')
@@ -188,6 +427,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     @app.errorhandler(405)
     @app.errorhandler(409)
     @app.errorhandler(413)
+    @app.errorhandler(429)
     @app.errorhandler(503)
     def erro_cliente(exc: HTTPException) -> tuple[Response | str, int]:
         codigo = exc.code or 400
@@ -199,6 +439,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             405: 'Método HTTP não permitido para esta rota.',
             409: 'Conflito: operação já executada anteriormente.',
             413: 'Corpo da requisição excede o limite permitido.',
+            429: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.',
             503: 'Serviço editorial indisponível: configure CONSTITUICAO_REVISAO_TOKEN.',
         }
         mensagem = (
@@ -248,6 +489,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
         estado_inicial = {
             'secaoId': dados_titulo['secao']['id'],
+            'secaoRotulo': dados_titulo['secao']['rotulo'],
             'secaoRotuloCurto': dados_titulo['secao']['rotulo_curto'],
             'abertoId': (
                 dispositivo_alvo['id']
@@ -259,8 +501,37 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'destaqueJulgado': julgado_destaque,
             'timelineInicial': timeline_inicial,
         }
+        timeline_grupos_ssr = _agrupar_timeline_ssr(timeline_inicial, julgado_destaque)
 
         base = base_url_publica()
+        og_image_url = f'{base}{asset_url("img/og-card.png")}'
+        website_ld: dict[str, Any] = {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': 'Constituição e o Supremo',
+            'url': f'{base}/',
+            'inLanguage': 'pt-BR',
+            'potentialAction': {
+                '@type': 'SearchAction',
+                'target': f'{base}/titulo/titulo-1?q={{search_term_string}}',
+                'query-input': 'required name=search_term_string',
+            },
+        }
+        breadcrumb_itens: list[dict[str, Any]] = [
+            {
+                '@type': 'ListItem',
+                'position': 1,
+                'name': 'Constituição e o Supremo',
+                'item': f'{base}/',
+            },
+            {
+                '@type': 'ListItem',
+                'position': 2,
+                'name': dados_titulo['secao']['rotulo'],
+                'item': f'{base}/titulo/{dados_titulo["secao"]["id"]}',
+            },
+        ]
+
         if dispositivo_alvo:
             canonical_url = f'{base}/cf/{dispositivo_alvo["slug"]}'
             seo_titulo = (
@@ -272,6 +543,28 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 f'{dispositivo_alvo["rotulo_completo"]} da CF/88 com '
                 f'{dispositivo_alvo["total_julgados"]} decisões oficiais do STF: {trecho_desc}.'
             )
+            breadcrumb_itens.append(
+                {
+                    '@type': 'ListItem',
+                    'position': 3,
+                    'name': dispositivo_alvo['rotulo_completo'],
+                    'item': canonical_url,
+                }
+            )
+            legislation_ld: dict[str, Any] = {
+                '@context': 'https://schema.org',
+                '@type': 'Legislation',
+                'name': f'{dispositivo_alvo["rotulo_completo"]} — Constituição Federal de 1988',
+                'legislationIdentifier': dispositivo_alvo['slug'],
+                'inLanguage': 'pt-BR',
+                'url': canonical_url,
+                'description': seo_descricao,
+                'isPartOf': {
+                    '@type': 'Legislation',
+                    'name': 'Constituição da República Federativa do Brasil de 1988',
+                    'url': f'{base}/titulo/{dados_titulo["secao"]["id"]}',
+                },
+            }
         else:
             canonical_url = f'{base}/titulo/{dados_titulo["secao"]["id"]}'
             seo_titulo = f'{dados_titulo["secao"]["rotulo"]} · Constituição e o Supremo'
@@ -280,6 +573,22 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 f'com {dados_titulo["secao"]["total_julgados"]} decisões oficiais do STF '
                 'organizadas em linha do tempo por dispositivo.'
             )
+            legislation_ld = {
+                '@context': 'https://schema.org',
+                '@type': 'Legislation',
+                'name': f'{dados_titulo["secao"]["rotulo"]} — Constituição Federal de 1988',
+                'legislationIdentifier': dados_titulo['secao']['id'],
+                'inLanguage': 'pt-BR',
+                'url': canonical_url,
+                'description': seo_descricao,
+            }
+
+        breadcrumb_ld: dict[str, Any] = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            'itemListElement': breadcrumb_itens,
+        }
+        seo_jsonld = [website_ld, breadcrumb_ld, legislation_ld]
 
         html = render_template(
             'leitor.html',
@@ -290,21 +599,71 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             dispositivos=dados_titulo['dispositivos'],
             sumario_itens=dados_titulo['sumario_itens'],
             dispositivo_alvo=dispositivo_alvo,
+            timeline_inicial=timeline_inicial,
+            timeline_grupos_ssr=timeline_grupos_ssr,
             estado_inicial=estado_inicial,
             canonical_url=canonical_url,
             seo_titulo=seo_titulo,
             seo_descricao=seo_descricao,
+            og_image_url=og_image_url,
+            seo_jsonld=seo_jsonld,
         )
         return make_response(html)
 
     # --- Rotas públicas de leitura (100% read-only) ---
 
+    @app.get('/favicon.ico')
+    def favicon_ico() -> Response:
+        return send_from_directory(
+            static_dir / 'img',
+            'favicon.ico',
+            mimetype='image/x-icon',
+        )
+
     @app.get('/')
     def inicio() -> Response:
         secoes = listar_secoes(caminho_banco=db_path())
-        ids_validos = {s['id'] for s in secoes}
-        destino = SECAO_PADRAO if SECAO_PADRAO in ids_validos else secoes[0]['id']
-        return redirect(url_for('ver_titulo', slug=destino), code=302)
+        stats = obter_estatisticas_gerais(caminho_banco=db_path())
+        destaques = listar_dispositivos_destaque(limite=6, caminho_banco=db_path())
+        base = base_url_publica()
+        canonical_url = f'{base}/'
+        og_image_url = f'{base}{asset_url("img/og-card.png")}'
+        newsletter_segura = _url_https_segura(str(app.config.get('NEWSLETTER_ACTION') or '')) or ''
+        website_ld = {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': 'Constituição e o Supremo',
+            'url': canonical_url,
+            'inLanguage': 'pt-BR',
+            'potentialAction': {
+                '@type': 'SearchAction',
+                'target': f'{base}/titulo/titulo-1?q={{search_term_string}}',
+                'query-input': 'required name=search_term_string',
+            },
+        }
+        estado_inicial = {
+            'secaoId': None,
+            'modoCapa': True,
+            'secoesMapa': {s['id']: s['rotulo_curto'] for s in secoes},
+        }
+        return make_response(
+            render_template(
+                'inicio.html',
+                secoes=secoes,
+                stats=stats,
+                destaques=destaques,
+                newsletter_action=newsletter_segura,
+                estado_inicial=estado_inicial,
+                canonical_url=canonical_url,
+                seo_titulo='Constituição e o Supremo · CF/88 com linhas do tempo do STF',
+                seo_descricao=(
+                    'Estude a Constituição Federal de 1988 com linhas do tempo '
+                    'jurisprudenciais oficiais do STF por artigo, parágrafo, inciso e alínea.'
+                ),
+                og_image_url=og_image_url,
+                seo_jsonld=[website_ld],
+            )
+        )
 
     @app.get('/robots.txt')
     def robots_txt() -> Response:
@@ -326,7 +685,16 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         linhas = [
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+            f'  <url><loc>{xml_escape(f"{base}/")}</loc><priority>1.0</priority></url>',
         ]
+        for rota_hub, prio in (
+            ('/sumulas-vinculantes', '0.9'),
+            ('/repercussao-geral', '0.9'),
+            ('/atualizacoes', '0.8'),
+            ('/sobre', '0.6'),
+        ):
+            loc = xml_escape(f'{base}{rota_hub}')
+            linhas.append(f'  <url><loc>{loc}</loc><priority>{prio}</priority></url>')
         for sec_id in slugs['secoes']:
             loc = xml_escape(f'{base}/titulo/{sec_id}')
             linhas.append(f'  <url><loc>{loc}</loc><priority>0.9</priority></url>')
@@ -335,6 +703,339 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             linhas.append(f'  <url><loc>{loc}</loc><priority>0.8</priority></url>')
         linhas.append('</urlset>')
         return Response('\n'.join(linhas) + '\n', mimetype='application/xml; charset=utf-8')
+
+    def _seo_pagina_simples(
+        rota: str,
+        titulo_curto: str,
+        descricao: str,
+    ) -> dict[str, Any]:
+        base = base_url_publica()
+        canonical_url = f'{base}{rota}'
+        og_image_url = f'{base}{asset_url("img/og-card.png")}'
+        breadcrumb_ld = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            'itemListElement': [
+                {
+                    '@type': 'ListItem',
+                    'position': 1,
+                    'name': 'Constituição e o Supremo',
+                    'item': f'{base}/',
+                },
+                {
+                    '@type': 'ListItem',
+                    'position': 2,
+                    'name': titulo_curto,
+                    'item': canonical_url,
+                },
+            ],
+        }
+        return {
+            'canonical_url': canonical_url,
+            'seo_titulo': f'{titulo_curto} · Constituição e o Supremo',
+            'seo_descricao': descricao,
+            'og_image_url': og_image_url,
+            'seo_jsonld': [breadcrumb_ld],
+        }
+
+    @app.get('/sumulas-vinculantes')
+    def indice_sumulas_vinculantes() -> Response:
+        q = (request.args.get('q') or '').strip()[:200]
+        itens = listar_sumulas_vinculantes(q=q, caminho_banco=db_path())
+        seo = _seo_pagina_simples(
+            '/sumulas-vinculantes',
+            'Súmulas Vinculantes do STF na CF/88',
+            'Índice completo das Súmulas Vinculantes do STF vinculadas aos artigos, '
+            'parágrafos, incisos e alíneas da Constituição Federal de 1988.',
+        )
+        return make_response(
+            render_template(
+                'indices.html',
+                tipo_indice='sv',
+                kicker='Precedentes Vinculantes · STF',
+                titulo_pagina='Súmulas Vinculantes na Constituição de 1988',
+                subtitulo=(
+                    'Consulte todas as Súmulas Vinculantes catalogadas e salte diretamente '
+                    'para os dispositivos da CF/88 em que cada enunciado incide.'
+                ),
+                placeholder_busca='Filtrar por número, tema ou artigo (ex.: algemas, Art. 5º)…',
+                termo_busca=q,
+                itens=itens,
+                total_itens=len(itens),
+                pagina_anterior_url=None,
+                pagina_proxima_url=None,
+                **seo,
+            )
+        )
+
+    @app.get('/repercussao-geral')
+    def indice_repercussao_geral() -> Response:
+        q = (request.args.get('q') or '').strip()[:200]
+        try:
+            offset = _parse_int_param('offset', 0, minimo=0, maximo=10000)
+        except ValueError:
+            offset = 0
+        limite = 60
+        dados = listar_temas_repercussao_geral(
+            q=q, limite=limite, offset=offset, caminho_banco=db_path()
+        )
+        pagina_anterior_url = (
+            url_for('indice_repercussao_geral', q=q or None, offset=max(0, offset - limite))
+            if offset > 0
+            else None
+        )
+        pagina_proxima_url = (
+            url_for('indice_repercussao_geral', q=q or None, offset=offset + limite)
+            if dados['restantes'] > 0
+            else None
+        )
+        seo = _seo_pagina_simples(
+            '/repercussao-geral',
+            'Temas de Repercussão Geral do STF na CF/88',
+            'Índice pesquisável de Temas de Repercussão Geral do STF vinculados aos '
+            'dispositivos da Constituição Federal de 1988.',
+        )
+        return make_response(
+            render_template(
+                'indices.html',
+                tipo_indice='rg',
+                kicker='Teses Qualificadas · STF',
+                titulo_pagina='Temas de Repercussão Geral na CF/88',
+                subtitulo=(
+                    'Pesquise Temas de Repercussão Geral por número, relator ou matéria e '
+                    'abra a linha do tempo do dispositivo constitucional correspondente.'
+                ),
+                placeholder_busca='Filtrar por Tema, relator ou matéria (ex.: Tema 1375, ICMS)…',
+                termo_busca=q,
+                itens=dados['temas'],
+                total_itens=dados['total'],
+                pagina_anterior_url=pagina_anterior_url,
+                pagina_proxima_url=pagina_proxima_url,
+                **seo,
+            )
+        )
+
+    @app.get('/atualizacoes')
+    def pagina_atualizacoes() -> Response:
+        itens = listar_atualizacoes_editoriais(limite=50, caminho_banco=db_path())
+        seo = _seo_pagina_simples(
+            '/atualizacoes',
+            'Atualizações editoriais da jurisprudência do STF',
+            'Histórico público das decisões oficiais do STF revisadas e incorporadas '
+            'às linhas do tempo da Constituição Federal de 1988.',
+        )
+        return make_response(
+            render_template(
+                'indices.html',
+                tipo_indice='atualizacoes',
+                kicker='Vigilância Jurisprudencial · Trilha Pública',
+                titulo_pagina='Atualizações editoriais',
+                subtitulo=(
+                    'Registro transparente das decisões recentes do STF incorporadas após '
+                    'coleta determinística e validação humana auditável.'
+                ),
+                placeholder_busca='',
+                termo_busca='',
+                itens=itens,
+                total_itens=len(itens),
+                pagina_anterior_url=None,
+                pagina_proxima_url=None,
+                **seo,
+            )
+        )
+
+    @app.get('/sobre')
+    def pagina_sobre() -> Response:
+        stats = obter_estatisticas_gerais(caminho_banco=db_path())
+        seo = _seo_pagina_simples(
+            '/sobre',
+            'Sobre e metodologia',
+            'Conheça o propósito, as fontes públicas oficiais do STF e a metodologia '
+            'editorial independente do projeto Constituição e o Supremo.',
+        )
+        secoes_texto = [
+            {
+                'titulo': 'Propósito e independência editorial',
+                'paragrafos': [
+                    'Constituição e o Supremo é um projeto independente de estudo e consulta '
+                    'da Constituição Federal de 1988, estruturado exclusivamente sobre dados '
+                    'públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional '
+                    'com o Tribunal.',
+                    f'A base atual reúne {stats["secoes"]} seções constitucionais, '
+                    f'{stats["dispositivos"]} dispositivos da CF/88 e {stats["julgados"]} '
+                    'precedentes oficiais catalogados com links verificáveis.',
+                ],
+            },
+            {
+                'titulo': 'Metodologia de organização e atualização',
+                'paragrafos': [
+                    'Os precedentes são organizados em linhas do tempo diretamente abaixo do '
+                    'artigo, parágrafo, inciso ou alínea correspondente, com marcos históricos '
+                    'de Emendas Constitucionais e conexões cruzadas entre dispositivos.',
+                ],
+                'itens': [
+                    '100% dados públicos oficiais: nenhuma obra doutrinária comercial integra '
+                    'a base.',
+                    'Coleta determinística: o monitoramento de novos julgados do STF não usa '
+                    'triagem automatizada por IA para publicar conteúdo.',
+                    'Aprovação humana auditável: nenhuma decisão nova entra nas linhas do tempo '
+                    'públicas sem conferência humana registrada em trilha de auditoria.',
+                    'Ordem cronológica não implica superação automática de precedentes.',
+                ],
+            },
+        ]
+        return make_response(
+            render_template(
+                'pagina_editorial.html',
+                kicker='Transparência e Metodologia',
+                titulo_pagina='Sobre o Constituição e o Supremo',
+                subtitulo=(
+                    'Como estruturamos a Constituição Federal de 1988 com linhas do tempo '
+                    'jurisprudenciais verificáveis do STF.'
+                ),
+                secoes_texto=secoes_texto,
+                **seo,
+            )
+        )
+
+    @app.get('/privacidade')
+    def pagina_privacidade() -> Response:
+        seo = _seo_pagina_simples(
+            '/privacidade',
+            'Política de Privacidade (LGPD)',
+            'Política de Privacidade e proteção de dados pessoais (Lei nº 13.709/2018 — LGPD) '
+            'do site Constituição e o Supremo.',
+        )
+        secoes_texto = [
+            {
+                'titulo': 'Compromisso com a LGPD (Lei nº 13.709/2018)',
+                'paragrafos': [
+                    'A leitura pública da Constituição Federal de 1988 e das linhas do tempo '
+                    'jurisprudenciais não exige cadastro nem emite cookies de rastreamento ou '
+                    'publicidade comportamental.',
+                ],
+            },
+            {
+                'titulo': 'Dados armazenados localmente no navegador',
+                'paragrafos': [
+                    'Para melhorar a experiência de leitura, o site utiliza apenas o '
+                    'armazenamento local do seu navegador (localStorage) para lembrar se o '
+                    'sumário lateral estava aberto ou em modo de leitura focada e qual foi o '
+                    'último título consultado. Esses dados permanecem exclusivamente no seu '
+                    'dispositivo.',
+                ],
+            },
+            {
+                'titulo': 'Registros técnicos e direitos do titular',
+                'paragrafos': [
+                    'Servidores de borda e hospedagem podem registrar logs técnicos mínimos de '
+                    'segurança e disponibilidade (como endereço IP, data/hora e rota acessada) '
+                    'para prevenção de abusos e estabilidade do serviço.',
+                    'Caso futuros recursos opcionais coletem e-mail (como boletins de '
+                    'atualizações), o tratamento ocorrerá mediante consentimento expresso, com '
+                    'cancelamento imediato a qualquer momento e atendimento aos direitos previstos '
+                    'no art. 18 da LGPD pela página de Contato.',
+                ],
+            },
+        ]
+        return make_response(
+            render_template(
+                'pagina_editorial.html',
+                kicker='Proteção de Dados · LGPD',
+                titulo_pagina='Política de Privacidade',
+                subtitulo='Leitura pública sem cookies de rastreamento e transparência total.',
+                secoes_texto=secoes_texto,
+                **seo,
+            )
+        )
+
+    @app.get('/termos')
+    def pagina_termos() -> Response:
+        seo = _seo_pagina_simples(
+            '/termos',
+            'Termos de Uso',
+            'Condições de uso, natureza informativa e ausência de vínculo institucional com '
+            'o Supremo Tribunal Federal.',
+        )
+        secoes_texto = [
+            {
+                'titulo': 'Natureza informativa e ausência de vínculo institucional',
+                'paragrafos': [
+                    'Constituição e o Supremo é uma plataforma independente de estudo, pesquisa '
+                    'e organização de dados públicos oficiais, sem vínculo institucional com o '
+                    'Supremo Tribunal Federal ou qualquer órgão do Poder Público.',
+                    'O conteúdo disponibilizado tem caráter exclusivamente informativo e '
+                    'educacional e não substitui a consulta direta aos repositórios oficiais do '
+                    'STF, do Diário da Justiça Eletrônico (DJe) nem a orientação jurídica '
+                    'profissional em casos concretos.',
+                ],
+            },
+            {
+                'titulo': 'Uso adequado e integridade da consulta',
+                'paragrafos': [
+                    'Cada cartão jurisprudencial exibe os metadados disponíveis na fonte oficial '
+                    'e links diretos para conferência no portal do STF. A simples ordem '
+                    'cronológica na linha do tempo não equivale à declaração de superação '
+                    '(overruling) de entendimento anterior.',
+                    'É vedado o uso automatizado abusivo que comprometa a disponibilidade do '
+                    'serviço para os demais leitores.',
+                ],
+            },
+        ]
+        return make_response(
+            render_template(
+                'pagina_editorial.html',
+                kicker='Condições Gerais',
+                titulo_pagina='Termos de Uso',
+                subtitulo='Regras de utilização e limites de responsabilidade editorial.',
+                secoes_texto=secoes_texto,
+                **seo,
+            )
+        )
+
+    @app.get('/contato')
+    def pagina_contato() -> Response:
+        email_contato = (
+            os.environ.get('CONSTITUICAO_CONTACT_EMAIL') or 'contato@constituicaoeosupremo.com.br'
+        ).strip()
+        seo = _seo_pagina_simples(
+            '/contato',
+            'Contato e reporte de correções',
+            'Canal para reportar imprecisões jurídicas, links quebrados do STF, sugestões '
+            'e contato institucional ou comercial.',
+        )
+        secoes_texto = [
+            {
+                'titulo': 'Reportar imprecisão jurídica ou link quebrado',
+                'paragrafos': [
+                    'Encontrou algum precedente vinculado a inciso incorreto, divergência de '
+                    'data ou link oficial do STF indisponível? Envie o endereço da página '
+                    '(/cf/...) e a referência do julgado para análise editorial.',
+                ],
+                'itens': [
+                    f'E-mail editorial e institucional: {email_contato}',
+                    'Informe a URL do dispositivo (ex.: /cf/art-5-inc-lv) e o número do processo '
+                    'ou Tema de Repercussão Geral.',
+                ],
+            },
+            {
+                'titulo': 'Parcerias, licenciamento institucional e LGPD',
+                'paragrafos': [
+                    'Para dúvidas relacionadas à LGPD, parcerias educacionais, licenciamento '
+                    f'para equipes jurídicas ou imprensa, escreva para {email_contato}.',
+                ],
+            },
+        ]
+        return make_response(
+            render_template(
+                'pagina_editorial.html',
+                kicker='Fale Conosco',
+                titulo_pagina='Contato e reporte de correções',
+                subtitulo='Canal direto com a curadoria editorial e solicitações institucionais.',
+                secoes_texto=secoes_texto,
+                **seo,
+            )
+        )
 
     @app.get('/titulo/<slug>')
     def ver_titulo(slug: str) -> Response:
@@ -441,17 +1142,29 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             abort(503)
 
         erro_login: str | None = None
+        status_code = 200
         if request.method == 'POST':
-            token_enviado = (request.form.get('token') or '').strip()
-            revisor = (request.form.get('revisor') or '').strip() or 'Editor'
-            if token_enviado and hmac.compare_digest(token_cfg, token_enviado):
-                session['revisao_autenticado'] = True
-                session['revisor'] = revisor[:80]
-                session['csrf_token'] = secrets.token_urlsafe(32)
-                return redirect(url_for('revisao_painel'), code=302)
-            erro_login = 'Token editorial inválido.'
+            ip = _ip_cliente()
+            if _login_bloqueado(ip):
+                erro_login = (
+                    'Muitas tentativas inválidas consecutivas. '
+                    'Aguarde 15 minutos antes de tentar novamente.'
+                )
+                status_code = 429
+            else:
+                token_enviado = (request.form.get('token') or '').strip()
+                revisor = (request.form.get('revisor') or '').strip() or 'Editor'
+                if token_enviado and hmac.compare_digest(token_cfg, token_enviado):
+                    _limpar_falhas_login(ip)
+                    session['revisao_autenticado'] = True
+                    session['revisor'] = revisor[:80]
+                    session['csrf_token'] = secrets.token_urlsafe(32)
+                    return redirect(url_for('revisao_painel'), code=302)
+                _registrar_falha_login(ip)
+                erro_login = 'Token editorial inválido.'
+                status_code = 401
 
-        return render_template('revisao_login.html', erro=erro_login), (401 if erro_login else 200)
+        return render_template('revisao_login.html', erro=erro_login), status_code
 
     @app.post('/revisao/sair')
     def revisao_sair() -> Response:
@@ -529,13 +1242,25 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 categoria_stf=categoria_stf,
                 caminho_banco=db_path(),
             )
+            erro_gcs: str | None = None
             try:
                 sincronizar_se_configurado(db_path())
-            except PersistenciaGCSError as exc_gcs:
+            except (
+                PersistenciaGCSError,
+                OSError,
+                sqlite3.Error,
+                SchemaIncompativelError,
+            ) as exc_gcs:
                 app.logger.warning('Falha ao sincronizar snapshot GCS após revisão: %s', exc_gcs)
+                erro_gcs = (
+                    'Decisão gravada localmente, mas a sincronização do snapshot com o GCS '
+                    f'falhou ({exc_gcs}). Verifique os logs antes de reciclar a instância.'
+                )
             msg = f'Decisão registrada ({res.decisao}) para {res.candidato_chave}' + (
                 f' em /cf/{res.dispositivo_slug}.' if res.dispositivo_slug else '.'
             )
+            if erro_gcs:
+                return redirect(url_for('revisao_painel', aviso=msg, erro=erro_gcs), code=302)
             return redirect(url_for('revisao_painel', aviso=msg), code=302)
         except EditorialError as exc:
             return redirect(url_for('revisao_painel', erro=str(exc)), code=302)
@@ -612,11 +1337,17 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         except EditorialError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
+        payload = res.como_dict()
         try:
-            sincronizar_se_configurado(db_path())
-        except PersistenciaGCSError as exc_gcs:
+            sha_gcs = sincronizar_se_configurado(db_path())
+            payload['sincronizado_gcs'] = True
+            if sha_gcs:
+                payload['sha256_gcs'] = sha_gcs
+        except (PersistenciaGCSError, OSError, sqlite3.Error, SchemaIncompativelError) as exc_gcs:
             app.logger.warning('Falha ao sincronizar snapshot GCS após revisão API: %s', exc_gcs)
-        return jsonify(res.como_dict()), 200
+            payload['sincronizado_gcs'] = False
+            payload['aviso_gcs'] = f'Falha ao sincronizar snapshot com o GCS: {exc_gcs}'
+        return jsonify(payload), 200
 
     return app
 

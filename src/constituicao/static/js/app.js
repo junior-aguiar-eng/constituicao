@@ -27,6 +27,8 @@
 
   const estado = {
     secaoId: INICIAL.secaoId || 'titulo-1',
+    secaoRotulo: INICIAL.secaoRotulo || '',
+    secaoRotuloCurto: INICIAL.secaoRotuloCurto || '',
     abertoId: null,
     filtroCategoria: 'todas',
     buscaLocal: '',
@@ -84,6 +86,7 @@
   }
 
   function atualizarLayoutSumario() {
+    if (!elWorkspace) return;
     elWorkspace.classList.toggle('sem-sumario', !estado.sumarioAberto);
     if (btnToggleSumario) btnToggleSumario.setAttribute('aria-pressed', String(estado.sumarioAberto));
     if (btnLeituraFocada) btnLeituraFocada.setAttribute('aria-pressed', String(!estado.sumarioAberto));
@@ -139,22 +142,75 @@
     }
   }
 
-  function recolherTimeline(id, { rolar = true } = {}) {
+  function atualizarTituloDocumento(rotuloDispositivo = null) {
+    if (rotuloDispositivo) {
+      const sufixoSecao = estado.secaoRotuloCurto ? ` · ${estado.secaoRotuloCurto}` : '';
+      document.title = `${rotuloDispositivo}${sufixoSecao} · Constituição e o Supremo`;
+    } else if (estado.secaoRotulo) {
+      document.title = `${estado.secaoRotulo} · Constituição e o Supremo`;
+    }
+  }
+
+  function recolherTimeline(id, { rolar = true, registrarHistorico = true } = {}) {
     limparBlocoAberto();
     estado.abertoId = null;
     estado.destaqueJulgado = null;
     estado.julgadosCarregados = [];
     marcarArtigoAtivoNoSumario(null);
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, '', `/titulo/${encodeURIComponent(estado.secaoId)}`);
+    atualizarTituloDocumento(null);
+    if (registrarHistorico && window.history && window.history.pushState) {
+      const destino = `/titulo/${encodeURIComponent(estado.secaoId)}`;
+      if (window.location.pathname !== destino) {
+        window.history.pushState({ abertoId: null, destaqueJulgado: null }, '', destino);
+      }
     }
     if (rolar && id) {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }
 
+  function copiarTextoComFeedback(texto, btn, rotuloPadrao) {
+    const finalizar = () => {
+      btn.textContent = 'Copiado ✓';
+      btn.classList.add('copiado');
+      window.setTimeout(() => {
+        btn.textContent = rotuloPadrao;
+        btn.classList.remove('copiado');
+      }, 1800);
+    };
+    const copiarViaTextarea = () => {
+      const area = document.createElement('textarea');
+      area.value = texto;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      try { document.execCommand('copy'); } catch { /* noop */ }
+      area.remove();
+      finalizar();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(finalizar).catch(copiarViaTextarea);
+      return;
+    }
+    copiarViaTextarea();
+  }
+
+  function formatarCitacaoForense(j, rotuloDispositivo, urlPermanente) {
+    const partes = ['STF', j.titulo];
+    if (j.orgao) partes.push(j.orgao);
+    if (j.relator) partes.push(j.relator);
+    if (j.julgamento) partes.push(`j. ${j.julgamento}`);
+    if (j.publicacao) partes.push(j.publicacao);
+    if (j.tema) partes.push(j.tema);
+    const ref = `${partes.filter(Boolean).join(', ')} (${rotuloDispositivo} da CF/88).`;
+    return `${ref} Disponível em: ${urlPermanente}`;
+  }
+
   function construirEstruturaInline(bloco) {
     const id = bloco.dataset.dispositivoId;
+    const slug = bloco.dataset.dispositivoSlug || id;
     const rotulo = bloco.dataset.rotuloCompleto || '';
     const total = Number(bloco.dataset.totalJulgados || '0');
     const vinculantes = Number(bloco.dataset.totalVinculantes || '0');
@@ -167,7 +223,16 @@
       'aria-label': `Linha do tempo de ${rotulo}`,
     });
 
-    // 1. Cabeçalho sticky fino com Recolher sempre acessível
+    // 1. Cabeçalho sticky fino com Copiar link e Recolher sempre acessíveis
+    const btnCopiarDisp = criar('button', {
+      type: 'button',
+      class: 'btn-acao-discreta btn-copiar-link',
+      text: 'Copiar link',
+      onclick: (ev) => {
+        const url = `${window.location.origin}/cf/${encodeURIComponent(slug)}`;
+        copiarTextoComFeedback(url, ev.currentTarget, 'Copiar link');
+      },
+    });
     const topo = criar(
       'div',
       { class: 'inline-tl-topo' },
@@ -184,12 +249,17 @@
           ` · ${periodo}`,
         ),
       ),
-      criar('button', {
-        type: 'button',
-        class: 'btn-recolher',
-        text: 'Recolher ↑',
-        onclick: () => recolherTimeline(id),
-      }),
+      criar(
+        'div',
+        { class: 'inline-tl-topo-acoes' },
+        btnCopiarDisp,
+        criar('button', {
+          type: 'button',
+          class: 'btn-recolher',
+          text: 'Recolher ↑',
+          onclick: () => recolherTimeline(id),
+        }),
+      ),
     );
 
     // 2. Controles (chips de categoria, busca local quando > 3 julgados, ordem)
@@ -474,6 +544,33 @@
           ficha.append(fontes);
         }
 
+        const slugDisp = bloco.dataset.dispositivoSlug || id;
+        const rotuloDisp = bloco.dataset.rotuloCompleto || '';
+        const urlJulgado = `${window.location.origin}/cf/${encodeURIComponent(slugDisp)}?julgado=${encodeURIComponent(j.julgado_id)}`;
+        ficha.append(
+          criar(
+            'div',
+            { class: 'tl-acoes-ficha' },
+            criar('button', {
+              type: 'button',
+              class: 'btn-acao-discreta btn-copiar-citacao',
+              text: 'Copiar citação',
+              onclick: (ev) => {
+                const cit = formatarCitacaoForense(j, rotuloDisp, urlJulgado);
+                copiarTextoComFeedback(cit, ev.currentTarget, 'Copiar citação');
+              },
+            }),
+            criar('button', {
+              type: 'button',
+              class: 'btn-acao-discreta btn-copiar-link',
+              text: 'Copiar link',
+              onclick: (ev) => {
+                copiarTextoComFeedback(urlJulgado, ev.currentTarget, 'Copiar link');
+              },
+            }),
+          ),
+        );
+
         if (j.outros_dispositivos && j.outros_dispositivos.length) {
           const cruzados = criar(
             'div',
@@ -638,6 +735,7 @@
     }
 
     limparBlocoAberto();
+    bloco.querySelector('.inline-tl')?.remove();
 
     estado.abertoId = dispositivoId;
     estado.filtroCategoria = 'todas';
@@ -650,13 +748,17 @@
     atualizarBotaoDispositivo(bloco, true);
     bloco.append(construirEstruturaInline(bloco));
     marcarArtigoAtivoNoSumario(dispositivoId);
+    atualizarTituloDocumento(bloco.dataset.rotuloCompleto || null);
 
     const slug = bloco.dataset.dispositivoSlug;
-    if (atualizarUrl && slug && window.history && window.history.replaceState) {
+    if (atualizarUrl && slug && window.history && window.history.pushState) {
       const destino = destaqueJulgado
         ? `/cf/${encodeURIComponent(slug)}?julgado=${encodeURIComponent(destaqueJulgado)}`
         : `/cf/${encodeURIComponent(slug)}`;
-      window.history.replaceState({}, '', destino);
+      const atual = window.location.pathname + window.location.search;
+      if (atual !== destino) {
+        window.history.pushState({ abertoId: dispositivoId, destaqueJulgado }, '', destino);
+      }
     }
 
     if (dadosIniciais) {
@@ -912,20 +1014,73 @@
     }
   });
 
+  window.addEventListener('popstate', (ev) => {
+    const st = ev.state;
+    if (st && st.abertoId && document.getElementById(st.abertoId)) {
+      abrirDispositivo(st.abertoId, {
+        rolar: true,
+        destaqueJulgado: st.destaqueJulgado || null,
+        atualizarUrl: false,
+      });
+    } else if (window.location.pathname.startsWith('/cf/')) {
+      const slug = decodeURIComponent(window.location.pathname.slice(4));
+      const alvo = document.querySelector(`[data-dispositivo-slug="${CSS.escape(slug)}"]`);
+      if (alvo) {
+        const params = new URLSearchParams(window.location.search);
+        abrirDispositivo(alvo.id, {
+          rolar: true,
+          destaqueJulgado: params.get('julgado'),
+          atualizarUrl: false,
+        });
+      }
+    } else if (estado.abertoId) {
+      recolherTimeline(estado.abertoId, { rolar: false, registrarHistorico: false });
+    }
+  });
+
   // Inicialização
-  try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
-  atualizarLayoutSumario();
-  if (INICIAL.abertoId) {
-    abrirDispositivo(INICIAL.abertoId, {
-      rolar: true,
-      destaqueJulgado: INICIAL.destaqueJulgado || null,
-      dadosIniciais: INICIAL.timelineInicial || null,
-      atualizarUrl: false,
-    });
-  } else if (INICIAL.rolarParaId) {
-    document.getElementById(INICIAL.rolarParaId)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    });
+  if (INICIAL.modoCapa) {
+    const linkContinuar = document.getElementById('link-continuar-leitura');
+    if (linkContinuar) {
+      try {
+        const ultimo = window.localStorage.getItem(STORAGE_ULTIMO_TITULO);
+        const mapa = INICIAL.secoesMapa || {};
+        if (ultimo && mapa[ultimo]) {
+          linkContinuar.href = `/titulo/${encodeURIComponent(ultimo)}`;
+          linkContinuar.textContent = `Continuar em ${mapa[ultimo]} →`;
+          linkContinuar.hidden = false;
+        }
+      } catch { /* noop */ }
+    }
+  } else {
+    try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
+    atualizarLayoutSumario();
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(
+        { abertoId: INICIAL.abertoId || null, destaqueJulgado: INICIAL.destaqueJulgado || null },
+        '',
+        window.location.pathname + window.location.search,
+      );
+    }
+    if (INICIAL.abertoId) {
+      abrirDispositivo(INICIAL.abertoId, {
+        rolar: true,
+        destaqueJulgado: INICIAL.destaqueJulgado || null,
+        dadosIniciais: INICIAL.timelineInicial || null,
+        atualizarUrl: false,
+      });
+    } else if (INICIAL.rolarParaId) {
+      document.getElementById(INICIAL.rolarParaId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  }
+
+  // Suporte ao parâmetro ?q= (SearchAction do Google)
+  const termoUrl = new URLSearchParams(window.location.search).get('q');
+  if (termoUrl && elBuscaGlobal) {
+    elBuscaGlobal.value = termoUrl;
+    executarBuscaGlobal(termoUrl);
   }
 })();

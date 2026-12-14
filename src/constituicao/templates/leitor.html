@@ -12,8 +12,23 @@
   <meta property="og:title" content="{{ seo_titulo }}">
   <meta property="og:description" content="{{ seo_descricao }}">
   <meta property="og:url" content="{{ canonical_url }}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
 </head>
 <body>
   <a class="pular" href="#leitor-cf">Ir para o texto da Constituição</a>
@@ -21,7 +36,7 @@
   <header class="topo">
     <div class="topo-interno">
       <div class="barra">
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="marca" aria-label="Constituição e o Supremo">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="6" fill="#174b3a"/>
             <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
@@ -31,6 +46,9 @@
         </a>
         <nav class="nav-principal" aria-label="Navegação principal">
           <a href="{{ url_for('ver_titulo', slug=secao.id) }}" aria-current="page">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
         </nav>
         <div class="controles-vista" role="group" aria-label="Controles de leitura">
           <button type="button" class="btn-vista" id="btn-toggle-sumario" aria-pressed="true" aria-controls="sumario-cf" title="Mostrar ou retrair sumário ([)">
@@ -143,8 +161,9 @@
         {% for no in dispositivos %}
           {% if no.tipo_no not in ['titulo', 'adct'] %}
           {% set lead, resto = partir_texto_dispositivo(no.texto, no.tipo_no) %}
+          {% set eh_aberto_ssr = (dispositivo_alvo and dispositivo_alvo.id == no.id and timeline_inicial) %}
           <div
-            class="cf-bloco tipo-{{ no.tipo_no }}"
+            class="cf-bloco tipo-{{ no.tipo_no }}{{ ' aberto' if eh_aberto_ssr else '' }}"
             id="{{ no.id }}"
             data-dispositivo-id="{{ no.id }}"
             data-dispositivo-slug="{{ no.slug }}"
@@ -165,15 +184,18 @@
                 class="btn-timeline{{ ' vinculante' if no.total_vinculantes > 0 else '' }}"
                 data-acao="alternar-timeline"
                 data-id="{{ no.id }}"
-                aria-expanded="false"
-                aria-label="Abrir linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
+                aria-expanded="{{ 'true' if eh_aberto_ssr else 'false' }}"
+                aria-label="{{ 'Recolher' if eh_aberto_ssr else 'Abrir' }} linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
               >
                 <span>{{ no.total_julgados }}</span>
                 {% if periodo %}<span class="periodo">· {{ periodo }}</span>{% endif %}
-                <span class="seta" aria-hidden="true">▾</span>
+                <span class="seta" aria-hidden="true">{{ '▴' if eh_aberto_ssr else '▾' }}</span>
               </button>
               {% endif %}
             </div>
+            {% if eh_aberto_ssr %}
+            {% include '_timeline_ssr.html' %}
+            {% endif %}
           </div>
           {% endif %}
         {% endfor %}
@@ -204,11 +226,17 @@
 
       <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
         <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+        <nav class="rodape-links" aria-label="Links institucionais">
+          <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+          <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+          <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+          <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+        </nav>
       </footer>
     </main>
   </div>
 
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
-  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ asset_url('js/app.js') }}" defer></script>
 </body>
 </html>

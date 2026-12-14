@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body>
+  <a class="pular" href="#conteudo-editorial">Ir para o conteúdo</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="editorial-wrap" id="conteudo-editorial" tabindex="-1">
+    <article class="editorial-folha">
+      <header class="leitor-cabecalho">
+        <p class="leitor-kicker">{{ kicker }}</p>
+        <h1>{{ titulo_pagina }}</h1>
+        {% if subtitulo %}
+        <p class="editorial-sub">{{ subtitulo }}</p>
+        {% endif %}
+      </header>
+
+      <div class="editorial-corpo">
+        {% for bloco in secoes_texto %}
+        <section class="editorial-secao">
+          <h2>{{ bloco.titulo }}</h2>
+          {% for paragrafo in bloco.paragrafos %}
+          <p>{{ paragrafo }}</p>
+          {% endfor %}
+          {% if bloco.itens %}
+          <ul>
+            {% for item in bloco.itens %}
+            <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </div>
+
+      <p class="editorial-voltar">
+        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Voltar à leitura da CF/88 →</a>
+      </p>
+
+      <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+        <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+        <nav class="rodape-links" aria-label="Links institucionais">
+          <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+          <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+          <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+          <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+        </nav>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

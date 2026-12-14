@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Acesso editorial · Constituição e o Supremo</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
 </head>
 <body>
   <header class="topo">
@@ -43,7 +44,7 @@
           <input type="text" name="revisor" value="Editor" required maxlength="80" autocomplete="name">
         </label>
         <label class="revisao-campo">
-          <span>Token editorial (<code>CONSTITUICAO_REVISAO_TOKEN</code>)</span>
+          <span>Token editorial</span>
           <input type="password" name="token" required autocomplete="current-password">
         </label>
         <button type="submit" class="btn-proximo-titulo">Acessar fila de revisão →</button>

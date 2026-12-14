@@ -29,13 +29,18 @@ class WebAppSinteticoTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_rotas_html_headers_seguranca_e_invariantes_visuais(self):
-        # Raiz redireciona para titulo-1 por padrão
+        # Raiz renderiza capa editorial sóbria (200 OK, read-only, sem Set-Cookie)
         r_root = self.client.get('/')
-        self.assertEqual(r_root.status_code, 302)
-        self.assertTrue(r_root.headers['Location'].endswith('/titulo/titulo-1'))
+        self.assertEqual(r_root.status_code, 200)
+        self.assertNotIn('Set-Cookie', r_root.headers)
+        self.assertIn('public', r_root.headers.get('Cache-Control', ''))
         self.assertEqual(r_root.headers['X-Frame-Options'], 'DENY')
         self.assertEqual(r_root.headers['X-Content-Type-Options'], 'nosniff')
         self.assertIn("default-src 'self'", r_root.headers['Content-Security-Policy'])
+        html_root = r_root.get_data(as_text=True)
+        self.assertIn('Constituição e o Supremo', html_root)
+        self.assertIn('/titulo/titulo-1', html_root)
+        self.assertNotIn('tl-ano-no', html_root)
 
         # Página de título renderiza exclusivamente o título ativo + pergunta final + nota editorial
         r_tit = self.client.get('/titulo/titulo-1')
@@ -182,6 +187,269 @@ class WebAppSinteticoTest(unittest.TestCase):
         # /saude nunca é cacheado pelo CDN
         r_saude = c.get('/saude')
         self.assertEqual(r_saude.headers.get('Cache-Control'), 'no-store')
+
+    def test_hardening_hsts_rate_limit_login_e_ocultacao_env(self):
+        # Dev não envia HSTS
+        r_dev = self.client.get('/titulo/titulo-1')
+        self.assertNotIn('Strict-Transport-Security', r_dev.headers)
+
+        # Produção envia HSTS e não vaza nome interno da env var no HTML do login
+        app_prod = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'SESSION_COOKIE_SECURE': True,
+                'REVISAO_TOKEN': 'tok-forte-prod',
+            }
+        )
+        c = app_prod.test_client()
+        r_prod = c.get('/titulo/titulo-1')
+        self.assertIn('max-age=31536000', r_prod.headers.get('Strict-Transport-Security', ''))
+
+        r_login = c.get('/revisao/entrar')
+        self.assertEqual(r_login.status_code, 200)
+        self.assertNotIn('CONSTITUICAO_REVISAO_TOKEN', r_login.get_data(as_text=True))
+
+        # Rate-limit em tentativas falhas repetidas (10 falhas -> 401; 11ª -> 429)
+        for _ in range(10):
+            r_err = c.post(
+                '/revisao/entrar',
+                data={'revisor': 'Alguem', 'token': 'errado'},
+                environ_base={'REMOTE_ADDR': '198.51.100.42'},
+            )
+            self.assertEqual(r_err.status_code, 401)
+        r_bloq = c.post(
+            '/revisao/entrar',
+            data={'revisor': 'Alguem', 'token': 'tok-forte-prod'},
+            environ_base={'REMOTE_ADDR': '198.51.100.42'},
+        )
+        self.assertEqual(r_bloq.status_code, 429)
+        self.assertIn('tentativas', r_bloq.get_data(as_text=True).lower())
+
+    def test_seo_assets_cache_busting_favicon_og_e_jsonld(self):
+        app_pub = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_pub.test_client()
+
+        with c.get('/favicon.ico') as r_fav:
+            self.assertEqual(r_fav.status_code, 200)
+            self.assertNotIn('Set-Cookie', r_fav.headers)
+            self.assertIn('public', r_fav.headers.get('Cache-Control', ''))
+            self.assertGreater(len(r_fav.data), 64)
+
+        for img_path in ('/static/img/og-card.png', '/static/img/apple-touch-icon.png'):
+            with c.get(img_path) as r_img:
+                self.assertEqual(r_img.status_code, 200, img_path)
+                self.assertTrue(r_img.data.startswith(b'\x89PNG\r\n\x1a\n'), img_path)
+
+        r_tit = c.get('/titulo/titulo-1')
+        html = r_tit.get_data(as_text=True)
+        self.assertRegex(html, r'/static/css/app\.css\?v=[0-9a-f]{10}')
+        self.assertRegex(html, r'/static/js/app\.js\?v=[0-9a-f]{10}')
+        self.assertIn('href="/favicon.ico"', html)
+        self.assertIn('rel="apple-touch-icon"', html)
+        self.assertIn(
+            '<meta property="og:image" content="https://constituicaoeosupremo.com.br/static/img/og-card.png',
+            html,
+        )
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+
+        blocos_ld = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL
+        )
+        self.assertGreaterEqual(len(blocos_ld), 1)
+        grafo = [json.loads(b) for b in blocos_ld]
+        tipos = {item.get('@type') for item in grafo}
+        self.assertIn('WebSite', tipos)
+        self.assertIn('BreadcrumbList', tipos)
+
+        r_cf = c.get('/cf/art-1-inc-iii')
+        blocos_cf = [
+            json.loads(b)
+            for b in re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>',
+                r_cf.get_data(as_text=True),
+                re.DOTALL,
+            )
+        ]
+        leg = next((item for item in blocos_cf if item.get('@type') == 'Legislation'), None)
+        self.assertIsNotNone(leg)
+        self.assertIn('Art. 1º · Inciso III', leg['name'])
+
+    def test_ssr_timeline_em_cf_slug_visivel_sem_js(self):
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_bruto = r_cf.get_data(as_text=True)
+        html_sem_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html_bruto, flags=re.DOTALL)
+
+        self.assertIn('class="cf-bloco tipo-inciso aberto"', html_sem_script)
+        self.assertIn('class="inline-tl" data-ssr="true"', html_sem_script)
+        self.assertIn('Súmula Vinculante 11', html_sem_script)
+        self.assertIn('class="tl-card destaque-salto" open', html_sem_script)
+        self.assertNotIn('tl-ano-no', html_sem_script)
+
+    def test_paginas_institucionais_lgpd_e_indices_seo(self):
+        app_pub = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_pub.test_client()
+
+        rotas_esperadas = {
+            '/sobre': 'projeto independente',
+            '/privacidade': 'LGPD',
+            '/termos': 'sem vínculo institucional',
+            '/contato': 'Reportar',
+            '/sumulas-vinculantes': 'Súmula Vinculante 11',
+            '/repercussao-geral': 'Tema 1375',
+            '/atualizacoes': 'Atualizações editoriais',
+        }
+        for rota, trecho in rotas_esperadas.items():
+            with self.subTest(rota=rota):
+                r = c.get(rota)
+                self.assertEqual(r.status_code, 200)
+                self.assertNotIn('Set-Cookie', r.headers)
+                self.assertIn('public', r.headers.get('Cache-Control', ''))
+                html = r.get_data(as_text=True)
+                self.assertIn(trecho, html)
+                self.assertIn(
+                    f'<link rel="canonical" href="https://constituicaoeosupremo.com.br{rota}">',
+                    html,
+                )
+                self.assertIn('property="og:image"', html)
+                self.assertIn('BreadcrumbList', html)
+
+        # Filtros nas páginas-índice
+        r_sv_q = c.get('/sumulas-vinculantes?q=algemas')
+        self.assertEqual(r_sv_q.status_code, 200)
+        self.assertIn('Súmula Vinculante 11', r_sv_q.get_data(as_text=True))
+        self.assertNotIn('Súmula Vinculante 56', r_sv_q.get_data(as_text=True))
+
+        r_rg_q = c.get('/repercussao-geral?q=1375')
+        self.assertEqual(r_rg_q.status_code, 200)
+        self.assertIn('Tema 1375', r_rg_q.get_data(as_text=True))
+
+        # Sitemap inclui hubs orgânicos
+        sm = c.get('/sitemap.xml').get_data(as_text=True)
+        for rota_sm in ('/sumulas-vinculantes', '/repercussao-geral', '/atualizacoes', '/sobre'):
+            self.assertIn(f'<loc>https://constituicaoeosupremo.com.br{rota_sm}</loc>', sm)
+
+        # Navegação e rodapé do leitor expõem os novos links
+        html_leitor = c.get('/titulo/titulo-1').get_data(as_text=True)
+        for href in (
+            '/sumulas-vinculantes',
+            '/repercussao-geral',
+            '/atualizacoes',
+            '/sobre',
+            '/privacidade',
+            '/termos',
+            '/contato',
+        ):
+            self.assertIn(f'href="{href}"', html_leitor)
+
+    def test_copia_citacao_ssr_e_modo_impressao_css(self):
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_sem_script = re.sub(
+            r'<script\b[^>]*>.*?</script>', '', r_cf.get_data(as_text=True), flags=re.DOTALL
+        )
+        self.assertIn('btn-copiar-link', html_sem_script)
+        self.assertIn('btn-copiar-citacao', html_sem_script)
+
+        css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
+        self.assertIn('@media print', css)
+
+        js = (RAIZ / 'src/constituicao/static/js/app.js').read_text(encoding='utf-8')
+        self.assertIn('formatarCitacaoForense', js)
+
+    def test_capa_editorial_raiz_newsletter_e_analytics_csp(self):
+        app_growth = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+                'NEWSLETTER_ACTION': 'https://buttondown.com/api/emails/embed-subscribe/cf-stf',
+                'ANALYTICS_SCRIPT_SRC': 'https://plausible.io/js/script.js',
+                'ANALYTICS_DOMAIN': 'constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_growth.test_client()
+        r = c.get('/')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('Set-Cookie', r.headers)
+        html = r.get_data(as_text=True)
+        self.assertIn('<link rel="canonical" href="https://constituicaoeosupremo.com.br/">', html)
+        self.assertIn('Radar Semanal do Supremo', html)
+        self.assertIn('action="https://buttondown.com/api/emails/embed-subscribe/cf-stf"', html)
+        self.assertIn('src="https://plausible.io/js/script.js"', html)
+        self.assertIn('data-domain="constituicaoeosupremo.com.br"', html)
+        self.assertIn('/cf/art-1', html)
+        self.assertIn('/sumulas-vinculantes', html)
+
+        csp = r.headers['Content-Security-Policy']
+        self.assertIn('https://buttondown.com', csp)
+        self.assertIn('https://plausible.io', csp)
+
+        # Sitemap inclui a raiz com prioridade 1.0
+        sm = c.get('/sitemap.xml').get_data(as_text=True)
+        self.assertIn(
+            '<url><loc>https://constituicaoeosupremo.com.br/</loc><priority>1.0</priority></url>',
+            sm,
+        )
+
+    def test_ssr_marcos_ec_divergencia_e_protecao_injecao_csp(self):
+        from constituicao.db import conectar
+
+        div_json = json.dumps({'julgamento': {'captura': '2019-01-01', 'indice_stf': '2019-01-02'}})
+        with conectar(self.banco, escrita=True) as db:
+            db.execute(
+                """
+                INSERT INTO marcos_emenda (
+                    dispositivo_id, numero, ano, rotulo, acao, texto_original
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                ('item-7', 103, 2022, 'EC 103/2022', 'alterado', 'Redação pela EC 103/2022'),
+            )
+            db.execute(
+                """
+                UPDATE vinculos
+                SET divergencia_data = ?
+                WHERE dispositivo_id = 'item-7' AND julgado_id = 'adi-2649'
+                """,
+                (div_json,),
+            )
+
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_sem_script = re.sub(
+            r'<script\b[^>]*>.*?</script>', '', r_cf.get_data(as_text=True), flags=re.DOTALL
+        )
+        self.assertIn('tl-marco-ec', html_sem_script)
+        self.assertIn('EC 103/2022', html_sem_script)
+        self.assertIn('tl-divergencia', html_sem_script)
+        self.assertIn('Divergência registrada na fonte oficial', html_sem_script)
+
+        # Env vars malformadas não podem injetar diretivas na CSP nem no HTML
+        app_mal = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'NEWSLETTER_ACTION': 'https://evil.com;script-src-elem *',
+                'ANALYTICS_SCRIPT_SRC': 'https://evil.com/x.js\nX-Injected: 1',
+            }
+        )
+        r_mal = app_mal.test_client().get('/')
+        self.assertEqual(r_mal.status_code, 200)
+        self.assertNotIn('evil.com', r_mal.headers['Content-Security-Policy'])
+        self.assertNotIn('evil.com', r_mal.get_data(as_text=True))
 
 
 @unittest.skipUnless(

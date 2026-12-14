@@ -134,11 +134,17 @@ Como o bucket GCS é criado com **versionamento de objetos** (`--versioning`), q
 
 ## 6. Rotinas periódicas (Camada 1 + Link Rot)
 
-- **Vigilância determinística semanal (Camada 1):**
-  ```powershell
-  uv run --locked python -X utf8 -m constituicao.vigilancia --fonte todas --json
-  ```
-  Códigos de saída: `0` (ok), `2` (parcial — parte válida preservada), `1` (falha). Também há workflow agendado em `.github/workflows/vigilancia.yml`.
+- **Vigilância determinística semanal (Camada 1 — execução real em nuvem):**
+  - Localmente:
+    ```powershell
+    uv run --locked python -X utf8 -m constituicao.vigilancia --fonte todas --json
+    ```
+  - Em produção (Cloud Run Job + Cloud Scheduler, usando a mesma imagem Docker via `/app/executar_vigilancia_cloud.sh`):
+    ```powershell
+    .\scripts\publicar_gcp.ps1 -ProjectId constituicao-e-o-supremo -AtualizarJobVigilancia
+    ```
+    O job baixa o snapshot atual do GCS, executa a sentinela determinística (`exit 0` ok, `exit 2` parcial preservando dados válidos) e reenvia o snapshot atualizado com os candidatos em fila (sem jamais publicar na linha do tempo pública antes da revisão humana). Para agendar toda segunda-feira às 06:00 BRT, crie um gatilho no **Cloud Scheduler** apontando para o Cloud Run Job `constituicao-e-o-supremo-vigilancia` (`0 6 * * 1`, fuso `America/Sao_Paulo`).
+  - Observação: `.github/workflows/vigilancia.yml` é uma verificação semanal de CI (*dry-check* da suíte determinística) e não altera o banco de produção.
 - **Verificador periódico de links oficiais (com rate-limit respeitoso):**
   ```powershell
   uv run --locked python -X utf8 -m constituicao.verificador_links --limite 100 --intervalo 0.5 --json

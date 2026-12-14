@@ -26,6 +26,7 @@ CATEGORIAS_VINCULANTES: frozenset[str] = frozenset(
 )
 
 RE_TOKENS_FTS = re.compile(r'[0-9A-Za-zÀ-ÖØ-öø-ÿ]+')
+RE_NUM_INTEIRO = re.compile(r'(\d+(?:\.\d+)*)')
 
 
 def _normalizar_busca(texto: str) -> str:
@@ -654,3 +655,379 @@ def listar_slugs_para_sitemap(caminho_banco: Path | None = None) -> dict[str, li
             ).fetchall()
         ]
     return {'secoes': secoes, 'dispositivos': dispositivos}
+
+
+def _extrair_numero(texto: str | None) -> int:
+    if not texto:
+        return 0
+    m = RE_NUM_INTEIRO.search(texto)
+    if not m:
+        return 0
+    return int(m.group(1).replace('.', ''))
+
+
+def _buscar_fontes_por_julgados(
+    db: sqlite3.Connection, julgado_ids: list[str]
+) -> dict[str, list[dict[str, Any]]]:
+    fontes: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    if not julgado_ids:
+        return fontes
+    placeholders = ','.join('?' for _ in julgado_ids)
+    for fr in db.execute(
+        f"""
+        SELECT f.julgado_id, f.texto, f.rotulo, f.tipo_destino, f.url, vl.estado AS status_link
+        FROM fontes_julgado f
+        LEFT JOIN verificacao_links vl ON vl.fonte_id = f.id
+        WHERE f.julgado_id IN ({placeholders})
+        ORDER BY f.id
+        """,
+        julgado_ids,
+    ).fetchall():
+        fontes[str(fr['julgado_id'])].append(
+            {
+                'texto': fr['texto'],
+                'rotulo': fr['rotulo'],
+                'tipo_destino': fr['tipo_destino'],
+                'url': fr['url'],
+                'status_link': fr['status_link'],
+            }
+        )
+    return fontes
+
+
+def listar_sumulas_vinculantes(
+    q: str = '',
+    caminho_banco: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Lista todas as Súmulas Vinculantes com os dispositivos da CF/88 onde incidem."""
+    termo_norm = _normalizar_busca(q)
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT
+                j.id_canonico,
+                j.titulo,
+                j.numero,
+                j.data_julgamento,
+                j.data_publicacao,
+                j.ano,
+                v.sintese,
+                v.citacao,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo AS dispositivo_rotulo,
+                d.ordem AS dispositivo_ordem,
+                s.rotulo_curto AS secao_rotulo
+            FROM vinculos v
+            JOIN julgados j ON j.id_canonico = v.julgado_id
+            JOIN dispositivos d ON d.id = v.dispositivo_id
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE v.cat_curto = 'Súmula vinculante'
+               OR j.tipo_ato = 'sumula_vinculante'
+            ORDER BY d.ordem, v.ordem
+            """
+        ).fetchall()
+
+        agrupados: dict[str, dict[str, Any]] = {}
+        disps_vistos: dict[str, set[str]] = defaultdict(set)
+        for r in rows:
+            jid = str(r['id_canonico'])
+            if jid not in agrupados:
+                num_sv = _extrair_numero(r['numero'] or r['titulo'])
+                agrupados[jid] = {
+                    'julgado_id': jid,
+                    'numero_sv': num_sv,
+                    'titulo': r['titulo'],
+                    'sintese': r['sintese'],
+                    'citacao': r['citacao'],
+                    'julgamento': _formatar_data_br(r['data_julgamento']),
+                    'publicacao': r['data_publicacao'],
+                    'ano': r['ano'],
+                    'dispositivos': [],
+                    'links': [],
+                }
+            slug_d = str(r['dispositivo_slug'])
+            if slug_d not in disps_vistos[jid]:
+                disps_vistos[jid].add(slug_d)
+                agrupados[jid]['dispositivos'].append(
+                    {
+                        'slug': slug_d,
+                        'rotulo': r['dispositivo_rotulo'],
+                        'secao_rotulo': r['secao_rotulo'],
+                    }
+                )
+
+        lista = list(agrupados.values())
+        if termo_norm:
+            filtrada: list[dict[str, Any]] = []
+            for item in lista:
+                corpus = _normalizar_busca(
+                    ' '.join(
+                        [
+                            str(item['titulo'] or ''),
+                            str(item['sintese'] or ''),
+                            ' '.join(d['rotulo'] for d in item['dispositivos']),
+                        ]
+                    )
+                )
+                if termo_norm in corpus:
+                    filtrada.append(item)
+            lista = filtrada
+
+        lista.sort(key=lambda x: (x['numero_sv'] or 99999, _normalizar_busca(x['titulo'])))
+        fontes = _buscar_fontes_por_julgados(db, [item['julgado_id'] for item in lista])
+        for item in lista:
+            item['links'] = fontes.get(item['julgado_id'], [])
+    return lista
+
+
+def listar_temas_repercussao_geral(
+    q: str = '',
+    *,
+    limite: int = 80,
+    offset: int = 0,
+    caminho_banco: Path | None = None,
+) -> dict[str, Any]:
+    """Lista paginada de Temas de Repercussão Geral vinculados à CF/88."""
+    if offset < 0:
+        raise ValueError("Parâmetro 'offset' deve ser maior ou igual a zero.")
+    if limite < 1 or limite > 200:
+        raise ValueError("Parâmetro 'limite' deve estar entre 1 e 200.")
+
+    termo_norm = _normalizar_busca(q)
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT
+                j.id_canonico,
+                j.titulo,
+                j.tema_rg,
+                j.orgao,
+                j.relator,
+                j.data_julgamento,
+                j.data_publicacao,
+                j.ano,
+                v.sintese,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo AS dispositivo_rotulo,
+                d.ordem AS dispositivo_ordem,
+                s.rotulo_curto AS secao_rotulo
+            FROM vinculos v
+            JOIN julgados j ON j.id_canonico = v.julgado_id
+            JOIN dispositivos d ON d.id = v.dispositivo_id
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE j.tema_rg IS NOT NULL AND TRIM(j.tema_rg) != ''
+            ORDER BY d.ordem, v.ordem
+            """
+        ).fetchall()
+
+        agrupados: dict[str, dict[str, Any]] = {}
+        disps_vistos: dict[str, set[str]] = defaultdict(set)
+        for r in rows:
+            jid = str(r['id_canonico'])
+            if jid not in agrupados:
+                tema_txt = str(r['tema_rg'])
+                agrupados[jid] = {
+                    'julgado_id': jid,
+                    'tema_rg': tema_txt,
+                    'numero_tema': _extrair_numero(tema_txt),
+                    'titulo': r['titulo'],
+                    'sintese': r['sintese'],
+                    'orgao': r['orgao'],
+                    'relator': r['relator'],
+                    'julgamento': _formatar_data_br(r['data_julgamento']),
+                    'publicacao': r['data_publicacao'],
+                    'ano': r['ano'],
+                    'dispositivos': [],
+                    'links': [],
+                }
+            slug_d = str(r['dispositivo_slug'])
+            if slug_d not in disps_vistos[jid]:
+                disps_vistos[jid].add(slug_d)
+                agrupados[jid]['dispositivos'].append(
+                    {
+                        'slug': slug_d,
+                        'rotulo': r['dispositivo_rotulo'],
+                        'secao_rotulo': r['secao_rotulo'],
+                    }
+                )
+
+        lista = list(agrupados.values())
+        if termo_norm:
+            lista = [
+                item
+                for item in lista
+                if termo_norm
+                in _normalizar_busca(
+                    ' '.join(
+                        [
+                            str(item['tema_rg'] or ''),
+                            str(item['titulo'] or ''),
+                            str(item['sintese'] or ''),
+                            str(item['relator'] or ''),
+                            ' '.join(d['rotulo'] for d in item['dispositivos']),
+                        ]
+                    )
+                )
+            ]
+
+        lista.sort(key=lambda x: (-x['numero_tema'], -(x['ano'] or 0), x['titulo']))
+        total = len(lista)
+        pagina = lista[offset : offset + limite]
+        fontes = _buscar_fontes_por_julgados(db, [item['julgado_id'] for item in pagina])
+        for item in pagina:
+            item['links'] = fontes.get(item['julgado_id'], [])
+
+    return {
+        'total': total,
+        'offset': offset,
+        'limite': limite,
+        'restantes': max(0, total - (offset + len(pagina))),
+        'temas': pagina,
+    }
+
+
+def listar_atualizacoes_editoriais(
+    *,
+    limite: int = 50,
+    caminho_banco: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Retorna histórico público de decisões aprovadas em revisão humana."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT
+                r.id,
+                r.decisao,
+                r.motivo,
+                r.snapshot_json,
+                r.realizada_em,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo AS dispositivo_rotulo,
+                s.rotulo_curto AS secao_rotulo
+            FROM vigilancia_revisoes r
+            LEFT JOIN dispositivos d ON d.id = r.dispositivo_id_final
+            LEFT JOIN secoes s ON s.id = d.secao_id
+            WHERE r.decisao IN ('aprovar', 'ajustar_e_aprovar')
+            ORDER BY r.realizada_em DESC, r.id DESC
+            LIMIT ?
+            """,
+            (limite,),
+        ).fetchall()
+
+        saida: list[dict[str, Any]] = []
+        for r in rows:
+            snap: dict[str, Any] = {}
+            if r['snapshot_json']:
+                try:
+                    snap = json.loads(r['snapshot_json'])
+                except json.JSONDecodeError:
+                    snap = {}
+
+            julgado_id = str(snap.get('julgado_id') or '').strip() or None
+            vinculo_id = snap.get('vinculo_id')
+            titulo = ''
+            sintese = ''
+            categoria = str(snap.get('categoria_stf') or '').strip()
+
+            if vinculo_id is not None:
+                vrow = db.execute(
+                    """
+                    SELECT j.titulo, v.sintese, v.categoria_stf, v.julgado_id
+                    FROM vinculos v
+                    JOIN julgados j ON j.id_canonico = v.julgado_id
+                    WHERE v.id = ?
+                    """,
+                    (vinculo_id,),
+                ).fetchone()
+                if vrow:
+                    titulo = str(vrow['titulo'] or '').strip()
+                    sintese = str(vrow['sintese'] or '').strip()
+                    categoria = categoria or str(vrow['categoria_stf'] or '').strip()
+                    julgado_id = julgado_id or str(vrow['julgado_id'] or '').strip() or None
+
+            if not titulo or not sintese:
+                cand_snap = snap.get('candidato') if isinstance(snap.get('candidato'), dict) else {}
+                dados_cand: dict[str, Any] = {}
+                if isinstance(cand_snap.get('dados_json'), str):
+                    try:
+                        dados_cand = json.loads(cand_snap['dados_json'])
+                    except json.JSONDecodeError:
+                        dados_cand = {}
+                doc = (
+                    dados_cand.get('documento')
+                    if isinstance(dados_cand.get('documento'), dict)
+                    else (snap.get('documento') if isinstance(snap.get('documento'), dict) else {})
+                )
+                titulo = (
+                    titulo
+                    or str(
+                        doc.get('titulo') or dados_cand.get('titulo') or snap.get('titulo') or ''
+                    ).strip()
+                )
+                sintese = (
+                    sintese
+                    or str(
+                        doc.get('ementa') or dados_cand.get('sintese') or snap.get('sintese') or ''
+                    ).strip()
+                )
+
+            data_iso = str(r['realizada_em'] or '')[:10]
+            saida.append(
+                {
+                    'id': int(r['id']),
+                    'decisao': r['decisao'],
+                    'titulo': titulo or 'Decisão oficial do STF',
+                    'sintese': sintese,
+                    'categoria': categoria or 'Atualização STF',
+                    'julgado_id': julgado_id,
+                    'motivo': r['motivo'],
+                    'realizada_em': r['realizada_em'],
+                    'data_br': _formatar_data_br(data_iso) or data_iso,
+                    'dispositivo_slug': r['dispositivo_slug'],
+                    'dispositivo_rotulo': r['dispositivo_rotulo'],
+                    'secao_rotulo': r['secao_rotulo'],
+                }
+            )
+    return saida
+
+
+def listar_dispositivos_destaque(
+    *,
+    limite: int = 8,
+    caminho_banco: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Retorna os dispositivos constitucionais com maior volume de jurisprudência do STF."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT
+                d.slug,
+                d.rotulo_completo,
+                d.texto,
+                d.total_julgados,
+                d.total_vinculantes,
+                d.ano_min,
+                d.ano_max,
+                s.rotulo_curto AS secao_rotulo
+            FROM dispositivos d
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE d.total_julgados > 0
+              AND d.tipo_no NOT IN ('titulo', 'adct', 'capitulo', 'secao', 'subsecao')
+            ORDER BY d.total_julgados DESC, d.ordem ASC
+            LIMIT ?
+            """,
+            (limite,),
+        ).fetchall()
+    return [
+        {
+            'slug': r['slug'],
+            'rotulo_completo': r['rotulo_completo'],
+            'texto': r['texto'],
+            'total_julgados': int(r['total_julgados']),
+            'total_vinculantes': int(r['total_vinculantes']),
+            'ano_min': r['ano_min'],
+            'ano_max': r['ano_max'],
+            'secao_rotulo': r['secao_rotulo'],
+        }
+        for r in rows
+    ]

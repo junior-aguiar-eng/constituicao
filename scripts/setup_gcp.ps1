@@ -149,6 +149,7 @@ $apis = @(
     'cloudbuild.googleapis.com',
     'secretmanager.googleapis.com',
     'storage.googleapis.com',
+    'cloudscheduler.googleapis.com',
     'firebase.googleapis.com',
     'firebasehosting.googleapis.com'
 )

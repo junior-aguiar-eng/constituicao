@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body>
+  <a class="pular" href="#conteudo-indice">Ir para o índice</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}"{% if tipo_indice == 'sv' %} aria-current="page"{% endif %}>Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}"{% if tipo_indice == 'rg' %} aria-current="page"{% endif %}>Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}"{% if tipo_indice == 'atualizacoes' %} aria-current="page"{% endif %}>Atualizações</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="editorial-wrap" id="conteudo-indice" tabindex="-1">
+    <div class="editorial-folha">
+      <header class="leitor-cabecalho">
+        <p class="leitor-kicker">{{ kicker }}</p>
+        <h1>{{ titulo_pagina }}</h1>
+        <p class="editorial-sub">{{ subtitulo }}</p>
+      </header>
+
+      {% if tipo_indice in ['sv', 'rg'] %}
+      <form method="get" class="indice-busca" role="search" aria-label="Filtrar resultados">
+        <input type="search" name="q" value="{{ termo_busca }}" placeholder="{{ placeholder_busca }}" aria-label="{{ placeholder_busca }}">
+        <button type="submit" class="btn-proximo-titulo">Filtrar</button>
+        {% if termo_busca %}
+        <a href="{{ request.path }}" class="btn-titulo-anterior">Limpar</a>
+        {% endif %}
+      </form>
+      <p class="indice-contador">
+        {{ total_itens }} {{ 'registro encontrado' if total_itens == 1 else 'registros encontrados' }}{% if termo_busca %} para “{{ termo_busca }}”{% endif %}.
+      </p>
+      {% endif %}
+
+      {% if tipo_indice == 'sv' %}
+        {% if not itens %}
+        <p class="indice-vazio">Nenhuma Súmula Vinculante encontrada para este filtro.</p>
+        {% else %}
+        <div class="indice-lista">
+          {% for sv in itens %}
+          <article class="indice-card">
+            <header class="indice-card-topo">
+              <span class="badge-cat vinc">{{ sv.titulo }}</span>
+              {% if sv.publicacao %}
+              <span class="tl-card-data">{{ sv.publicacao }}</span>
+              {% endif %}
+            </header>
+            <p class="tl-sintese">{{ sv.sintese }}</p>
+            {% if sv.dispositivos %}
+            <div class="tl-cruzados">
+              <span class="tl-cruzados-rotulo">Incide na CF/88 em</span>
+              <div class="tl-cruzados-lista">
+                {% for d in sv.dispositivos %}
+                <a class="btn-cruzado" href="/cf/{{ d.slug }}?julgado={{ sv.julgado_id }}">{{ d.rotulo }} ({{ d.secao_rotulo }}) →</a>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+            {% if sv.links %}
+            <div class="tl-fontes">
+              {% for lk in sv.links %}
+              <a class="tl-fonte-link" href="{{ lk.url }}" target="_blank" rel="noopener noreferrer">{{ lk.rotulo }} ({{ lk.texto }}) ↗</a>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+      {% elif tipo_indice == 'rg' %}
+        {% if not itens %}
+        <p class="indice-vazio">Nenhum Tema de Repercussão Geral encontrado para este filtro.</p>
+        {% else %}
+        <div class="indice-lista">
+          {% for t in itens %}
+          <article class="indice-card">
+            <header class="indice-card-topo">
+              <span class="badge-cat vinc">{{ t.tema_rg }}</span>
+              <span class="tl-card-data">{{ [t.titulo, t.julgamento, t.relator] | select | join(' · ') }}</span>
+            </header>
+            <p class="tl-sintese">{{ t.sintese }}</p>
+            {% if t.dispositivos %}
+            <div class="tl-cruzados">
+              <span class="tl-cruzados-rotulo">Dispositivos da CF/88</span>
+              <div class="tl-cruzados-lista">
+                {% for d in t.dispositivos %}
+                <a class="btn-cruzado" href="/cf/{{ d.slug }}?julgado={{ t.julgado_id }}">{{ d.rotulo }} ({{ d.secao_rotulo }}) →</a>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% if pagina_anterior_url or pagina_proxima_url %}
+        <nav class="indice-paginacao" aria-label="Paginação de Repercussão Geral">
+          {% if pagina_anterior_url %}
+          <a href="{{ pagina_anterior_url }}" class="btn-titulo-anterior">← Página anterior</a>
+          {% else %}
+          <span></span>
+          {% endif %}
+          {% if pagina_proxima_url %}
+          <a href="{{ pagina_proxima_url }}" class="btn-proximo-titulo">Próxima página →</a>
+          {% endif %}
+        </nav>
+        {% endif %}
+        {% endif %}
+
+      {% elif tipo_indice == 'atualizacoes' %}
+        {% if not itens %}
+        <div class="indice-vazio">
+          <p><strong>Base sincronizada com o acervo oficial do STF.</strong> Novas decisões aprovadas pela revisão humana semanal aparecerão listadas aqui automaticamente com link direto para o dispositivo correspondente.</p>
+        </div>
+        {% else %}
+        <div class="indice-lista">
+          {% for at in itens %}
+          <article class="indice-card">
+            <header class="indice-card-topo">
+              <span class="badge-cat vinc">{{ at.categoria }}</span>
+              <span class="tl-card-data">Aprovado em {{ at.data_br }}</span>
+            </header>
+            <h2 class="indice-card-titulo">{{ at.titulo }}</h2>
+            {% if at.sintese %}
+            <p class="tl-sintese">{{ at.sintese }}</p>
+            {% endif %}
+            {% if at.motivo %}
+            <p class="tl-mesmo-sentido"><strong>Nota editorial: </strong>{{ at.motivo }}</p>
+            {% endif %}
+            {% if at.dispositivo_slug %}
+            <div class="tl-cruzados-lista">
+              <a class="btn-cruzado" href="/cf/{{ at.dispositivo_slug }}{% if at.julgado_id %}?julgado={{ at.julgado_id }}{% endif %}">Abrir em {{ at.dispositivo_rotulo }} ({{ at.secao_rotulo }}) →</a>
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+        <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+        <nav class="rodape-links" aria-label="Links institucionais">
+          <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+          <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+          <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+          <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+        </nav>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
