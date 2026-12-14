@@ -350,6 +350,21 @@ class WebAppSinteticoTest(unittest.TestCase):
         ):
             self.assertIn(f'href="{href}"', html_leitor)
 
+    def test_copia_citacao_ssr_e_modo_impressao_css(self):
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_sem_script = re.sub(
+            r'<script\b[^>]*>.*?</script>', '', r_cf.get_data(as_text=True), flags=re.DOTALL
+        )
+        self.assertIn('btn-copiar-link', html_sem_script)
+        self.assertIn('btn-copiar-citacao', html_sem_script)
+
+        css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
+        self.assertIn('@media print', css)
+
+        js = (RAIZ / 'src/constituicao/static/js/app.js').read_text(encoding='utf-8')
+        self.assertIn('formatarCitacaoForense', js)
+
 
 @unittest.skipUnless(
     BANCO_LOCAL.is_file(),

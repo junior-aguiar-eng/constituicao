@@ -9,7 +9,10 @@
         <strong>{{ tl.total_dispositivo }}</strong> julgado{{ 's' if tl.total_dispositivo > 1 else '' }}{% if disp.total_vinculantes > 0 %} · {{ disp.total_vinculantes }} vinculante{{ 's' if disp.total_vinculantes > 1 else '' }}{% endif %} · {{ periodo_tl }}
       </span>
     </div>
-    <button type="button" class="btn-recolher">Recolher ↑</button>
+    <div class="inline-tl-topo-acoes">
+      <button type="button" class="btn-acao-discreta btn-copiar-link">Copiar link</button>
+      <button type="button" class="btn-recolher">Recolher ↑</button>
+    </div>
   </div>
 
   <div class="inline-tl-controles">
@@ -63,6 +66,10 @@
                 {% endfor %}
               </div>
               {% endif %}
+              <div class="tl-acoes-ficha">
+                <button type="button" class="btn-acao-discreta btn-copiar-citacao">Copiar citação</button>
+                <button type="button" class="btn-acao-discreta btn-copiar-link">Copiar link</button>
+              </div>
               {% if j.outros_dispositivos %}
               <div class="tl-cruzados">
                 <span class="tl-cruzados-rotulo">Este precedente também incide em</span>
@@ -90,7 +97,10 @@
       {% set prox = tl.restantes if tl.restantes < 10 else 10 %}
       <button type="button" class="btn-ver-mais">Mostrar mais {{ prox }} (restam {{ tl.restantes }})</button>
       {% endif %}
+      <div class="inline-tl-topo-acoes">
+      <button type="button" class="btn-acao-discreta btn-copiar-link">Copiar link</button>
       <button type="button" class="btn-recolher">Recolher ↑</button>
+    </div>
     </div>
   </div>
   {% endif %}

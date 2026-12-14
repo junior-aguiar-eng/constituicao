@@ -652,3 +652,44 @@ h1, h2, h3, h4, p { margin: 0; }
 @media (max-width: 980px) {
   .nav-principal { display: none; }
 }
+
+/* Ações discretas de cópia forense/link e impressão PDF limpa (Frente C2) */
+.inline-tl-topo-acoes, .tl-acoes-ficha {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.btn-acao-discreta {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  padding: .24rem .58rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .38rem;
+  background: var(--papel);
+  color: var(--suave);
+  font-size: .75rem;
+  font-weight: 600;
+}
+.btn-acao-discreta:hover { background: var(--menta); border-color: var(--verde); color: var(--verde-escuro); }
+.btn-acao-discreta.copiado { background: var(--verde-escuro); border-color: var(--verde-escuro); color: #fff; }
+
+@media print {
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .topo, .sumario, .painel-backdrop, .inline-tl-controles, .inline-tl-rodape,
+  .inline-tl-topo-acoes, .tl-acoes-ficha, .btn-timeline, .fim-titulo, .rodape-links,
+  .pular, .indice-busca, .indice-paginacao {
+    display: none !important;
+  }
+  .workspace, .editorial-wrap { max-width: none; padding: 0; display: block; }
+  .leitor, .editorial-folha, .cf-bloco.aberto {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+  }
+  .inline-tl-topo { position: static; background: #fff; border-bottom: 1px solid #bbb; padding-inline: 0; }
+  .tl-card, .indice-card { break-inside: avoid; border-color: #ccc; }
+  a { color: #000; text-decoration: none; }
+}

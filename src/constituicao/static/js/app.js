@@ -168,8 +168,47 @@
     }
   }
 
+  function copiarTextoComFeedback(texto, btn, rotuloPadrao) {
+    const finalizar = () => {
+      btn.textContent = 'Copiado ✓';
+      btn.classList.add('copiado');
+      window.setTimeout(() => {
+        btn.textContent = rotuloPadrao;
+        btn.classList.remove('copiado');
+      }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(finalizar).catch(() => {
+        const area = document.createElement('textarea');
+        area.value = texto;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.select();
+        try { document.execCommand('copy'); } catch { /* noop */ }
+        area.remove();
+        finalizar();
+      });
+      return;
+    }
+    finalizar();
+  }
+
+  function formatarCitacaoForense(j, rotuloDispositivo, urlPermanente) {
+    const partes = ['STF', j.titulo];
+    if (j.orgao) partes.push(j.orgao);
+    if (j.relator) partes.push(j.relator);
+    if (j.julgamento) partes.push(`j. ${j.julgamento}`);
+    if (j.publicacao) partes.push(j.publicacao);
+    if (j.tema) partes.push(j.tema);
+    const ref = `${partes.filter(Boolean).join(', ')} (${rotuloDispositivo} da CF/88).`;
+    return `${ref} Disponível em: ${urlPermanente}`;
+  }
+
   function construirEstruturaInline(bloco) {
     const id = bloco.dataset.dispositivoId;
+    const slug = bloco.dataset.dispositivoSlug || id;
     const rotulo = bloco.dataset.rotuloCompleto || '';
     const total = Number(bloco.dataset.totalJulgados || '0');
     const vinculantes = Number(bloco.dataset.totalVinculantes || '0');
@@ -182,7 +221,16 @@
       'aria-label': `Linha do tempo de ${rotulo}`,
     });
 
-    // 1. Cabeçalho sticky fino com Recolher sempre acessível
+    // 1. Cabeçalho sticky fino com Copiar link e Recolher sempre acessíveis
+    const btnCopiarDisp = criar('button', {
+      type: 'button',
+      class: 'btn-acao-discreta btn-copiar-link',
+      text: 'Copiar link',
+      onclick: (ev) => {
+        const url = `${window.location.origin}/cf/${encodeURIComponent(slug)}`;
+        copiarTextoComFeedback(url, ev.currentTarget, 'Copiar link');
+      },
+    });
     const topo = criar(
       'div',
       { class: 'inline-tl-topo' },
@@ -199,12 +247,17 @@
           ` · ${periodo}`,
         ),
       ),
-      criar('button', {
-        type: 'button',
-        class: 'btn-recolher',
-        text: 'Recolher ↑',
-        onclick: () => recolherTimeline(id),
-      }),
+      criar(
+        'div',
+        { class: 'inline-tl-topo-acoes' },
+        btnCopiarDisp,
+        criar('button', {
+          type: 'button',
+          class: 'btn-recolher',
+          text: 'Recolher ↑',
+          onclick: () => recolherTimeline(id),
+        }),
+      ),
     );
 
     // 2. Controles (chips de categoria, busca local quando > 3 julgados, ordem)
@@ -488,6 +541,33 @@
           }
           ficha.append(fontes);
         }
+
+        const slugDisp = bloco.dataset.dispositivoSlug || id;
+        const rotuloDisp = bloco.dataset.rotuloCompleto || '';
+        const urlJulgado = `${window.location.origin}/cf/${encodeURIComponent(slugDisp)}?julgado=${encodeURIComponent(j.julgado_id)}`;
+        ficha.append(
+          criar(
+            'div',
+            { class: 'tl-acoes-ficha' },
+            criar('button', {
+              type: 'button',
+              class: 'btn-acao-discreta btn-copiar-citacao',
+              text: 'Copiar citação',
+              onclick: (ev) => {
+                const cit = formatarCitacaoForense(j, rotuloDisp, urlJulgado);
+                copiarTextoComFeedback(cit, ev.currentTarget, 'Copiar citação');
+              },
+            }),
+            criar('button', {
+              type: 'button',
+              class: 'btn-acao-discreta btn-copiar-link',
+              text: 'Copiar link',
+              onclick: (ev) => {
+                copiarTextoComFeedback(urlJulgado, ev.currentTarget, 'Copiar link');
+              },
+            }),
+          ),
+        );
 
         if (j.outros_dispositivos && j.outros_dispositivos.length) {
           const cruzados = criar(
