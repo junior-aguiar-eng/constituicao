@@ -127,15 +127,15 @@ constituicao-e-o-supremo/
 ### E3 — Camada 1 da Vigilância: Sentinela Determinística do STF
 **Objetivo:** monitorar automaticamente novos acórdãos do STF vinculados a artigos, parágrafos, incisos e alíneas — sem ruído aleatório e sem IA.
 
-- [ ] **E3.1 — Coletor incremental da API do STF (`sentinela_stf.py`):**
+- [x] **E3.1 — Coletor incremental da API do STF (`sentinela_stf.py`):**
   - Consulta paginada por data de publicação desde o último cursor salvo em `vigilancia_execucoes`.
   - Filtro rígido por `CF-1988` em `legislacao_citada_texto`, priorizando Plenário, Controle Concentrado (`ADI`/`ADC`/`ADPF`/`ADO`), Repercussão Geral e Súmula Vinculante.
   - Parser determinístico `CF-1988 ART-XXXXX [PAR-XXXXX] [INC-XXXXX] [LET-X]` → resolução direta para o `dispositivo_id` na tabela `dispositivos` (com fallback marcado como `precisa_granularidade` quando o STF indexar apenas o artigo).
-- [ ] **E3.2 — Diff estrutural da fonte oficial (`diff_oficial.py`):**
+- [x] **E3.2 — Diff estrutural da fonte oficial (`diff_oficial.py`):**
   - Compara hashes por `item-id` contra capturas futuras de *"A Constituição e o Supremo"*, identificando novos registros e alterações oficiais sem sobrescrever revisões locais.
-- [ ] **E3.3 — Radar de desdobramentos (`radar_processos.py`):**
+- [x] **E3.3 — Radar de desdobramentos (`radar_processos.py`):**
   - Cruza processos recém-publicados contra a tabela `julgados` para detectar automaticamente julgamentos de mérito de `MC` anteriores, fixação de tese em `Tema RG` antes pendente ou embargos (`ED`) relevantes.
-- [ ] **E3.4 — Fila idempotente + CLI (`python -m constituicao.vigilancia`):**
+- [x] **E3.4 — Fila idempotente + CLI (`python -m constituicao.vigilancia`):**
   - Grava apenas candidatos inéditos em `vigilancia_candidatos` (nunca altera `vinculos` publicados).
   - Resiliência: falha de rede preserva dados válidos, registra erro em `vigilancia_execucoes` e devolve código de saída claro (`0` ok, `2` parcial, `1` falha).
   - Testes com transportes simulados (`test_vigilancia.py`): lote novo, repetido, parcial, indisponível, mapeamento de inciso/alínea e detecção de mérito sobre MC.
