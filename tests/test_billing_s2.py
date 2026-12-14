@@ -89,6 +89,7 @@ class BillingStripeS2Test(unittest.TestCase):
         self.assertIn('Pro Anual', html)
         self.assertIn('Pix', html)
         self.assertIn('Entenda melhor com IA', html)
+        self.assertEqual(html.count('btn-assinar-plano'), 3)
         self.assertIn(
             '<link rel="canonical" href="https://constituicaoeosupremo.com.br/planos">', html
         )
@@ -101,6 +102,18 @@ class BillingStripeS2Test(unittest.TestCase):
 
         sm = self.client.get('/sitemap.xml').get_data(as_text=True)
         self.assertIn('<loc>https://constituicaoeosupremo.com.br/planos</loc>', sm)
+
+    def test_sem_stripe_preserva_plano_gratuito_sem_oferecer_checkout(self):
+        self.app.config.update(STRIPE_PROVEDOR=None, STRIPE_SECRET_KEY='')
+        html = self.client.get('/planos').get_data(as_text=True)
+        self.assertIn('/criar-conta', html)
+        self.assertEqual(html.count('btn-assinar-plano'), 0)
+        self.assertIn('As assinaturas Pro ainda não estão disponíveis', html)
+        self._logar_leitor()
+        for rota in ('/conta', '/conta/alertas'):
+            pagina = self.client.get(rota).get_data(as_text=True)
+            self.assertNotIn('Assinar Plano Pro', pagina)
+            self.assertIn('/planos', pagina)
 
     def test_checkout_mensal_pix_e_customer_portal_com_auth_e_csrf(self):
         # Anônimo não cria checkout (401)
