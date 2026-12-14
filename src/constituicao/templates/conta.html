@@ -44,6 +44,9 @@
           <p class="conta-email">{{ usuario.email }}{% if papel_efetivo != 'leitor' %} · Perfil {{ papel_efetivo }}{% endif %}</p>
         </div>
         <div class="conta-topo-acoes">
+          {% if papel_efetivo == 'owner' %}
+          <a href="{{ url_for('pagina_admin_dashboard') }}" class="btn-titulo-anterior">Painel admin</a>
+          {% endif %}
           {% if papel_efetivo in ['editor', 'owner'] %}
           <a href="{{ url_for('revisao_painel') }}" class="btn-titulo-anterior">Painel editorial</a>
           {% endif %}

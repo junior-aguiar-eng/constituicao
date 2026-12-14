@@ -161,3 +161,28 @@ Como o bucket GCS é criado com **versionamento de objetos** (`--versioning`), q
 - [ ] `CONSTITUICAO_SECRET_KEY` e `CONSTITUICAO_REVISAO_TOKEN` definidos no Google Secret Manager
 - [ ] Alerta de orçamento configurado no Google Cloud Billing (US$ 5 e US$ 9)
 - [ ] Rotina de backup + teste de restauração verificados
+
+## 8. Operação SaaS Pro (Firebase Auth, Firestore, Stripe e `/admin`)
+
+1. **Provisionar APIs, Firestore e permissões IAM SaaS:**
+   ```powershell
+   .\scripts\setup_gcp.ps1 -ProjectId constituicao-e-o-supremo -HabilitarSaaS
+   ```
+   Em seguida publique `firestore.rules` e `firestore.indexes.json` via Firebase CLI:
+   ```powershell
+   firebase deploy --only firestore --project constituicao-e-o-supremo
+   ```
+2. **Segredos Stripe no Google Secret Manager (nunca no Git):**
+   - `STRIPE_SECRET_KEY` (`sk_test_...` em homologação; `sk_live_...` em produção)
+   - `STRIPE_WEBHOOK_SECRET` (`whsec_...` do endpoint `https://constituicaoeosupremo.com.br/api/billing/webhook`)
+   - Variáveis de preço no Cloud Run: `STRIPE_PRICE_PRO_MENSAL`, `STRIPE_PRICE_PRO_ANUAL` e `STRIPE_PRICE_PRO_PIX_ANUAL`.
+   - Habilite **Customer Portal** e **Pix** (Brasil) no painel Stripe.
+3. **Promover o proprietário (`owner`) exclusivamente via CLI com credenciais GCP:**
+   ```powershell
+   uv run --locked python -X utf8 -m constituicao.contas promover-owner seu-email@dominio.com
+   ```
+   O papel `owner` é gravado como Custom Claim no Firebase Auth e espelhado em `usuarios/{uid}.papel`. Nenhum usuário pode ser promovido a `owner` pela interface web.
+4. **Operação do Painel `/admin`:**
+   - Acesse `/admin` com a conta `owner` para acompanhar KPIs (MRR estimado, assinantes por plano, carência, candidatos pendentes em `/revisao`, saúde e *circuit breaker* de IA).
+   - Toda ação administrativa (cortesia Pro, revogação manual, cota extra de IA, alteração `leitor` ↔ `editor`, gestão B2B, reconciliação Stripe e invalidação de cache IA) exige `motivo` obrigatório e grava registro imutável em `admin_auditoria`.
+   - Para delegar curadoria em `/revisao` sem compartilhar token fixo, atribua o papel `editor` em `/admin/usuarios/<uid>`.

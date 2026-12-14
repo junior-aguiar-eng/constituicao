@@ -83,6 +83,8 @@ class Usuario:
     org_id: str | None = None
     termos_aceitos_em: str | None = None
     lgpd_radar_optin: bool = False
+    cota_ia_extra: int = 0
+    cota_ia_extra_competencia: str | None = None
     criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
     atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
 
@@ -116,6 +118,8 @@ class Usuario:
             org_id=dados.get('org_id'),
             termos_aceitos_em=dados.get('termos_aceitos_em'),
             lgpd_radar_optin=bool(dados.get('lgpd_radar_optin', False)),
+            cota_ia_extra=max(0, int(dados.get('cota_ia_extra') or 0)),
+            cota_ia_extra_competencia=dados.get('cota_ia_extra_competencia'),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
             atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
         )
@@ -166,8 +170,14 @@ def calcular_direitos_plano(
     )
     eh_pro = bool(vigente_normal or em_carencia)
 
+    extra_ia = (
+        max(0, int(usuario.cota_ia_extra))
+        if usuario.cota_ia_extra > 0 and usuario.cota_ia_extra_competencia == competencia_utc(ref)
+        else 0
+    )
+
     if eh_pro:
-        cota = cota_b2b if usuario.plano == 'b2b' else cota_pro
+        cota = (cota_b2b if usuario.plano == 'b2b' else cota_pro) + extra_ia
         return DireitosPlano(
             eh_pro=True,
             em_carencia=em_carencia,
@@ -187,7 +197,7 @@ def calcular_direitos_plano(
         limite_alertas=0,
         pode_filtros_avancados=False,
         pode_exportar_dossie=False,
-        cota_ia_mensal=cota_gratuito,
+        cota_ia_mensal=cota_gratuito + extra_ia,
     )
 
 
