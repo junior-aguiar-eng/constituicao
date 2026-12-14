@@ -199,6 +199,10 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     btn_copiar = primeiro_card.locator('.btn-copiar-citacao')
                     btn_copiar.wait_for(state='visible')
                     btn_copiar.click()
+                    page.wait_for_function(
+                        "() => (document.querySelector('.cf-bloco.aberto .tl-card"
+                        " .btn-copiar-citacao')?.textContent || '').includes('Copiado')"
+                    )
                     assert 'Copiado' in btn_copiar.inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/denso-16')
 
@@ -209,6 +213,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         '/atualizacoes',
                         '/sobre',
                         '/privacidade',
+                        '/entrar',
+                        '/criar-conta',
                     ):
                         page.goto(f'{base_url}{rota_extra}', wait_until='networkidle')
                         _checar_sem_overflow(page, f'{nome_vp}{rota_extra}')

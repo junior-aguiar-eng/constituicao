@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s0-fundacao-saas-firebase-stripe`
+**Branch de referência:** `feat/s1-auth-firebase-sessao`
 
 ## Concluído
 
@@ -29,12 +29,16 @@
   - Modelos de domínio e regras de negócio em `src/constituicao/contas/modelos.py` (`Usuario`, `DireitosPlano`, `ResumoUsoIA` com saldo/%/reset, `Favorito`, `Nota`, `Alerta`, `OrgB2B`, `EventoStripe`, `RegistroAuditoriaAdmin`, `ExplicacaoIACache`).
   - Repositório desacoplado (`RepositorioContas`) com `RepositorioMemoria` (testes CI determinísticos) e `RepositorioFirestore` (transações atômicas de cota IA, idempotência Stripe e *circuit breaker* mensal).
   - `firestore.rules` (autoria `firestore-rules-author`, default-deny + bloqueio total de escrita direta do cliente), `firestore.indexes.json`, bloco `firestore` no `firebase.json`, CLI `python -m constituicao.contas promover-owner` e suporte `-HabilitarSaaS` em `scripts/setup_gcp.ps1`.
+- **S1 — Autenticação Firebase Auth, Sessão `__session`, CSP Escopado e Unificação `/revisao`:**
+  - `src/constituicao/contas/auth_firebase.py`: verificação criptográfica de `idToken` e `Session Cookie` (`check_revoked=True`), `ProvedorAuthFirebaseReal` + `ProvedorAuthMemoria` (CI sem rede) e sincronização de contas no primeiro login (`termos_aceitos_em`, `lgpd_radar_optin`, preservação de papéis).
+  - `src/constituicao/contas/rotas_conta.py`, `templates/auth_conta.html` e `static/js/auth.js`: rotas `/entrar`, `/criar-conta`, `/recuperar-senha`, `POST /api/auth/sessao` (com defesa anti-CSRF `X-Requested-With`), `POST /api/auth/sair` (CSRF + revogação opcional) e `GET /api/conta/me` (retornando `usuario`, `direitos` e `uso_ia` com saldo/%/reset, sem `Set-Cookie` quando anônimo).
+  - Unificação RBAC de `/revisao` e `/api/revisao/*` aceitando contas Firebase com Custom Claim `role in ('editor', 'owner')` (bloqueando `leitor` com `403`, mantendo `Bearer` e token legado compatíveis) e CSP ampliado para Firebase Auth/Google Sign-In exclusivamente nas telas de autenticação.
 
 ## Próximo passo
 
-- Integrar PR #11 (`docs/plano-saas-pro`) e PR da Etapa **S0** (`feat/s0-fundacao-saas-firebase-stripe`) na `main`.
-- **Etapa S1:** Autenticação Firebase Auth (E-mail/Senha + Google), Session Cookie `__session`, `/entrar`, `/criar-conta`, `/api/conta/me` e unificação de `/revisao` com Custom Claims (`editor`/`owner`).
-- **P4 (conclusão):** validar HTTPS e SSL automático em `https://constituicaoeosupremo.com.br` após propagação do Registro.br e submeter `sitemap.xml` ao Google Search Console (**P5**).
+- Integrar PR da Etapa **S1** (`feat/s1-auth-firebase-sessao`) na `main`.
+- **Etapa S2:** Integração **Stripe** (`/planos`, `/api/billing/checkout` para Pro Mensal, Pro Anual Cartão e Pro Anual Pix pré-pago, `/api/billing/portal` e `/api/billing/webhook` HMAC idempotente).
+- **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes
 

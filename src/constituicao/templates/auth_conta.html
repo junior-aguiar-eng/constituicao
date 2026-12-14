@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="revisao-login-wrap" id="conteudo-auth">
+    <section class="revisao-card-login" aria-labelledby="titulo-auth">
+      {% if modo == 'entrar' %}
+      <p class="leitor-kicker">Conta · Constituição e o Supremo</p>
+      <h1 id="titulo-auth">Entrar na sua conta</h1>
+      <p class="revisao-sub">Acesse seus favoritos, anotações, saldo mensal de “Entenda melhor com IA” e gestão de assinatura.</p>
+      {% elif modo == 'criar' %}
+      <p class="leitor-kicker">Conta Gratuita · Sem cartão de crédito</p>
+      <h1 id="titulo-auth">Criar conta gratuita</h1>
+      <p class="revisao-sub">Salve até 10 dispositivos da CF/88 e experimente 5 consultas mensais no recurso “Entenda melhor com IA”.</p>
+      {% else %}
+      <p class="leitor-kicker">Recuperação de Acesso</p>
+      <h1 id="titulo-auth">Recuperar senha</h1>
+      <p class="revisao-sub">Informe seu e-mail cadastrado para receber o link seguro de redefinição.</p>
+      {% endif %}
+
+      <p class="revisao-alerta erro" id="auth-erro" role="alert" hidden></p>
+      <p class="revisao-alerta ok" id="auth-ok" role="status" hidden></p>
+
+      {% if not auth_habilitado %}
+      <p class="revisao-alerta erro" role="status">
+        O login por conta ainda não foi ativado neste ambiente. A leitura pública da Constituição segue liberada normalmente.
+      </p>
+      {% else %}
+        {% if modo in ['entrar', 'criar'] %}
+        <button type="button" id="btn-auth-google" class="btn-google-auth">
+          Continuar com Google
+        </button>
+        <div class="auth-divisor" aria-hidden="true"><span>ou com e-mail</span></div>
+        {% endif %}
+
+        <form id="form-auth-conta" class="revisao-form-login" data-modo="{{ modo }}" data-proximo="{{ proximo }}">
+          {% if modo == 'criar' %}
+          <label class="revisao-campo">
+            <span>Nome completo</span>
+            <input type="text" name="nome" required maxlength="120" autocomplete="name" placeholder="Seu nome">
+          </label>
+          {% endif %}
+
+          <label class="revisao-campo">
+            <span>E-mail</span>
+            <input type="email" name="email" required autocomplete="email" placeholder="seu@email.com.br">
+          </label>
+
+          {% if modo in ['entrar', 'criar'] %}
+          <label class="revisao-campo">
+            <span>Senha</span>
+            <input type="password" name="senha" required minlength="6" autocomplete="{{ 'current-password' if modo == 'entrar' else 'new-password' }}">
+          </label>
+          {% endif %}
+
+          {% if modo == 'criar' %}
+          <label class="auth-check">
+            <input type="checkbox" name="aceitou_termos" required>
+            <span>Li e concordo com os <a href="{{ url_for('pagina_termos') }}">Termos de Uso</a> e a <a href="{{ url_for('pagina_privacidade') }}">Política de Privacidade (LGPD)</a>.</span>
+          </label>
+          <label class="auth-check">
+            <input type="checkbox" name="radar_optin">
+            <span>Quero receber o <strong>Radar Semanal do Supremo</strong> por e-mail (opcional).</span>
+          </label>
+          {% endif %}
+
+          <button type="submit" id="btn-auth-enviar" class="btn-proximo-titulo">
+            {% if modo == 'entrar' %}Entrar →{% elif modo == 'criar' %}Criar conta gratuita →{% else %}Enviar link de recuperação →{% endif %}
+          </button>
+        </form>
+      {% endif %}
+
+      <div class="auth-rodape-links">
+        {% if modo == 'entrar' %}
+        <a href="{{ url_for('pagina_criar_conta', proximo=proximo) }}">Ainda não tem conta? Criar conta gratuita</a>
+        <a href="{{ url_for('pagina_recuperar_senha') }}">Esqueci minha senha</a>
+        {% elif modo == 'criar' %}
+        <a href="{{ url_for('pagina_entrar', proximo=proximo) }}">Já possui conta? Entrar</a>
+        {% else %}
+        <a href="{{ url_for('pagina_entrar') }}">← Voltar para entrar</a>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <script id="firebase-config" type="application/json">{{ firebase_config | tojson }}</script>
+  <script src="{{ asset_url('js/auth.js') }}" defer></script>
+</body>
+</html>

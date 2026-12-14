@@ -822,3 +822,49 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .capa-radar-lgpd { width: 100%; font-size: .76rem; color: var(--sutil); }
 .capa-radar-cta { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* Autenticação Firebase Auth (/entrar, /criar-conta, /recuperar-senha — Etapa S1) */
+.btn-google-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.55rem;
+  padding: 0 1rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .48rem;
+  background: var(--papel);
+  color: var(--texto);
+  font-size: .88rem;
+  font-weight: 650;
+}
+.btn-google-auth:hover { background: var(--menta); border-color: var(--verde); color: var(--verde-escuro); }
+.auth-divisor {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  color: var(--sutil);
+  font-size: .78rem;
+}
+.auth-divisor::before, .auth-divisor::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--linha);
+}
+.auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  font-size: .81rem;
+  line-height: 1.45;
+  color: var(--suave);
+}
+.auth-check input { margin-top: .22rem; accent-color: var(--verde); flex-shrink: 0; }
+.auth-rodape-links {
+  display: grid;
+  gap: .35rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--linha);
+  font-size: .82rem;
+}
