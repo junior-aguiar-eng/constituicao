@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s1-auth-firebase-sessao`
+**Branch de referência:** `feat/s2-billing-stripe-planos`
 
 ## Concluído
 
@@ -33,11 +33,14 @@
   - `src/constituicao/contas/auth_firebase.py`: verificação criptográfica de `idToken` e `Session Cookie` (`check_revoked=True`), `ProvedorAuthFirebaseReal` + `ProvedorAuthMemoria` (CI sem rede) e sincronização de contas no primeiro login (`termos_aceitos_em`, `lgpd_radar_optin`, preservação de papéis).
   - `src/constituicao/contas/rotas_conta.py`, `templates/auth_conta.html` e `static/js/auth.js`: rotas `/entrar`, `/criar-conta`, `/recuperar-senha`, `POST /api/auth/sessao` (com defesa anti-CSRF `X-Requested-With`), `POST /api/auth/sair` (CSRF + revogação opcional) e `GET /api/conta/me` (retornando `usuario`, `direitos` e `uso_ia` com saldo/%/reset, sem `Set-Cookie` quando anônimo).
   - Unificação RBAC de `/revisao` e `/api/revisao/*` aceitando contas Firebase com Custom Claim `role in ('editor', 'owner')` (bloqueando `leitor` com `403`, mantendo `Bearer` e token legado compatíveis) e CSP ampliado para Firebase Auth/Google Sign-In exclusivamente nas telas de autenticação.
+- **S2 — Cobrança Stripe (Checkout Cartão/Pix Anual, Customer Portal, Webhooks HMAC e `/planos`):**
+  - `src/constituicao/billing/stripe_client.py`: `ProvedorStripeReal` (SDK `stripe` v14) + `ProvedorStripeMemoria` (HMAC-SHA256 real em CI), `ConfigPlanosStripe` (`pro_mensal`, `pro_anual` via `subscription`, `pro_pix_anual` passe pré-pago 365 dias via `payment`/`pix`), `ServicoBillingStripe` com idempotência transacional em `stripe_eventos/{event_id}`, carência de 3 dias em `invoice.payment_failed` e `reconciliar_assinatura_usuario`.
+  - `src/constituicao/billing/rotas_billing.py`, `templates/planos.html`, `templates/planos_retorno.html` e `static/js/planos.js`: `/planos` pública e cacheável (incluída no `sitemap.xml`), `/planos/sucesso`, `/planos/cancelado`, `POST /api/billing/checkout`, `POST /api/billing/portal` e `POST /api/billing/webhook`.
 
 ## Próximo passo
 
-- Integrar PR da Etapa **S1** (`feat/s1-auth-firebase-sessao`) na `main`.
-- **Etapa S2:** Integração **Stripe** (`/planos`, `/api/billing/checkout` para Pro Mensal, Pro Anual Cartão e Pro Anual Pix pré-pago, `/api/billing/portal` e `/api/billing/webhook` HMAC idempotente).
+- Integrar PR da Etapa **S2** (`feat/s2-billing-stripe-planos`) na `main`.
+- **Etapa S3:** Painel do Usuário (`/conta`: favoritos, anotações, alertas do STF, filtros avançados Pro, exportação de dossiê Markdown/PDF e direitos LGPD de exportação/exclusão de conta).
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes

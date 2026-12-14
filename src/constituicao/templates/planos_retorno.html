@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pagina-erro">
+    {% if sucesso %}
+    <p class="leitor-kicker">Plano Pro · Pagamento confirmado</p>
+    <h1>Obrigado! Sua assinatura está sendo ativada</h1>
+    <p class="erro-sub">Assim que a Stripe confirmar o webhook (geralmente em poucos segundos), seus limites Pro e a cota ampliada de “Entenda melhor com IA” estarão liberados na sua conta.</p>
+    <div class="capa-acoes">
+      <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Ir para a Constituição →</a>
+      <a href="{{ url_for('pagina_planos') }}" class="btn-titulo-anterior">Ver detalhes do plano</a>
+    </div>
+    {% else %}
+    <p class="leitor-kicker">Checkout cancelado</p>
+    <h1>Nenhuma cobrança foi realizada</h1>
+    <p class="erro-sub">Você pode continuar estudando gratuitamente na Constituição de 1988 ou escolher outro plano quando desejar.</p>
+    <div class="capa-acoes">
+      <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Voltar aos planos →</a>
+      <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior">Continuar lendo a CF/88</a>
+    </div>
+    {% endif %}
+  </main>
+</body>
+</html>

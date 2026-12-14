@@ -34,6 +34,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import SCHEMA_VERSION
+from .billing.rotas_billing import GerenciadorBillingStripe, registrar_rotas_billing
 from .consultas import (
     buscar_global,
     listar_atualizacoes_editoriais,
@@ -323,6 +324,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         IA_COTA_GRATUITO=int(os.environ.get('IA_COTA_GRATUITO') or 5),
         IA_COTA_PRO=int(os.environ.get('IA_COTA_PRO') or 150),
         IA_COTA_B2B=int(os.environ.get('IA_COTA_B2B') or 300),
+        STRIPE_SECRET_KEY=(os.environ.get('STRIPE_SECRET_KEY') or '').strip(),
+        STRIPE_WEBHOOK_SECRET=(os.environ.get('STRIPE_WEBHOOK_SECRET') or '').strip(),
+        STRIPE_PRICE_PRO_MENSAL=(os.environ.get('STRIPE_PRICE_PRO_MENSAL') or '').strip(),
+        STRIPE_PRICE_PRO_ANUAL=(os.environ.get('STRIPE_PRICE_PRO_ANUAL') or '').strip(),
+        STRIPE_PRICE_PRO_PIX_ANUAL=(os.environ.get('STRIPE_PRICE_PRO_PIX_ANUAL') or '').strip(),
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
         SESSION_COOKIE_NAME='__session',
@@ -335,7 +341,9 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     gerenciador_auth = GerenciadorSessaoFirebase(app)
+    gerenciador_billing = GerenciadorBillingStripe(app, gerenciador_auth)
     app.extensions['auth_firebase'] = gerenciador_auth
+    app.extensions['billing_stripe'] = gerenciador_billing
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
@@ -431,7 +439,14 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         return request.path.startswith('/api/')
 
     def _eh_rota_privada() -> bool:
-        exatas = (*ROTAS_AUTH_FIREBASE, '/revisao', '/conta', '/admin')
+        exatas = (
+            *ROTAS_AUTH_FIREBASE,
+            '/revisao',
+            '/conta',
+            '/admin',
+            '/planos/sucesso',
+            '/planos/cancelado',
+        )
         prefixos = (
             '/revisao/',
             '/api/revisao',
@@ -756,6 +771,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             ('/sumulas-vinculantes', '0.9'),
             ('/repercussao-geral', '0.9'),
             ('/atualizacoes', '0.8'),
+            ('/planos', '0.7'),
             ('/sobre', '0.6'),
         ):
             loc = xml_escape(f'{base}{rota_hub}')
@@ -804,6 +820,13 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         }
 
     registrar_rotas_auth(app, gerenciador_auth, _seo_pagina_simples)
+    registrar_rotas_billing(
+        app,
+        gerenciador_auth,
+        gerenciador_billing,
+        _seo_pagina_simples,
+        base_url_publica,
+    )
 
     @app.get('/sumulas-vinculantes')
     def indice_sumulas_vinculantes() -> Response:

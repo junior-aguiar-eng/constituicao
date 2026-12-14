@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body>
+  <a class="pular" href="#conteudo-planos">Ir para os planos</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
+          <a href="{{ url_for('pagina_planos') }}" aria-current="page">Planos</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="capa-wrap" id="conteudo-planos" tabindex="-1">
+    <section class="editorial-folha">
+      <header class="leitor-cabecalho">
+        <p class="leitor-kicker">Acesso Aberto + Ferramentas Avançadas de Estudo</p>
+        <h1>Planos Constituição e o Supremo</h1>
+        <p class="editorial-sub">
+          A leitura da Constituição Federal de 1988 e das linhas do tempo oficiais do STF permanece
+          aberta e gratuita. O Plano Pro adiciona produtividade jurídica, sincronização em nuvem e
+          cota ampliada de “Entenda melhor com IA”.
+        </p>
+      </header>
+
+      <p class="revisao-alerta erro" id="planos-erro" role="alert" hidden></p>
+
+      <div class="planos-grade">
+        <article class="plano-card">
+          <p class="leitor-kicker">Gratuito</p>
+          <h2>Plano Gratuito</h2>
+          <p class="plano-preco"><strong>R$ 0</strong><span>/ sempre aberto</span></p>
+          <ul class="plano-lista">
+            <li>Leitura integral dos 11 Títulos da CF/88 + linhas do tempo do STF</li>
+            <li>Busca global instantânea (FTS5), Súmulas Vinculantes e Repercussão Geral</li>
+            <li>Cópia de citação forense e impressão limpa em PDF</li>
+            <li>Até <strong>10 favoritos</strong> sincronizados na conta gratuita</li>
+            <li>Até <strong>{{ cota_ia_gratuito }} consultas/mês</strong> no recurso <em>Entenda melhor com IA</em></li>
+          </ul>
+          <div class="plano-cta">
+            <a href="{{ url_for('pagina_criar_conta') }}" class="btn-titulo-anterior">Criar conta gratuita →</a>
+          </div>
+        </article>
+
+        <article class="plano-card destaque">
+          <p class="leitor-kicker">Mais procurado · Cartão recorrente</p>
+          <h2>Pro Mensal</h2>
+          <p class="plano-preco"><strong>R$ 29,90</strong><span>/ mês · cancele quando quiser</span></p>
+          <ul class="plano-lista">
+            <li>Tudo do Gratuito + <strong>favoritos e anotações ilimitados</strong> na nuvem</li>
+            <li>Até <strong>{{ cota_ia_pro }} consultas/mês</strong> em <em>Entenda melhor com IA</em> (reabrir no mês não consome crédito)</li>
+            <li>Até <strong>50 alertas personalizados</strong> por artigo, Título ou matéria</li>
+            <li>Filtros avançados (Relator, Órgão, período e pré/pós-EC)</li>
+            <li>Exportação de dossiê jurisprudencial em Markdown e PDF</li>
+          </ul>
+          <div class="plano-cta">
+            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_mensal">Assinar Pro Mensal →</button>
+          </div>
+        </article>
+
+        <article class="plano-card">
+          <p class="leitor-kicker">Economia anual · Cartão ou Pix</p>
+          <h2>Pro Anual</h2>
+          <p class="plano-preco"><strong>R$ 249,00</strong><span>/ ano (~30% de desconto)</span></p>
+          <ul class="plano-lista">
+            <li>Todos os recursos do Plano Pro por 12 meses completos</li>
+            <li>Até <strong>{{ cota_ia_pro }} consultas/mês</strong> em <em>Entenda melhor com IA</em></li>
+            <li>Opção de assinatura recorrente no cartão ou <strong>passe pré-pago de 365 dias via Pix</strong></li>
+            <li>Portal Stripe para recibos, faturas e cancelamento em 1 clique</li>
+          </ul>
+          <div class="plano-cta plano-cta-duplo">
+            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_anual">Assinar Anual (Cartão) →</button>
+            <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_pix_anual">Pagar Anual no Pix →</button>
+          </div>
+        </article>
+
+        <article class="plano-card">
+          <p class="leitor-kicker">Equipes, cursinhos e faculdades</p>
+          <h2>Institucional / B2B</h2>
+          <p class="plano-preco"><strong>Sob medida</strong><span>/ múltiplos assentos</span></p>
+          <ul class="plano-lista">
+            <li>Gestão de assentos por domínio de e-mail da equipe</li>
+            <li>Até <strong>{{ cota_ia_b2b }} consultas/mês por assento</strong> em <em>Entenda melhor com IA</em></li>
+            <li>Faturamento corporativo (CNPJ) e suporte prioritário</li>
+          </ul>
+          <div class="plano-cta">
+            <a href="{{ url_for('pagina_contato') }}" class="btn-titulo-anterior">Solicitar proposta →</a>
+          </div>
+        </article>
+      </div>
+
+      <section class="editorial-secao planos-faq">
+        <h2>Perguntas frequentes sobre pagamento e cancelamento</h2>
+        <p><strong>Como funciona o cancelamento?</strong> Assinaturas no cartão podem ser canceladas a qualquer momento em 1 clique pelo Portal do Cliente Stripe dentro da sua conta, mantendo o acesso até o fim do período já pago.</p>
+        <p><strong>Como funciona o Pro Anual via Pix?</strong> O pagamento via Pix libera 365 dias corridos de acesso Pro sem renovação automática surpresa, com aviso prévio antes do vencimento.</p>
+        <p><strong>A cobrança é segura?</strong> Todo o processamento de cartão e Pix ocorre exclusivamente no ambiente hospedado da Stripe; nunca armazenamos dados de cartão nos nossos servidores.</p>
+      </section>
+
+      <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+        <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+        <nav class="rodape-links" aria-label="Links institucionais">
+          <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+          <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+          <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+          <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+        </nav>
+      </footer>
+    </section>
+  </main>
+
+  <script src="{{ asset_url('js/planos.js') }}" defer></script>
+</body>
+</html>
