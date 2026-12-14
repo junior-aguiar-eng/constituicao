@@ -1,0 +1,182 @@
+"""Testes das rotas HTML, API JSON, headers de segurança e base completa (E2)."""
+
+from __future__ import annotations
+
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from constituicao import SCHEMA_VERSION
+from constituicao.ingestao import ingerir_dados
+from constituicao.web import criar_app
+from test_consultas import _payload_denso
+
+RAIZ = Path(__file__).resolve().parents[1]
+BANCO_LOCAL = RAIZ / 'instance' / 'cf-stf.sqlite3'
+
+
+class WebAppSinteticoTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.banco = Path(self._tmp.name) / 'cf-stf.sqlite3'
+        ingerir_dados(_payload_denso(18), self.banco, ano_maximo=2026)
+        self.app = criar_app({'TESTING': True, 'DB_PATH': self.banco})
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_rotas_html_headers_seguranca_e_invariantes_visuais(self):
+        # Raiz redireciona para titulo-1 por padrão
+        r_root = self.client.get('/')
+        self.assertEqual(r_root.status_code, 302)
+        self.assertTrue(r_root.headers['Location'].endswith('/titulo/titulo-1'))
+        self.assertEqual(r_root.headers['X-Frame-Options'], 'DENY')
+        self.assertEqual(r_root.headers['X-Content-Type-Options'], 'nosniff')
+        self.assertIn("default-src 'self'", r_root.headers['Content-Security-Policy'])
+
+        # Página de título renderiza exclusivamente o título ativo + pergunta final + nota editorial
+        r_tit = self.client.get('/titulo/titulo-1')
+        self.assertEqual(r_tit.status_code, 200)
+        html = r_tit.get_data(as_text=True)
+        self.assertIn('Constituição e o Supremo', html)
+        self.assertIn('Título I — Dos Princípios Fundamentais', html)
+        self.assertIn('Quer seguir para o próximo título?', html)
+        self.assertIn('projeto independente de estudo', html)
+        # Invariante de isolamento: texto do ADCT não entra na árvore do Título I
+        self.assertNotIn('O Presidente da República...', html)
+        # Invariante de limpeza visual: sem bolinhas/losangos decorativos
+        self.assertNotIn('tl-ano-no', html)
+        self.assertIn('aria-controls="toc-sublista-ativa"', html)
+        self.assertIn('aria-expanded="true"', html)
+
+        # Cookie de último título é respeitado em GET /
+        r_adct = self.client.get('/titulo/adct')
+        self.assertEqual(r_adct.status_code, 200)
+        r_root2 = self.client.get('/')
+        self.assertEqual(r_root2.status_code, 302)
+        self.assertTrue(r_root2.headers['Location'].endswith('/titulo/adct'))
+
+        # URL permanente /cf/<slug> abre o título e já injeta timeline inicial
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_cf = r_cf.get_data(as_text=True)
+        m_estado = re.search(
+            r'<script id="estado-inicial" type="application/json">(.*?)</script>',
+            html_cf,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(m_estado)
+        estado_json = json.loads(m_estado.group(1))
+        self.assertEqual(estado_json['abertoId'], 'item-7')
+        self.assertEqual(estado_json['destaqueJulgado'], 'adi-2649')
+        titulos_iniciais = [j['titulo'] for j in estado_json['timelineInicial']['julgados']]
+        self.assertIn('Súmula Vinculante 11', titulos_iniciais)
+
+        # 404 HTML em título ou dispositivo inexistente
+        r_404 = self.client.get('/titulo/nao-existe')
+        self.assertEqual(r_404.status_code, 404)
+        self.assertIn('text/html', r_404.content_type)
+        self.assertEqual(self.client.get('/cf/art-9999').status_code, 404)
+
+    def test_rotas_api_json_e_erros_padronizados(self):
+        # Saúde
+        r_saude = self.client.get('/saude')
+        self.assertEqual(r_saude.status_code, 200)
+        saude = r_saude.get_json()
+        self.assertEqual(saude['status'], 'ok')
+        self.assertEqual(saude['schema_version'], SCHEMA_VERSION)
+        self.assertEqual(saude['secoes'], 3)
+
+        # Seções
+        r_sec = self.client.get('/api/secoes')
+        self.assertEqual(r_sec.status_code, 200)
+        self.assertEqual(len(r_sec.get_json()['secoes']), 3)
+
+        # Timeline paginada (6 + 10)
+        r_tl = self.client.get('/api/dispositivos/item-4/timeline?offset=0&limit=6')
+        self.assertEqual(r_tl.status_code, 200)
+        tl = r_tl.get_json()
+        self.assertEqual(tl['total_dispositivo'], 18)
+        self.assertEqual(tl['retornados'], 6)
+        self.assertEqual(tl['restantes'], 12)
+
+        r_tl2 = self.client.get('/api/dispositivos/item-4/timeline?offset=6&limit=10')
+        self.assertEqual(r_tl2.status_code, 200)
+        self.assertEqual(r_tl2.get_json()['retornados'], 10)
+
+        # Busca FTS5
+        r_busca = self.client.get('/api/busca?q=algemas')
+        self.assertEqual(r_busca.status_code, 200)
+        self.assertEqual(r_busca.get_json()['julgados'][0]['julgado_id'], 'sv-11')
+
+        # Erros JSON padronizados em /api/* (400, 404, 405)
+        r_400 = self.client.get('/api/dispositivos/item-4/timeline?limit=999')
+        self.assertEqual(r_400.status_code, 400)
+        self.assertEqual(r_400.get_json()['codigo'], 400)
+
+        r_400_q = self.client.get(f'/api/busca?q={"a" * 205}')
+        self.assertEqual(r_400_q.status_code, 400)
+
+        r_404 = self.client.get('/api/dispositivos/item-inexistente/timeline')
+        self.assertEqual(r_404.status_code, 404)
+        self.assertEqual(r_404.get_json()['codigo'], 404)
+
+        r_404_api = self.client.get('/api/rota-desconhecida')
+        self.assertEqual(r_404_api.status_code, 404)
+        self.assertEqual(r_404_api.get_json()['codigo'], 404)
+
+        r_405 = self.client.post('/api/secoes')
+        self.assertEqual(r_405.status_code, 405)
+        self.assertEqual(r_405.get_json()['codigo'], 405)
+
+
+@unittest.skipUnless(
+    BANCO_LOCAL.is_file(),
+    'Banco local instance/cf-stf.sqlite3 ausente (esperado no CI sem captura bruta).',
+)
+class WebBaseCompletaLocalTest(unittest.TestCase):
+    def setUp(self):
+        self.app = criar_app({'TESTING': True, 'DB_PATH': BANCO_LOCAL})
+        self.client = self.app.test_client()
+
+    def test_todas_as_11_secoes_art_5_lv_e_conexoes_cruzadas(self):
+        secoes = self.client.get('/api/secoes').get_json()['secoes']
+        self.assertEqual(len(secoes), 11)
+
+        for sec in secoes:
+            with self.subTest(secao=sec['id']):
+                r = self.client.get(f'/titulo/{sec["id"]}')
+                self.assertEqual(r.status_code, 200)
+                self.assertIn(sec['rotulo'], r.get_data(as_text=True))
+
+        # Art. 5º, LV (dispositivo mais denso: >200 julgados)
+        r_lv_html = self.client.get('/cf/art-5-inc-lv')
+        self.assertEqual(r_lv_html.status_code, 200)
+        self.assertIn('Art. 5º · Inciso LV', r_lv_html.get_data(as_text=True))
+
+        r_lv_api = self.client.get('/api/dispositivos/art-5-inc-lv/timeline?offset=0&limit=6')
+        self.assertEqual(r_lv_api.status_code, 200)
+        tl_lv = r_lv_api.get_json()
+        self.assertGreater(tl_lv['total_dispositivo'], 200)
+        self.assertEqual(tl_lv['retornados'], 6)
+        self.assertEqual(tl_lv['restantes'], tl_lv['total_dispositivo'] - 6)
+
+        # Busca global FTS5 na CF/88 inteira
+        r_busca = self.client.get('/api/busca?q=Art.+5%C2%BA+LV')
+        self.assertEqual(r_busca.status_code, 200)
+        self.assertEqual(r_busca.get_json()['dispositivos'][0]['slug'], 'art-5-inc-lv')
+
+        # Conexão cruzada entre Preâmbulo e Título I
+        r_pre = self.client.get('/api/dispositivos/preambulo/timeline')
+        self.assertEqual(r_pre.status_code, 200)
+        julgados_pre = r_pre.get_json()['julgados']
+        adi2649 = next(j for j in julgados_pre if j['julgado_id'] == 'adi-2649')
+        secoes_cruzadas = {o['secao_id'] for o in adi2649['outros_dispositivos']}
+        self.assertIn('titulo-1', secoes_cruzadas)
+
+
+if __name__ == '__main__':
+    unittest.main()

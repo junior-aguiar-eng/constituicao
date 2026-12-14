@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ dispositivo_alvo.rotulo_completo ~ ' · ' if dispositivo_alvo else '' }}{{ secao.rotulo_curto }} · Constituição e o Supremo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <a class="pular" href="#leitor-cf">Ir para o texto da Constituição</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug=secao.id) }}" aria-current="page">CF/88</a>
+        </nav>
+        <div class="controles-vista" role="group" aria-label="Controles de leitura">
+          <button type="button" class="btn-vista" id="btn-toggle-sumario" aria-pressed="true" aria-controls="sumario-cf" title="Mostrar ou retrair sumário ([)">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.8"/><line x1="5.5" y1="2.5" x2="5.5" y2="13.5"/></svg>
+            <span>Sumário</span>
+          </button>
+          <button type="button" class="btn-vista foco-ativo" id="btn-leitura-focada" aria-pressed="false" title="Modo leitura focada (F)">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="8.5" x2="11" y2="8.5"/><line x1="5" y1="11" x2="8.5" y2="11"/></svg>
+            <span>Leitura focada</span>
+          </button>
+        </div>
+        <button type="button" class="btn-toc-mobile" id="btn-toc-mobile" aria-expanded="false" aria-controls="sumario-cf">Sumário</button>
+        <div class="busca-topo">
+          <span class="lupa" aria-hidden="true">⌕</span>
+          <input id="busca-global" type="search" placeholder="Buscar artigo, ADI, tema ou súmula…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência">
+          <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
+          <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
+          <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="painel-backdrop" id="backdrop"></div>
+
+  <div class="workspace" id="topo">
+    <aside class="sumario" id="sumario-cf" aria-label="Sumário da Constituição">
+      <div class="sumario-cabecalho">
+        <span class="sumario-titulo">Sumário · CF/88</span>
+        <button type="button" class="btn-retrair-painel" id="btn-retrair-toc" aria-label="Retrair sumário" title="Retrair sumário ([)">«</button>
+        <button type="button" class="btn-fechar-drawer" id="btn-fechar-toc">Fechar</button>
+      </div>
+      <label class="filtro-so-julgados">
+        <input type="checkbox" id="toggle-so-julgados">
+        <span>Mostrar só dispositivos com julgados</span>
+      </label>
+      <ul class="toc-lista" id="toc-lista">
+        {% for s in secoes %}
+        {% set ativa = (s.id == secao.id) %}
+        {% set tem_sub = (ativa and sumario_itens) %}
+        <li class="toc-secao">
+          <a
+            href="{{ url_for('ver_titulo', slug=s.id) }}"
+            class="toc-secao-btn"
+            {% if ativa %}aria-current="true"{% endif %}
+            {% if tem_sub %}aria-expanded="true" aria-controls="toc-sublista-ativa" title="Recolher artigos deste título"{% endif %}
+          >
+            <span>{{ s.rotulo }}</span>
+            <span class="toc-secao-meta">
+              {% if s.total_julgados > 0 %}
+              <span class="toc-badge">{{ s.total_julgados }}</span>
+              {% endif %}
+              {% if tem_sub %}
+              <span class="toc-seta" aria-hidden="true">▴</span>
+              {% endif %}
+            </span>
+          </a>
+          {% if tem_sub %}
+          <ul class="toc-sublista" id="toc-sublista-ativa">
+            {% for item in sumario_itens %}
+              {% if item.tipo_no in ['capitulo', 'secao', 'subsecao'] %}
+              <li class="sub-cap sub-{{ item.tipo_no }}">{{ item.rotulo }}</li>
+              {% else %}
+              <li>
+                <a href="#{{ item.id }}" data-toc-artigo="{{ item.id }}">
+                  <span>{{ item.rotulo }}</span>
+                  {% if item.total_julgados > 0 %}
+                  <span class="toc-badge">{{ item.total_julgados }}</span>
+                  {% endif %}
+                </a>
+              </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="toc-legenda" aria-label="Legenda de força jurisprudencial">
+        <div class="legenda-linha"><span class="dot-vinc" aria-hidden="true"></span><span>Há precedente vinculante (SV, ADI/ADPF ou RG)</span></div>
+        <div class="legenda-linha"><span class="dot-corr" aria-hidden="true"></span><span>Súmula ou julgados correlatos</span></div>
+      </div>
+    </aside>
+
+    <main class="leitor" id="leitor-cf" tabindex="-1">
+      <header class="leitor-cabecalho">
+        <div class="secao-navegacao-topo">
+          <span class="secao-passo" id="secao-passo">Seção {{ secao.indice }} de {{ secao.total_secoes }}{% if secao.faixa %} · {{ secao.faixa }}{% endif %}</span>
+          <label class="seletor-titulo-inline">
+            <span>Título:</span>
+            <select id="seletor-titulo" aria-label="Escolher título da Constituição">
+              {% for s in secoes %}
+              <option value="{{ url_for('ver_titulo', slug=s.id) }}" {% if s.id == secao.id %}selected{% endif %}>{{ s.rotulo }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <p class="leitor-kicker">Constituição da República Federativa do Brasil de 1988</p>
+        <h1 id="titulo-secao-atual">{{ secao.rotulo }}</h1>
+        <div class="leitor-meta" id="leitor-meta">
+          <span>{{ secao.com_julgados }} de {{ secao.total_dispositivos }} dispositivo{{ 's' if secao.total_dispositivos != 1 else '' }} com julgados</span>
+          <span>{{ secao.total_julgados }} {{ 'decisões oficiais' if secao.total_julgados != 1 else 'decisão oficial' }} do STF neste título</span>
+          {% if secao.total_vinculantes > 0 %}
+          <span>{{ secao.total_vinculantes }} vinculante{{ 's' if secao.total_vinculantes != 1 else '' }}</span>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="cf-arvore" id="cf-arvore">
+        {% for no in dispositivos %}
+          {% if no.tipo_no not in ['titulo', 'adct'] %}
+          {% set lead, resto = partir_texto_dispositivo(no.texto, no.tipo_no) %}
+          <div
+            class="cf-bloco tipo-{{ no.tipo_no }}"
+            id="{{ no.id }}"
+            data-dispositivo-id="{{ no.id }}"
+            data-dispositivo-slug="{{ no.slug }}"
+            data-dispositivo-tipo="{{ no.tipo_no }}"
+            data-dispositivo-pai="{{ no.pai_id or '' }}"
+            data-rotulo-completo="{{ no.rotulo_completo }}"
+            data-total-julgados="{{ no.total_julgados }}"
+            data-total-vinculantes="{{ no.total_vinculantes }}"
+            data-ano-min="{{ no.ano_min or '' }}"
+            data-ano-max="{{ no.ano_max or '' }}"
+          >
+            <div class="cf-no{{ ' tem-julgados' if no.total_julgados > 0 else '' }}">
+              <p class="cf-texto">{% if lead %}<span class="lead">{{ lead }}</span>{{ resto }}{% else %}{{ no.texto }}{% endif %}</p>
+              {% if no.total_julgados > 0 %}
+              {% set periodo = (no.ano_min|string if no.ano_min == no.ano_max else (no.ano_min|string ~ '–' ~ no.ano_max|string)) if (no.ano_min and no.ano_max) else '' %}
+              <button
+                type="button"
+                class="btn-timeline{{ ' vinculante' if no.total_vinculantes > 0 else '' }}"
+                data-acao="alternar-timeline"
+                data-id="{{ no.id }}"
+                aria-expanded="false"
+                aria-label="Abrir linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
+              >
+                <span>{{ no.total_julgados }}</span>
+                {% if periodo %}<span class="periodo">· {{ periodo }}</span>{% endif %}
+                <span class="seta" aria-hidden="true">▾</span>
+              </button>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <section class="fim-titulo" id="fim-titulo" aria-label="Navegação entre títulos">
+        <p class="fim-titulo-kicker">Fim de {{ secao.rotulo_curto }}</p>
+        {% if proximo %}
+        <h2>Quer seguir para o próximo título?</h2>
+        <p class="fim-titulo-sub">{{ proximo.rotulo }}{% if proximo.faixa %} ({{ proximo.faixa }}){% endif %} · {{ proximo.total_julgados }} decisões oficiais do STF.</p>
+        {% else %}
+        <h2>Você concluiu todas as 11 seções da CF/88</h2>
+        <p class="fim-titulo-sub">Retorne ao Título IX ou reinicie o estudo pelo Preâmbulo e pelos Princípios Fundamentais.</p>
+        {% endif %}
+        <div class="fim-titulo-acoes">
+          {% if anterior %}
+          <a href="{{ url_for('ver_titulo', slug=anterior.id) }}" class="btn-titulo-anterior">← Voltar para {{ anterior.rotulo_curto }}</a>
+          {% else %}
+          <span></span>
+          {% endif %}
+          {% if proximo %}
+          <a href="{{ url_for('ver_titulo', slug=proximo.id) }}" class="btn-proximo-titulo">Seguir para {{ proximo.rotulo_curto }} →</a>
+          {% else %}
+          <a href="{{ url_for('ver_titulo', slug='preambulo') }}" class="btn-proximo-titulo">Voltar ao Preâmbulo →</a>
+          {% endif %}
+        </div>
+      </section>
+
+      <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+        <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
