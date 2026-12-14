@@ -236,11 +236,32 @@ Toda geração segue um **esqueleto pedagógico fixo de 6 seções visíveis + 1
   - Transação Firestore garante atomicidade do débito de cota (sem *race condition* por cliques simultâneos) e devolve o crédito se a chamada à Vertex AI falhar.
 - **Circuit Breaker de Orçamento (`ia_metricas_mensais/{YYYY-MM}`):** teto configurável de gerações *inéditas* por mês (`IA_LIMITE_GLOBAL_GERACOES_MES=4000`, mantendo o gasto confortavelmente dentro dos US$ 10/mês de crédito). Ao atingir o teto, explicações já cacheadas continuam funcionando normalmente e novas gerações retornam `503` amigável + alerta no `/admin/ia`.
 
-### 6.4. Fluxo de UX e Rotas da Camada de IA
+### 6.4. Fluxo de UX, Visibilidade de Saldo/Reset e Rotas da Camada de IA
 
-- **Endpoint:** `POST /api/ia/explicar` (autenticado via `__session` + CSRF, `Cache-Control: private, no-store`, body `{ "dispositivo_id": "...", "julgado_id": "..." }`).
-- **No leitor (`/titulo/*`, `/cf/*`):** dentro de `.tl-ficha`, botão discreto **`Entenda melhor com IA`** que abre um bloco visualmente distinto (borda lateral verde-sutil + selo `IA · Auxiliar`) exibindo as 6 seções padronizadas + rodapé de transparência e o saldo restante do mês (`Restam X de Y consultas com IA este mês`).
-- **No Painel do Usuário (`/conta`):** barra de consumo mensal da cota de IA e lista de julgados desbloqueados no mês.
+- **Endpoints:**
+  - `GET /api/conta/me` (`Cache-Control: private, no-store`): já retorna o resumo atualizado de `uso_ia` para que o usuário saiba seu saldo e data de renovação **antes mesmo de consumir crédito**:
+    ```json
+    "uso_ia": {
+      "competencia": "2026-12",
+      "consumidos": 3,
+      "limite": 5,
+      "restantes": 2,
+      "percentual_uso": 60,
+      "reseta_em": "2027-01-01T00:00:00Z",
+      "reseta_em_br": "01/01/2027",
+      "desbloqueados_mes": ["item-7__sv-11", "item-104__re-1387795"]
+    }
+    ```
+  - `POST /api/ia/explicar` (autenticado via `__session` + CSRF, `Cache-Control: private, no-store`, body `{ "dispositivo_id": "...", "julgado_id": "..." }`): retorna o JSON da explicação + o objeto `uso_ia` atualizado + `ja_desbloqueado` (`bool`).
+- **Controle e transparência para o usuário no leitor (`/titulo/*`, `/cf/*`):**
+  - **Antes de clicar:** dentro de `.tl-ficha`, o botão **`Entenda melhor com IA`** exibe o contexto de uso de forma discreta:
+    - se o julgado ainda não foi aberto no mês: `Entenda melhor com IA` + legenda `2 de 5 restantes · renova em 01/01/2027`;
+    - se o julgado **já foi desbloqueado no mês**: `Entenda melhor com IA (já desbloqueado)` — reabrir não desconta novo crédito;
+    - se a cota zerou (`restantes == 0`): exibe `5 de 5 usadas este mês · renova em 01/01/2027`, mantém reabertura livre dos julgados já desbloqueados no mês e apresenta CTA limpo para o Plano Pro (150/mês).
+  - **Após abrir:** renderiza bloco visualmente distinto (borda lateral verde-sutil + selo `IA · Auxiliar`) com as 6 seções padronizadas, rodapé de transparência e barra compacta `Usadas X de Y · Restam Z · Renova em DD/MM/AAAA`.
+- **Painel de controle do usuário em `/conta`:**
+  - **Cartão "Uso de IA no mês":** barra de progresso visual (`consumidos / limite`), número exato de consultas usadas e disponíveis, data exata do próximo reset (`01/MM/AAAA às 00:00 UTC`) e contador regressivo em dias;
+  - **Histórico do mês:** lista clicável de todos os julgados já desbloqueados na competência atual (com acesso imediato sem consumir novos créditos).
 
 ---
 
