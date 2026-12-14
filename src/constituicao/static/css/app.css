@@ -570,3 +570,85 @@ h1, h2, h3, h4, p { margin: 0; }
 @media (max-width: 680px) {
   .tl-marco-ec { margin-left: 0; }
 }
+
+/* Rodapé institucional e páginas editoriais/índices (Frente C2) */
+.rodape-links {
+  margin-top: .65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.15rem;
+  font-size: .78rem;
+}
+.rodape-links a { color: var(--suave); text-decoration: none; font-weight: 600; }
+.rodape-links a:hover { color: var(--verde-escuro); text-decoration: underline; }
+
+.editorial-wrap {
+  max-width: 70rem;
+  margin-inline: auto;
+  padding: 1.5rem clamp(.9rem, 2vw, 1.5rem) 4rem;
+}
+.editorial-folha {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: .85rem;
+  padding: clamp(1.4rem, 2.8vw, 2.4rem) clamp(1.25rem, 3vw, 2.6rem);
+}
+.editorial-sub { margin-top: .55rem; font-size: .95rem; color: var(--suave); max-width: 54rem; }
+.editorial-corpo { display: grid; gap: 1.5rem; }
+.editorial-secao { display: grid; gap: .65rem; }
+.editorial-secao h2 { font: 500 1.25rem/1.28 var(--serif); color: var(--verde-escuro); }
+.editorial-secao p { color: var(--texto); line-height: 1.68; }
+.editorial-secao ul { margin: 0; padding-left: 1.25rem; display: grid; gap: .4rem; color: var(--texto); }
+.editorial-voltar { margin-top: 2rem; }
+
+.indice-busca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-bottom: .75rem;
+}
+.indice-busca input {
+  flex: 1 1 18rem;
+  min-width: 0;
+  height: 2.4rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .48rem;
+  background: var(--papel);
+  color: var(--texto);
+  font-size: .9rem;
+}
+.indice-contador { font-size: .82rem; color: var(--suave); margin-bottom: 1rem; }
+.indice-vazio {
+  padding: 1.25rem;
+  border: 1px solid var(--linha);
+  border-radius: .65rem;
+  background: var(--papel-suave);
+  color: var(--suave);
+  font-size: .9rem;
+}
+.indice-lista { display: grid; gap: .95rem; }
+.indice-card {
+  border: 1px solid var(--linha);
+  border-radius: .68rem;
+  background: var(--papel-suave);
+  padding: 1.05rem 1.15rem;
+  display: grid;
+  gap: .7rem;
+}
+.indice-card-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.indice-card-titulo { font: 600 1.02rem/1.3 var(--sans); color: var(--texto); }
+.indice-paginacao {
+  margin-top: 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .65rem;
+}
+@media (max-width: 1120px) {
+  .nav-principal { gap: .75rem; }
+  .nav-principal a { font-size: .82rem; }
+}
+@media (max-width: 980px) {
+  .nav-principal { display: none; }
+}

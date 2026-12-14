@@ -288,6 +288,68 @@ class WebAppSinteticoTest(unittest.TestCase):
         self.assertIn('class="tl-card destaque-salto" open', html_sem_script)
         self.assertNotIn('tl-ano-no', html_sem_script)
 
+    def test_paginas_institucionais_lgpd_e_indices_seo(self):
+        app_pub = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_pub.test_client()
+
+        rotas_esperadas = {
+            '/sobre': 'projeto independente',
+            '/privacidade': 'LGPD',
+            '/termos': 'sem vínculo institucional',
+            '/contato': 'Reportar',
+            '/sumulas-vinculantes': 'Súmula Vinculante 11',
+            '/repercussao-geral': 'Tema 1375',
+            '/atualizacoes': 'Atualizações editoriais',
+        }
+        for rota, trecho in rotas_esperadas.items():
+            with self.subTest(rota=rota):
+                r = c.get(rota)
+                self.assertEqual(r.status_code, 200)
+                self.assertNotIn('Set-Cookie', r.headers)
+                self.assertIn('public', r.headers.get('Cache-Control', ''))
+                html = r.get_data(as_text=True)
+                self.assertIn(trecho, html)
+                self.assertIn(
+                    f'<link rel="canonical" href="https://constituicaoeosupremo.com.br{rota}">',
+                    html,
+                )
+                self.assertIn('property="og:image"', html)
+                self.assertIn('BreadcrumbList', html)
+
+        # Filtros nas páginas-índice
+        r_sv_q = c.get('/sumulas-vinculantes?q=algemas')
+        self.assertEqual(r_sv_q.status_code, 200)
+        self.assertIn('Súmula Vinculante 11', r_sv_q.get_data(as_text=True))
+        self.assertNotIn('Súmula Vinculante 56', r_sv_q.get_data(as_text=True))
+
+        r_rg_q = c.get('/repercussao-geral?q=1375')
+        self.assertEqual(r_rg_q.status_code, 200)
+        self.assertIn('Tema 1375', r_rg_q.get_data(as_text=True))
+
+        # Sitemap inclui hubs orgânicos
+        sm = c.get('/sitemap.xml').get_data(as_text=True)
+        for rota_sm in ('/sumulas-vinculantes', '/repercussao-geral', '/atualizacoes', '/sobre'):
+            self.assertIn(f'<loc>https://constituicaoeosupremo.com.br{rota_sm}</loc>', sm)
+
+        # Navegação e rodapé do leitor expõem os novos links
+        html_leitor = c.get('/titulo/titulo-1').get_data(as_text=True)
+        for href in (
+            '/sumulas-vinculantes',
+            '/repercussao-geral',
+            '/atualizacoes',
+            '/sobre',
+            '/privacidade',
+            '/termos',
+            '/contato',
+        ):
+            self.assertIn(f'href="{href}"', html_leitor)
+
 
 @unittest.skipUnless(
     BANCO_LOCAL.is_file(),

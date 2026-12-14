@@ -43,6 +43,9 @@
         </a>
         <nav class="nav-principal" aria-label="Navegação principal">
           <a href="{{ url_for('ver_titulo', slug=secao.id) }}" aria-current="page">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
         </nav>
         <div class="controles-vista" role="group" aria-label="Controles de leitura">
           <button type="button" class="btn-vista" id="btn-toggle-sumario" aria-pressed="true" aria-controls="sumario-cf" title="Mostrar ou retrair sumário ([)">
@@ -220,6 +223,12 @@
 
       <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
         <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal, sem vínculo institucional com o Tribunal.</p>
+        <nav class="rodape-links" aria-label="Links institucionais">
+          <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+          <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+          <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+          <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+        </nav>
       </footer>
     </main>
   </div>
