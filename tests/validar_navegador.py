@@ -74,7 +74,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
 
     banco, tmp_dir = _garantir_banco()
     usando_base_completa = banco == BANCO_LOCAL
-    app = criar_app({'TESTING': False, 'DB_PATH': banco})
+    token_e2e = 'token-playwright-local-only'
+    app = criar_app({'TESTING': False, 'DB_PATH': banco, 'REVISAO_TOKEN': token_e2e})
     servidor = make_server('127.0.0.1', 0, app, threaded=True)
     porta = servidor.server_port
     base_url = f'http://127.0.0.1:{porta}'
@@ -211,6 +212,18 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     if salvar_screenshots:
                         salvar_screenshots.mkdir(parents=True, exist_ok=True)
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}.png'))
+
+                    # 7. Painel editorial protegido (/revisao/entrar -> /revisao)
+                    page.goto(f'{base_url}/revisao', wait_until='networkidle')
+                    assert '/revisao/entrar' in page.url
+                    _checar_sem_overflow(page, f'{nome_vp}/revisao-login')
+                    page.locator('input[name="revisor"]').fill('Playwright')
+                    page.locator('input[name="token"]').fill(token_e2e)
+                    page.locator('button[type="submit"]').click()
+                    page.wait_for_load_state('networkidle')
+                    assert page.url.endswith('/revisao')
+                    assert 'Fila de revisão editorial' in page.locator('h1').inner_text()
+                    _checar_sem_overflow(page, f'{nome_vp}/revisao')
 
                     print(
                         f'  [OK] {nome_vp} ({largura}x{altura}) verificado sem erros ou overflow.'

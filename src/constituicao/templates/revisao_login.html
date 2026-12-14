@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acesso editorial · Constituição e o Supremo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('inicio') }}">CF/88</a>
+          <a href="{{ url_for('revisao_painel') }}" aria-current="page">Revisão editorial</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="revisao-login-wrap">
+    <section class="revisao-card-login" aria-labelledby="titulo-login">
+      <p class="leitor-kicker">Camada 2 · Governança Editorial</p>
+      <h1 id="titulo-login">Entrar no painel de revisão</h1>
+      <p class="revisao-sub">Nenhuma decisão da sentinela do STF entra na linha do tempo pública sem aprovação humana auditável.</p>
+
+      {% if erro %}
+      <p class="revisao-alerta erro" role="alert">{{ erro }}</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('revisao_entrar') }}" class="revisao-form-login">
+        <label class="revisao-campo">
+          <span>Nome do revisor</span>
+          <input type="text" name="revisor" value="Editor" required maxlength="80" autocomplete="name">
+        </label>
+        <label class="revisao-campo">
+          <span>Token editorial (<code>CONSTITUICAO_REVISAO_TOKEN</code>)</span>
+          <input type="password" name="token" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="btn-proximo-titulo">Acessar fila de revisão →</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

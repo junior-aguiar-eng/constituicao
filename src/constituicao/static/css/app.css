@@ -483,3 +483,63 @@ h1, h2, h3, h4, p { margin: 0; }
   .tl-grupo-ano::before { left: 2.92rem; }
   .tl-card:first-child::before { left: -.58rem; width: .58rem; }
 }
+
+/* Camada 2 — Painel de Revisão Editorial (/revisao) */
+.revisao-sessao { margin-left: auto; display: inline-flex; align-items: center; gap: .65rem; font-size: .82rem; color: var(--suave); }
+.revisao-login-wrap { max-width: 32rem; margin: 3.5rem auto; padding-inline: 1rem; }
+.revisao-card-login { background: var(--papel); border: 1px solid var(--linha); border-radius: .85rem; padding: 1.8rem; display: grid; gap: 1rem; }
+.revisao-card-login h1 { font: 500 1.65rem/1.2 var(--serif); color: var(--texto); }
+.revisao-sub { font-size: .88rem; color: var(--suave); }
+.revisao-form-login { display: grid; gap: .85rem; }
+.revisao-campo { display: grid; gap: .28rem; font-size: .8rem; color: var(--suave); }
+.revisao-campo input, .revisao-campo select {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 .65rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .45rem;
+  background: var(--papel);
+  color: var(--texto);
+  font-size: .85rem;
+}
+.revisao-main { max-width: 76rem; margin-inline: auto; padding: 1.5rem clamp(.9rem, 2vw, 1.5rem) 4rem; display: grid; gap: 1.25rem; }
+.revisao-topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+.revisao-topo h1 { margin-top: .3rem; font: 500 clamp(1.6rem, 2.8vw, 2.15rem)/1.18 var(--serif); color: var(--texto); }
+.revisao-kpis { display: flex; flex-wrap: wrap; gap: .5rem; }
+.revisao-kpi {
+  display: grid;
+  min-width: 6.4rem;
+  padding: .5rem .8rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .55rem;
+  background: var(--papel);
+  text-decoration: none;
+  color: var(--texto);
+}
+.revisao-kpi strong { font-size: 1.15rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--verde-escuro); }
+.revisao-kpi span { font-size: .75rem; color: var(--suave); }
+.revisao-kpi.ativo { background: var(--menta); border-color: var(--verde); }
+.revisao-alerta { padding: .7rem .95rem; border-radius: .55rem; font-size: .85rem; border: 1px solid var(--linha-forte); }
+.revisao-alerta.ok { background: var(--menta); border-color: var(--verde); color: var(--verde-escuro); }
+.revisao-alerta.erro { background: #fdf0ec; border-color: var(--terracota); color: #8c3717; }
+.revisao-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; padding: .75rem 1rem; background: var(--papel); border: 1px solid var(--linha); border-radius: .65rem; font-size: .82rem; color: var(--suave); }
+.revisao-filtros label { display: inline-flex; align-items: center; gap: .4rem; }
+.revisao-filtros select { height: 2rem; padding: 0 .5rem; border: 1px solid var(--linha-forte); border-radius: .4rem; background: var(--papel); color: var(--texto); font-size: .82rem; }
+.revisao-vazia { padding: 1.6rem; background: var(--papel); border: 1px solid var(--linha); border-radius: .75rem; color: var(--suave); font-size: .9rem; }
+.revisao-lista { display: grid; gap: 1rem; }
+.revisao-item { background: var(--papel); border: 1px solid var(--linha); border-radius: .75rem; padding: 1.15rem 1.25rem; display: grid; gap: .75rem; }
+.revisao-item.prioridade-alta { border-left: 3.5px solid var(--ocre); }
+.revisao-item-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+.revisao-badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+.badge-cat.alerta { background: #fdf0ec; color: #9c3d19; }
+.revisao-item-titulo { font: 600 1.06rem/1.3 var(--sans); color: var(--texto); }
+.revisao-item-disp { font-size: .84rem; color: var(--suave); }
+.revisao-acoes { padding-top: .75rem; border-top: 1px solid var(--linha); display: grid; gap: .8rem; }
+.revisao-ajuste-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .65rem; }
+.revisao-botoes { display: flex; flex-wrap: wrap; gap: .6rem; }
+.revisao-execucoes { background: var(--papel); border: 1px solid var(--linha); border-radius: .75rem; padding: 1.1rem 1.25rem; display: grid; gap: .75rem; }
+.revisao-execucoes h2 { font: 600 1rem/1.3 var(--sans); color: var(--texto); }
+.revisao-tabela-wrap { overflow-x: auto; }
+.revisao-tabela { width: 100%; border-collapse: collapse; font-size: .81rem; }
+.revisao-tabela th, .revisao-tabela td { padding: .48rem .6rem; text-align: left; border-bottom: 1px solid var(--linha); }
+.revisao-tabela th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sutil); }

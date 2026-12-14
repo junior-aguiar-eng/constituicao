@@ -147,14 +147,14 @@ constituicao-e-o-supremo/
 ### E4 — Camada 2 da Vigilância: Revisão Editorial + Conector Proativo (Duet / Dots)
 **Objetivo:** permitir que você aprove ou rejeite as atualizações da semana em poucos minutos, seja no navegador ou via agente proativo.
 
-- [ ] **E4.1 — Fluxo editorial auditável (`editorial.py` + `/revisao`):**
+- [x] **E4.1 — Fluxo editorial auditável (`editorial.py` + `/revisao`):**
   - Operações transacionais: `aprovar` (insere/atualiza `julgados`, `vinculos`, `fontes_julgado` e reindexa FTS5), `ajustar_dispositivo` (corrige inciso/alínea antes de aprovar) e `rejeitar` (com motivo).
   - Trilha imutável em `vigilancia_revisoes` (`candidato_id`, `decisao`, `revisor`, `motivo`, `timestamp`, `snapshot`).
   - Proteção de acesso administrativo (token/login real antes de qualquer exposição pública).
-- [ ] **E4.2 — Conector MCP enxuto (`mcp_revisao.py`) para Claude Duet / ChatGPT Dots:**
+- [x] **E4.2 — Conector MCP enxuto (`mcp_revisao.py`) para Claude Duet / ChatGPT Dots:**
   - Ferramentas de leitura (`listar_fila_semanal`, `detalhar_candidato`, `resumo_execucoes_vigilancia`) para gerar o briefing proativo semanal.
   - Ferramenta de escrita (`registrar_decisao_editorial`) protegida por confirmação explícita do usuário (human-in-the-loop) e validação idempotente no servidor.
-- [ ] **E4.3 — Testes E2E do ciclo completo:** descoberta determinística → revisão/ajuste → aprovação → aparição imediata na linha do tempo inline do dispositivo correto + busca FTS5 atualizada.
+- [x] **E4.3 — Testes E2E do ciclo completo:** descoberta determinística → revisão/ajuste → aprovação → aparição imediata na linha do tempo inline do dispositivo correto + busca FTS5 atualizada.
 
 **Critério de saída:** ciclo de atualização contínua fechado de ponta a ponta, com governança editorial 100% sob controle humano.
 
