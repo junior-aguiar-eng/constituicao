@@ -234,7 +234,7 @@ class RepositorioMemoriaTest(unittest.TestCase):
             dispositivo_id='item-7',
             julgado_id='sv-11',
             versao_template='v1',
-            modelo='gemini-2.5-flash',
+            modelo='gemini-4-hydrogen',
             hash_fonte='abc123',
             conteudo={'resumo_executivo': 'Texto didático.'},
             tokens_entrada=700,
@@ -242,7 +242,7 @@ class RepositorioMemoriaTest(unittest.TestCase):
         )
         self.repo.salvar_explicacao_ia_cache(item_cache)
         self.assertEqual(
-            self.repo.obter_explicacao_ia_cache('item-7__sv-11__v1').modelo, 'gemini-2.5-flash'
+            self.repo.obter_explicacao_ia_cache('item-7__sv-11__v1').modelo, 'gemini-4-hydrogen'
         )
         self.repo.invalidar_explicacao_ia_cache('item-7__sv-11__v1')
         self.assertIsNone(self.repo.obter_explicacao_ia_cache('item-7__sv-11__v1'))

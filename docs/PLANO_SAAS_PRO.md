@@ -97,7 +97,7 @@ Regra de segurança: **toda escrita em faturamento, plano, papéis e auditoria o
 7. **`admin_auditoria/{log_id}`** *(trilha imutável de ações do proprietário)*
    - `ator_uid`, `ator_email`, `acao`, `alvo_uid`, `motivo`, `antes`, `depois`, `realizada_em`
 8. **`explicacoes_ia/{dispositivo_id}__{julgado_id}__v1`** *(cache compartilhado por dispositivo+julgado+versão)*
-   - `dispositivo_id`, `julgado_id`, `versao_template` (`"v1"`), `modelo` (ex.: `"gemini-2.5-flash"`), `hash_fonte` (SHA-256 da síntese oficial + texto do dispositivo + marcos de EC), `conteudo` (JSON validado conforme schema da Seção 6), `tokens_entrada`, `tokens_saida`, `gerado_em`
+   - `dispositivo_id`, `julgado_id`, `versao_template` (`"v1"`), `modelo` (ex.: `"gemini-4-hydrogen"`), `hash_fonte` (SHA-256 da síntese oficial + texto do dispositivo + marcos de EC), `conteudo` (JSON validado conforme schema da Seção 6), `tokens_entrada`, `tokens_saida`, `gerado_em`
 9. **`usuarios/{uid}/uso_ia/{YYYY-MM}`** *(controle atômico de cota mensal por usuário)*
    - `competencia` (`"2026-12"`), `consumidos` (`int`), `limite` (`int`), `desbloqueados` (`list[str]` de chaves `dispositivo_id__julgado_id` — reler o mesmo julgado no mês não desconta novamente), `atualizado_em`
 10. **`ia_metricas_mensais/{YYYY-MM}`** *(circuit breaker de orçamento + dashboard `/admin/ia`)*
@@ -183,10 +183,10 @@ Todas as rotas `/conta*` e `/api/conta/*` retornam `Cache-Control: private, no-s
 > [!IMPORTANT]
 > A assinatura pessoal **Google AI Pro** (chat consumidor) **não** permite reutilizar credenciais pessoais de chat para servir terceiros em um SaaS comercial. O caminho 100% oficial, escalável e já coberto pelo seu benefício é usar a **Vertex AI (Gemini API no Google Cloud)** autenticada pela própria Service Account do Cloud Run (`constituicao-run`, sem chaves de API expostas), consumindo os **US$ 10/mês de créditos Google Cloud do Google Developer Program** já vinculados ao projeto `constituicao-e-o-supremo`.
 
-- **Modelo padrão adotado:** **`gemini-2.5-flash`** na Vertex AI (`google-genai`, `genai.Client(vertexai=True, project=..., location=...)`), escolhido pelo melhor equilíbrio entre precisão jurídica em português, obediência estrita a *Structured Outputs* (JSON Schema) e custo previsível:
-  - **Custo unitário estimado (`gemini-2.5-flash`):** ~US$ 0,30 / 1M tokens de entrada e ~US$ 2,50 / 1M tokens de saída (~800 tokens de entrada + ~650 de saída ≈ **US$ 0,0019 por explicação inédita**).
-  - **Capacidade dentro dos US$ 10/mês de créditos Google Cloud:** ~**5.000 julgados inéditos/mês** (e, com o cache compartilhado no Firestore, todos os acessos subsequentes ao mesmo julgado custam **US$ 0,00**).
-  - **Fallback configurável por variável de ambiente (`IA_MODELO_GEMINI`):** `gemini-2.5-flash-lite` (~US$ 0,10 entrada / US$ 0,40 saída ≈ US$ 0,00034 por geração), permitindo alternar sem alterar código.
+- **Modelo padrão adotado:** **`gemini-4-hydrogen`** na Vertex AI (`google-genai`, `genai.Client(vertexai=True, project=..., location="global")`), modelo geral recomendado da geração Gemini 4 (1M de contexto, alta precisão jurídica em português e obediência estrita a *Structured Outputs* em JSON Schema):
+  - **Custo unitário estimado (`gemini-4-hydrogen`, endpoint `global`):** ~US$ 1,50 / 1M tokens de entrada e ~US$ 15,00 / 1M tokens de saída (~800 tokens de entrada + ~650 de saída enxuta ≈ **US$ 0,011 por explicação inédita**).
+  - **Capacidade dentro dos US$ 10/mês de créditos Google Cloud:** ~**800 a 900 julgados inéditos/mês** (e, com o cache compartilhado no Firestore, todos os acessos subsequentes ao mesmo julgado custam **US$ 0,00**).
+  - **Fallback configurável por variável de ambiente (`IA_MODELO_GEMINI`):** `gemini-3.8-flash` ou `gemini-3.5-flash-lite` para cenários de altíssimo volume, permitindo alternar sem alterar código.
 - **Conformidade estrita com a [ADR-0002](adr/0002-vigilancia-deterministica-sem-triagem-ia.md):**
   - A coleta, ingestão e publicação oficial na linha do tempo continuam **0% IA e 100% determinísticas**.
   - A explicação é uma **camada auxiliar sob demanda**, acionada pelo botão **`Entenda melhor com IA`** e visualmente separada da síntese oficial do STF com selo `IA · Auxiliar`.
@@ -234,7 +234,7 @@ Toda geração segue um **esqueleto pedagógico fixo de 6 seções visíveis + 1
   - **Pro:** **150 explicações/mês** (`IA_COTA_PRO=150`).
   - **B2B:** **300 explicações/mês por assento** (`IA_COTA_B2B=300`).
   - Transação Firestore garante atomicidade do débito de cota (sem *race condition* por cliques simultâneos) e devolve o crédito se a chamada à Vertex AI falhar.
-- **Circuit Breaker de Orçamento (`ia_metricas_mensais/{YYYY-MM}`):** teto configurável de gerações *inéditas* por mês (`IA_LIMITE_GLOBAL_GERACOES_MES=4000`, mantendo o gasto confortavelmente dentro dos US$ 10/mês de crédito). Ao atingir o teto, explicações já cacheadas continuam funcionando normalmente e novas gerações retornam `503` amigável + alerta no `/admin/ia`.
+- **Circuit Breaker de Orçamento (`ia_metricas_mensais/{YYYY-MM}`):** teto configurável de gerações *inéditas* por mês (`IA_LIMITE_GLOBAL_GERACOES_MES=800`, mantendo o gasto confortavelmente dentro dos US$ 10/mês de crédito com `gemini-4-hydrogen`). Ao atingir o teto, explicações já cacheadas continuam funcionando normalmente e novas gerações retornam `503` amigável + alerta no `/admin/ia`.
 
 ### 6.4. Fluxo de UX, Visibilidade de Saldo/Reset e Rotas da Camada de IA
 
@@ -344,10 +344,10 @@ Todos os segredos ficam exclusivamente no **Google Secret Manager** (nunca no Gi
 | `STRIPE_PRICE_PRO_PIX_ANUAL` | Env Cloud Run | Price ID do passe anual via Pix |
 | `FIREBASE_WEB_API_KEY` | Env Cloud Run | Chave pública do Firebase Web SDK (não é segredo; usada só nas telas de login) |
 | `FIREBASE_AUTH_DOMAIN` | Env Cloud Run | `constituicaoeosupremo.com.br` ou `constituicao-e-o-supremo.firebaseapp.com` |
-| `IA_VERTEX_PROJECT` / `IA_VERTEX_LOCATION` | Env Cloud Run | Projeto GCP (`constituicao-e-o-supremo`) e região Vertex AI (ex.: `us-central1` ou `global`) |
-| `IA_MODELO_GEMINI` | Env Cloud Run | Modelo padrão (`gemini-2.5-flash` ou `gemini-2.5-flash-lite`) |
+| `IA_VERTEX_PROJECT` / `IA_VERTEX_LOCATION` | Env Cloud Run | Projeto GCP (`constituicao-e-o-supremo`) e endpoint Vertex AI (`global` recomendado para `gemini-4-hydrogen`) |
+| `IA_MODELO_GEMINI` | Env Cloud Run | Modelo padrão (`gemini-4-hydrogen`; fallback opcional `gemini-3.8-flash` / `gemini-3.5-flash-lite`) |
 | `IA_COTA_GRATUITO` / `IA_COTA_PRO` / `IA_COTA_B2B` | Env Cloud Run | Limites mensais por conta (`5`, `150`, `300`) |
-| `IA_LIMITE_GLOBAL_GERACOES_MES` | Env Cloud Run | *Circuit breaker* global mensal de novas gerações na Vertex AI (ex.: `4000`) |
+| `IA_LIMITE_GLOBAL_GERACOES_MES` | Env Cloud Run | *Circuit breaker* global mensal de novas gerações na Vertex AI (padrão `800`) |
 | `CONSTITUICAO_ALERTAS_SMTP_*` (ou Resend/Postmark) | Secret Manager | Envio de e-mails transacionais de alertas do STF (Etapa S3) |
 
 **APIs e permissões adicionais na Service Account `constituicao-run` (`scripts/setup_gcp.ps1`):**
@@ -370,7 +370,7 @@ Cada etapa é entregue em branch própria a partir de `main`, com TDD (`unittest
 | **S2 — Cobrança Stripe + Página `/planos`** | `feat/s2-billing-stripe-planos` | `stripe_client.py`, `/planos`, `/planos/sucesso`, `/planos/cancelado`, `/api/billing/checkout`, `/api/billing/portal`, `/api/billing/webhook` idempotente (Cartão Mensal/Anual + Pix Anual) | Testes HMAC válido/inválido, idempotência de webhook duplicado, carência de 3 dias em `payment_failed` e checkout end-to-end em Stripe Test Mode |
 | **S3 — Painel do Usuário (`/conta`), Recursos Pro e LGPD** | `feat/s3-painel-usuario-pro-lgpd` | `/conta`, `/conta/favoritos`, `/conta/notas`, `/conta/alertas`, `/conta/privacidade`, botão discreto de salvar/anotar no leitor via hidratação JS, filtros avançados Pro, exportação de dossiê Markdown/PDF, disparo de alertas pós-revisão e exportação/exclusão LGPD | Limite de 10 favoritos no gratuito, recursos Pro bloqueados com upgrade limpo para não-assinantes, exclusão LGPD apagando Stripe + Firestore + Auth, Playwright 1440/768/360 |
 | **S4 — Painel do Proprietário (`/admin`), B2B e Monitoramento** | `feat/s4-painel-proprietario-admin-b2b` | `/admin`, `/admin/usuarios`, `/admin/b2b`, `/admin/pagamentos`, `/admin/ia`, `/admin/auditoria`, trilha imutável `admin_auditoria` e atualização de [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md) | RBAC `403` para não-`owner`, todas as mutações auditadas com motivo obrigatório, reconciliação Stripe testada e validação Playwright completa |
-| **S5 — "Entenda melhor com IA" (Vertex AI / Gemini) + Cotas + Cache** | `feat/s5-explicacao-didatica-gemini-ia` | `ADR-0005`, `src/constituicao/ia/` (JSON Schema determinístico de 6 seções + rodapé + validador anti-alucinação + cliente `google-genai` Vertex AI `gemini-2.5-flash` + cache compartilhado Firestore + cota atômica 5/150/300 + *circuit breaker* mensal), botão **`Entenda melhor com IA`** no leitor, medidor em `/conta` e controles em `/admin/ia` | Validação de schema rigorosa, cache hit sem nova chamada Vertex AI, reler mesmo julgado no mês não consome cota, bloqueio 429 ao atingir limite mensal (com CTA Pro), circuit breaker testado e Playwright 1440/768/360 |
+| **S5 — "Entenda melhor com IA" (Vertex AI / Gemini) + Cotas + Cache** | `feat/s5-explicacao-didatica-gemini-ia` | `ADR-0005`, `src/constituicao/ia/` (JSON Schema determinístico de 6 seções + rodapé + validador anti-alucinação + cliente `google-genai` Vertex AI `gemini-4-hydrogen` + cache compartilhado Firestore + cota atômica 5/150/300 + *circuit breaker* mensal), botão **`Entenda melhor com IA`** no leitor, medidor em `/conta` e controles em `/admin/ia` | Validação de schema rigorosa, cache hit sem nova chamada Vertex AI, reler mesmo julgado no mês não consome cota, bloqueio 429 ao atingir limite mensal (com CTA Pro), circuit breaker testado e Playwright 1440/768/360 |
 
 ---
 

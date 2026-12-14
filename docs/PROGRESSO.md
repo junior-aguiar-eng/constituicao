@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s4-painel-proprietario-admin-b2b`
+**Branch de referência:** `chore/modelo-gemini-4-hydrogen`
 
 ## Concluído
 
@@ -47,7 +47,7 @@
 ## Próximo passo
 
 - Integrar PR da Etapa **S4** (`feat/s4-painel-proprietario-admin-b2b`) na `main`.
-- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (`ADR-0005`, Vertex AI `gemini-2.5-flash` Structured Outputs, 6 seções + rodapé, validador anti-alucinação, cache compartilhado, cota atômica 5/150/300, *circuit breaker* e botão **`Entenda melhor com IA`** no leitor).
+- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (`ADR-0005`, Vertex AI `gemini-4-hydrogen` no endpoint `global` com Structured Outputs, 6 seções + rodapé, validador anti-alucinação, cache compartilhado, cota atômica 5/150/300, *circuit breaker* padrão `800`/mês e botão **`Entenda melhor com IA`** no leitor).
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes
