@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+</head>
+<body>
+  <a class="pular" href="#conteudo-conta">Ir para minha conta</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_planos') }}">Planos</a>
+          <a href="{{ url_for('pagina_conta_visao_geral') }}" aria-current="page">Minha conta</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="capa-wrap" id="conteudo-conta" tabindex="-1" data-csrf="{{ csrf_token }}" data-frase-exclusao="{{ frase_exclusao }}">
+    <section class="editorial-folha">
+      <header class="conta-topo-header">
+        <div>
+          <p class="leitor-kicker">Conta do Usuário · {{ rotulo_plano }}</p>
+          <h1>{{ usuario.nome or usuario.email }}</h1>
+          <p class="conta-email">{{ usuario.email }}{% if papel_efetivo != 'leitor' %} · Perfil {{ papel_efetivo }}{% endif %}</p>
+        </div>
+        <div class="conta-topo-acoes">
+          {% if papel_efetivo in ['editor', 'owner'] %}
+          <a href="{{ url_for('revisao_painel') }}" class="btn-titulo-anterior">Painel editorial</a>
+          {% endif %}
+          <button type="button" class="btn-titulo-anterior" id="btn-sair-conta">Sair</button>
+        </div>
+      </header>
+
+      <nav class="conta-abas" aria-label="Seções da conta">
+        <a href="{{ url_for('pagina_conta_visao_geral') }}"{% if aba_ativa == 'geral' %} aria-current="page"{% endif %}>Visão geral</a>
+        <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
+        <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
+        <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
+        <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
+      </nav>
+
+      <p class="revisao-alerta erro" id="conta-erro" role="alert" hidden></p>
+      <p class="revisao-alerta ok" id="conta-ok" role="status" hidden></p>
+
+      {% if aba_ativa == 'geral' %}
+      <div class="conta-grade">
+        <article class="conta-card">
+          <p class="leitor-kicker">Assinatura</p>
+          <h2>{{ rotulo_plano }}</h2>
+          <p class="conta-status-linha">
+            Status: <strong>{{ rotulo_status }}</strong>
+            {% if pro_ate_br %} · Vigência até <strong>{{ pro_ate_br }}</strong>{% endif %}
+          </p>
+          {% if direitos.em_carencia and carencia_ate_br %}
+          <p class="revisao-alerta erro">
+            Pagamento pendente. Seu acesso Pro segue em carência até <strong>{{ carencia_ate_br }}</strong>.
+            Atualize seu meio de pagamento no portal Stripe para evitar interrupção.
+          </p>
+          {% endif %}
+          <div class="conta-card-acoes">
+            {% if direitos.eh_pro and tem_portal_stripe %}
+            <button type="button" class="btn-proximo-titulo" id="btn-portal-stripe">Gerenciar assinatura e faturas →</button>
+            {% elif not direitos.eh_pro %}
+            <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Assinar Plano Pro →</a>
+            {% else %}
+            <a href="{{ url_for('pagina_planos') }}" class="btn-titulo-anterior">Ver detalhes dos planos</a>
+            {% endif %}
+          </div>
+        </article>
+
+        <article class="conta-card">
+          <p class="leitor-kicker">Entenda melhor com IA</p>
+          <h2>Uso de IA no mês</h2>
+          <p class="conta-ia-numeros">
+            <strong>{{ uso_ia.consumidos }} de {{ uso_ia.limite }}</strong> consultas usadas
+            · <strong>{{ uso_ia.restantes }} restantes</strong>
+          </p>
+          <progress class="ia-barra-progresso" value="{{ uso_ia.consumidos }}" max="{{ uso_ia.limite if uso_ia.limite > 0 else 1 }}">{{ uso_ia.percentual_uso }}%</progress>
+          <p class="conta-ia-reset">
+            Próximo reset em <strong>{{ uso_ia.reseta_em_br }} às 00:00 UTC</strong>
+            (em {{ dias_reset_ia }} dia{{ 's' if dias_reset_ia != 1 else '' }}).
+            Reabrir julgados já desbloqueados no mês não consome novo crédito.
+          </p>
+          {% if uso_ia.desbloqueados_mes %}
+          <details class="conta-ia-historico">
+            <summary>Julgados desbloqueados neste mês ({{ uso_ia.desbloqueados_mes|length }})</summary>
+            <ul>
+              {% for chave in uso_ia.desbloqueados_mes %}
+              <li><code>{{ chave }}</code></li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </article>
+      </div>
+
+      <section class="conta-resumo-metricas" aria-label="Resumo de estudo">
+        <div class="conta-metrica">
+          <strong>{{ favoritos|length }}{% if direitos.limite_favoritos %} / {{ direitos.limite_favoritos }}{% endif %}</strong>
+          <span>Favoritos salvos</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ notas|length }}</strong>
+          <span>Anotações privadas</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ alertas|selectattr('ativo')|list|length }}</strong>
+          <span>Alertas ativos do STF</span>
+        </div>
+      </section>
+
+      {% if favoritos %}
+      <section class="conta-secao">
+        <h3>Últimos dispositivos salvos</h3>
+        <ul class="conta-lista-simples">
+          {% for fav in favoritos[:5] %}
+          <li>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fav.dispositivo_slug) }}">
+              <strong>{{ fav.rotulo_completo }}</strong>
+            </a>
+            {% if fav.etiquetas %}
+            <span class="conta-etiquetas">{{ fav.etiquetas | join(' · ') }}</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% elif aba_ativa == 'favoritos' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <h2>Favoritos e cadernos</h2>
+          <span class="conta-badge-limite">
+            {% if direitos.limite_favoritos %}
+              {{ favoritos|length }} de {{ direitos.limite_favoritos }} (Gratuito)
+            {% else %}
+              {{ favoritos|length }} salvos · Ilimitado (Pro)
+            {% endif %}
+          </span>
+        </div>
+
+        <form class="conta-form-inline" id="form-novo-favorito">
+          <input type="text" name="dispositivo_slug" placeholder="Slug do dispositivo (ex.: art-5-inc-lv)" required>
+          <input type="text" name="etiquetas" placeholder="Etiquetas separadas por vírgula (opcional)">
+          <button type="submit" class="btn-proximo-titulo">Salvar dispositivo</button>
+        </form>
+
+        {% if favoritos %}
+        <div class="conta-filtro-bar">
+          <input type="search" id="filtro-favoritos" placeholder="Filtrar favoritos por artigo ou etiqueta…" aria-label="Filtrar favoritos">
+        </div>
+        <ul class="conta-lista-cards" id="lista-favoritos">
+          {% for fav in favoritos %}
+          <li class="conta-item-card" data-busca="{{ (fav.rotulo_completo ~ ' ' ~ fav.dispositivo_slug ~ ' ' ~ (fav.etiquetas|join(' ')))|lower }}">
+            <div>
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fav.dispositivo_slug) }}" class="conta-item-titulo">{{ fav.rotulo_completo }}</a>
+              <p class="conta-item-meta"><code>/cf/{{ fav.dispositivo_slug }}</code>{% if fav.etiquetas %} · {{ fav.etiquetas|join(', ') }}{% endif %}</p>
+            </div>
+            <div class="conta-item-acoes">
+              {% if direitos.pode_exportar_dossie %}
+              <a href="{{ url_for('api_conta_exportar_dossie', slug=fav.dispositivo_slug, formato='md') }}" class="btn-acao-discreta">Dossiê MD</a>
+              <a href="{{ url_for('api_conta_exportar_dossie', slug=fav.dispositivo_slug, formato='html') }}" target="_blank" rel="noopener" class="btn-acao-discreta">Dossiê PDF</a>
+              {% endif %}
+              <button type="button" class="btn-acao-discreta" data-remover-favorito="{{ fav.dispositivo_slug }}">Remover</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhum dispositivo salvo ainda. Use o botão <strong>Salvar</strong> no leitor da CF/88 ou adicione acima.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'notas' %}
+      <section class="conta-secao">
+        <h2>Anotações privadas por dispositivo</h2>
+        {% if not direitos.pode_notas %}
+        <div class="conta-upgrade-box">
+          <h3>Recurso exclusivo do Plano Pro</h3>
+          <p>Sincronize anotações privadas em Markdown por artigo, parágrafo, inciso ou alínea e inclua-as automaticamente nos dossiês jurisprudenciais.</p>
+          <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Conhecer o Plano Pro →</a>
+        </div>
+        {% else %}
+        <form class="conta-form-bloco" id="form-nova-nota">
+          <label>
+            <span>Dispositivo (slug, ex.: <code>art-1-inc-iii</code>)</span>
+            <input type="text" name="dispositivo_slug" required placeholder="art-1-inc-iii">
+          </label>
+          <label>
+            <span>Anotação em Markdown (máx. 10.000 caracteres)</span>
+            <textarea name="conteudo_md" rows="5" required placeholder="Registre seus apontamentos, precedentes de prova ou conexões…"></textarea>
+          </label>
+          <button type="submit" class="btn-proximo-titulo">Salvar anotação</button>
+        </form>
+        {% endif %}
+
+        {% if notas %}
+        <ul class="conta-lista-cards">
+          {% for nota in notas %}
+          <li class="conta-item-card coluna">
+            <div class="conta-item-cabecalho">
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=nota.dispositivo_slug) }}" class="conta-item-titulo">{{ nota.rotulo_completo }}</a>
+              <button type="button" class="btn-acao-discreta" data-remover-nota="{{ nota.dispositivo_slug }}">Excluir nota</button>
+            </div>
+            <pre class="conta-nota-corpo">{{ nota.conteudo_md }}</pre>
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif direitos.pode_notas %}
+        <p class="conta-vazio">Nenhuma anotação cadastrada ainda.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'alertas' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <h2>Alertas personalizados do STF</h2>
+          {% if direitos.limite_alertas > 0 %}
+          <span class="conta-badge-limite">{{ alertas|length }} de {{ direitos.limite_alertas }} alertas</span>
+          {% endif %}
+        </div>
+
+        {% if direitos.limite_alertas <= 0 %}
+        <div class="conta-upgrade-box">
+          <h3>Recurso exclusivo do Plano Pro</h3>
+          <p>Crie até 50 alertas personalizados por dispositivo da CF/88, Título ou termo jurídico e receba aviso quando novas decisões oficiais do STF forem aprovadas na revisão editorial.</p>
+          <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Assinar Plano Pro →</a>
+        </div>
+        {% else %}
+        <form class="conta-form-inline" id="form-novo-alerta">
+          <select name="tipo" aria-label="Tipo de alerta">
+            <option value="dispositivo">Dispositivo (slug)</option>
+            <option value="secao">Título / Seção (id)</option>
+            <option value="termo">Termo jurídico</option>
+          </select>
+          <input type="text" name="alvo" required placeholder="Ex.: art-5-inc-lv, titulo-2 ou ICMS">
+          <input type="text" name="rotulo" placeholder="Rótulo amigável (opcional)">
+          <button type="submit" class="btn-proximo-titulo">Criar alerta</button>
+        </form>
+
+        {% if alertas %}
+        <ul class="conta-lista-cards">
+          {% for al in alertas %}
+          <li class="conta-item-card">
+            <div>
+              <strong class="conta-item-titulo">{{ al.rotulo }}</strong>
+              <p class="conta-item-meta">
+                Tipo: {{ al.tipo }} · Alvo: <code>{{ al.alvo }}</code> · Status: <strong>{{ 'Ativo' if al.ativo else 'Pausado' }}</strong>
+              </p>
+            </div>
+            <div class="conta-item-acoes">
+              <button type="button" class="btn-acao-discreta" data-toggle-alerta="{{ al.alerta_id }}" data-ativo="{{ 'false' if al.ativo else 'true' }}">
+                {{ 'Pausar' if al.ativo else 'Reativar' }}
+              </button>
+              <button type="button" class="btn-acao-discreta" data-remover-alerta="{{ al.alerta_id }}">Remover</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhum alerta configurado ainda.</p>
+        {% endif %}
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'privacidade' %}
+      <section class="conta-secao">
+        <h2>Preferências de perfil e comunicações</h2>
+        <form class="conta-form-bloco" id="form-perfil-lgpd">
+          <label>
+            <span>Nome de exibição</span>
+            <input type="text" name="nome" value="{{ usuario.nome }}" maxlength="120">
+          </label>
+          <label class="auth-check">
+            <input type="checkbox" name="lgpd_radar_optin"{% if usuario.lgpd_radar_optin %} checked{% endif %}>
+            <span>Quero receber o <strong>Radar Semanal do Supremo</strong> por e-mail (opt-in revogável a qualquer momento).</span>
+          </label>
+          <button type="submit" class="btn-proximo-titulo">Salvar preferências</button>
+        </form>
+      </section>
+
+      <section class="conta-secao">
+        <h2>Portabilidade e acesso aos dados (LGPD, art. 18)</h2>
+        <p>Baixe a qualquer momento um arquivo JSON completo com seu perfil, favoritos, anotações privadas, alertas e histórico de uso de IA.</p>
+        <a href="{{ url_for('api_conta_exportar_lgpd') }}" class="btn-titulo-anterior">Exportar meus dados (JSON) ↓</a>
+      </section>
+
+      <section class="conta-secao conta-zona-perigo">
+        <h2>Excluir minha conta permanentemente</h2>
+        <p>
+          Esta ação cancela imediatamente qualquer assinatura Stripe recorrente ativa, apaga seus
+          dados e subcoleções no Cloud Firestore e exclui sua conta no Firebase Authentication.
+          <strong>Esta operação é irreversível.</strong>
+        </p>
+        <form class="conta-form-bloco" id="form-excluir-conta">
+          <label>
+            <span>Para confirmar, digite exatamente <code>{{ frase_exclusao }}</code></span>
+            <input type="text" name="confirmacao" required autocomplete="off" placeholder="{{ frase_exclusao }}">
+          </label>
+          <button type="submit" class="btn-perigo">Excluir minha conta definitivamente</button>
+        </form>
+      </section>
+      {% endif %}
+
+      <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
+        <p><strong>Constituição e o Supremo</strong> — dados pessoais isolados do banco constitucional read-only, em conformidade com a LGPD.</p>
+      </footer>
+    </section>
+  </main>
+
+  <script src="{{ asset_url('js/conta.js') }}" defer></script>
+</body>
+</html>

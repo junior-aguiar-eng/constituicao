@@ -70,12 +70,35 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
             '  uv run --with playwright python -X utf8 tests/validar_navegador.py'
         ) from exc
 
+    from constituicao.contas.auth_firebase import IdentidadeFirebase, ProvedorAuthMemoria
+    from constituicao.contas.repositorio import RepositorioMemoria
     from constituicao.web import criar_app
 
     banco, tmp_dir = _garantir_banco()
     usando_base_completa = banco == BANCO_LOCAL
     token_e2e = 'token-playwright-local-only'
-    app = criar_app({'TESTING': False, 'DB_PATH': banco, 'REVISAO_TOKEN': token_e2e})
+    repo_e2e = RepositorioMemoria()
+    auth_e2e = ProvedorAuthMemoria()
+    auth_e2e.registrar_token(
+        'tok-playwright-e2e',
+        IdentidadeFirebase(
+            uid='uid-e2e',
+            email='e2e@constituicaoeosupremo.com.br',
+            nome='Usuário E2E',
+            email_verified=True,
+            role='leitor',
+        ),
+    )
+    app = criar_app(
+        {
+            'TESTING': False,
+            'DB_PATH': banco,
+            'REVISAO_TOKEN': token_e2e,
+            'FIREBASE_WEB_API_KEY': 'AIzaSyFakeKeyE2E',
+            'CONTAS_REPO': repo_e2e,
+            'AUTH_FIREBASE_PROVEDOR': auth_e2e,
+        }
+    )
     servidor = make_server('127.0.0.1', 0, app, threaded=True)
     porta = servidor.server_port
     base_url = f'http://127.0.0.1:{porta}'
@@ -275,6 +298,24 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     assert page.url.endswith('/revisao')
                     assert 'Fila de revisão editorial' in page.locator('h1').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/revisao')
+
+                    # 8. Painel do usuário (/conta e sub-abas autenticado)
+                    resp_sess = page.request.post(
+                        f'{base_url}/api/auth/sessao',
+                        data={'idToken': 'tok-playwright-e2e', 'aceitouTermos': True},
+                        headers={'X-Requested-With': 'fetch'},
+                    )
+                    assert resp_sess.status == 200
+                    for rota_conta in (
+                        '/conta',
+                        '/conta/favoritos',
+                        '/conta/notas',
+                        '/conta/alertas',
+                        '/conta/privacidade',
+                    ):
+                        page.goto(f'{base_url}{rota_conta}', wait_until='networkidle')
+                        assert rota_conta in page.url
+                        _checar_sem_overflow(page, f'{nome_vp}{rota_conta}')
 
                     print(
                         f'  [OK] {nome_vp} ({largura}x{altura}) verificado sem erros ou overflow.'
