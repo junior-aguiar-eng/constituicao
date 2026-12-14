@@ -1,0 +1,256 @@
+"""Schema SQLite + FTS5, versionamento e conexões do projeto Constituição e o Supremo."""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import quote
+
+from . import SCHEMA_VERSION
+
+RAIZ_PADRAO = Path(__file__).resolve().parents[2]
+
+
+class SchemaIncompativelError(RuntimeError):
+    """Lançada quando o banco SQLite pertence a outra versão de schema."""
+
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS secoes (
+    id TEXT PRIMARY KEY,
+    item_id TEXT UNIQUE NOT NULL,
+    ordem INTEGER NOT NULL,
+    rotulo TEXT NOT NULL,
+    rotulo_curto TEXT NOT NULL,
+    faixa TEXT NOT NULL,
+    total_dispositivos INTEGER NOT NULL DEFAULT 0,
+    com_julgados INTEGER NOT NULL DEFAULT 0,
+    total_julgados INTEGER NOT NULL DEFAULT 0,
+    total_vinculantes INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS dispositivos (
+    id TEXT PRIMARY KEY,
+    secao_id TEXT NOT NULL REFERENCES secoes(id),
+    pai_id TEXT REFERENCES dispositivos(id),
+    ordem INTEGER NOT NULL,
+    tipo_no TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    rotulo TEXT NOT NULL,
+    rotulo_completo TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    total_julgados INTEGER NOT NULL DEFAULT 0,
+    total_vinculantes INTEGER NOT NULL DEFAULT 0,
+    ano_min INTEGER,
+    ano_max INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS julgados (
+    id_canonico TEXT PRIMARY KEY,
+    titulo TEXT NOT NULL,
+    classe TEXT,
+    numero TEXT,
+    tema_rg TEXT,
+    orgao TEXT,
+    relator TEXT,
+    data_julgamento TEXT,
+    data_publicacao TEXT,
+    ano INTEGER,
+    tipo_ato TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vinculos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dispositivo_id TEXT NOT NULL REFERENCES dispositivos(id),
+    julgado_id TEXT NOT NULL REFERENCES julgados(id_canonico),
+    ordem INTEGER NOT NULL,
+    categoria_stf TEXT NOT NULL,
+    cat_curto TEXT NOT NULL,
+    vinculante INTEGER NOT NULL,
+    sintese TEXT NOT NULL,
+    citacao TEXT NOT NULL,
+    mesmo_sentido TEXT,
+    divergencia_data TEXT,
+    origem TEXT NOT NULL DEFAULT 'captura_stf',
+    UNIQUE(dispositivo_id, julgado_id, categoria_stf)
+);
+
+CREATE TABLE IF NOT EXISTS fontes_julgado (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    julgado_id TEXT NOT NULL REFERENCES julgados(id_canonico),
+    texto TEXT NOT NULL,
+    rotulo TEXT NOT NULL,
+    tipo_destino TEXT NOT NULL,
+    url TEXT NOT NULL,
+    url_original TEXT,
+    conferencia_ata TEXT,
+    UNIQUE(julgado_id, url)
+);
+
+CREATE TABLE IF NOT EXISTS anomalias_ingestao (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dispositivo_id TEXT NOT NULL REFERENCES dispositivos(id),
+    categoria_stf TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    valor_bruto TEXT NOT NULL,
+    trecho TEXT NOT NULL
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS fts_dispositivos USING fts5(
+    dispositivo_id UNINDEXED,
+    secao_id UNINDEXED,
+    rotulo_completo,
+    texto,
+    tokenize='unicode61 remove_diacritics 2'
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS fts_julgados USING fts5(
+    vinculo_id UNINDEXED,
+    dispositivo_id UNINDEXED,
+    secao_id UNINDEXED,
+    julgado_id UNINDEXED,
+    titulo,
+    tema_rg,
+    relator,
+    sintese,
+    citacao,
+    tokenize='unicode61 remove_diacritics 2'
+);
+
+-- Tabelas de vigilância determinística e revisão editorial (E3/E4)
+CREATE TABLE IF NOT EXISTS vigilancia_execucoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fonte TEXT NOT NULL,
+    iniciada_em TEXT NOT NULL,
+    concluida_em TEXT,
+    estado TEXT NOT NULL,
+    cursor TEXT,
+    coletados INTEGER NOT NULL DEFAULT 0,
+    novos INTEGER NOT NULL DEFAULT 0,
+    erro TEXT
+);
+
+CREATE TABLE IF NOT EXISTS vigilancia_hashes (
+    item_id TEXT PRIMARY KEY REFERENCES dispositivos(id),
+    hash_conteudo TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vigilancia_candidatos (
+    chave TEXT PRIMARY KEY,
+    fonte TEXT NOT NULL,
+    processo_chave TEXT,
+    dispositivo_id_sugerido TEXT REFERENCES dispositivos(id),
+    precisa_granularidade INTEGER NOT NULL DEFAULT 0,
+    prioridade TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'pendente',
+    dados_json TEXT NOT NULL,
+    coletado_em TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vigilancia_revisoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidato_chave TEXT NOT NULL REFERENCES vigilancia_candidatos(chave),
+    decisao TEXT NOT NULL,
+    dispositivo_id_final TEXT REFERENCES dispositivos(id),
+    revisor TEXT NOT NULL,
+    motivo TEXT,
+    snapshot_json TEXT NOT NULL,
+    realizada_em TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_dispositivos_secao_ordem ON dispositivos(secao_id, ordem);
+CREATE INDEX IF NOT EXISTS idx_dispositivos_pai ON dispositivos(pai_id);
+CREATE INDEX IF NOT EXISTS idx_vinculos_dispositivo ON vinculos(dispositivo_id, vinculante, ordem);
+CREATE INDEX IF NOT EXISTS idx_vinculos_julgado ON vinculos(julgado_id);
+CREATE INDEX IF NOT EXISTS idx_fontes_julgado ON fontes_julgado(julgado_id);
+CREATE INDEX IF NOT EXISTS idx_vigilancia_candidatos_estado
+    ON vigilancia_candidatos(estado, prioridade);
+"""
+
+
+def caminho_banco_padrao() -> Path:
+    """Resolve o caminho padrão do banco SQLite respeitando CONSTITUICAO_DB."""
+    env = os.environ.get('CONSTITUICAO_DB')
+    if env:
+        return Path(env)
+    return RAIZ_PADRAO / 'instance' / 'cf-stf.sqlite3'
+
+
+def _uri_somente_leitura(caminho: Path) -> str:
+    posix = caminho.resolve().as_posix()
+    prefixo = '/' if not posix.startswith('/') else ''
+    return f'file:{prefixo}{quote(posix, safe="/:")}?mode=ro'
+
+
+def validar_versao_schema(db: sqlite3.Connection) -> int:
+    """Confere PRAGMA user_version contra SCHEMA_VERSION."""
+    versao = int(db.execute('PRAGMA user_version').fetchone()[0])
+    if versao != SCHEMA_VERSION:
+        raise SchemaIncompativelError(
+            f'Versão de schema incompatível: banco em v{versao}, '
+            f'aplicação espera v{SCHEMA_VERSION}.'
+        )
+    return versao
+
+
+def inicializar_banco(caminho: Path) -> None:
+    """Cria ou valida o banco SQLite na versão atual do schema."""
+    caminho = Path(caminho)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(caminho, timeout=15, isolation_level=None)
+    try:
+        db.execute('PRAGMA foreign_keys=ON')
+        versao = int(db.execute('PRAGMA user_version').fetchone()[0])
+        if versao == 0:
+            db.execute('PRAGMA journal_mode=WAL')
+            db.executescript(SCHEMA_SQL)
+            db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
+        elif versao != SCHEMA_VERSION:
+            raise SchemaIncompativelError(
+                f'Versão de schema incompatível: banco em v{versao}, '
+                f'aplicação espera v{SCHEMA_VERSION}.'
+            )
+    finally:
+        db.close()
+
+
+@contextmanager
+def conectar(
+    caminho: Path | None = None,
+    *,
+    somente_leitura: bool = False,
+    escrita: bool = False,
+) -> Iterator[sqlite3.Connection]:
+    """Abre conexão SQLite validando PRAGMA user_version.
+
+    Rotas GET devem usar `somente_leitura=True` para evitar locks de escrita.
+    """
+    if somente_leitura and escrita:
+        raise ValueError('Não é possível abrir conexão simultaneamente somente leitura e escrita.')
+    alvo = Path(caminho or caminho_banco_padrao())
+    if somente_leitura:
+        if not alvo.exists():
+            raise FileNotFoundError(f'Banco SQLite não encontrado: {alvo}')
+        db = sqlite3.connect(_uri_somente_leitura(alvo), uri=True, timeout=10, isolation_level=None)
+    else:
+        db = sqlite3.connect(alvo, timeout=15, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    db.execute('PRAGMA foreign_keys=ON')
+    try:
+        validar_versao_schema(db)
+        if escrita:
+            db.execute('BEGIN IMMEDIATE')
+        yield db
+        if escrita:
+            db.commit()
+    except BaseException:
+        if escrita and db.in_transaction:
+            db.rollback()
+        raise
+    finally:
+        db.close()
