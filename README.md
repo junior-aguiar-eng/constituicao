@@ -1,2 +1,49 @@
-# constituicao
-Constituição e o supremo
+# Constituição e o Supremo
+
+Aplicação independente para estudar a **Constituição Federal de 1988** por **Título**, com **linhas do tempo jurisprudenciais inline do STF** para cada artigo, parágrafo, inciso e alínea que possua julgados vinculados.
+
+> **Transparência editorial:** Projeto independente de organização e estudo construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal. Não possui vínculo institucional com o STF.
+
+## Princípios do produto
+
+- **Leitura focada por Título:** apenas um título por vez em cena (Preâmbulo, Títulos I–IX ou ADCT); ao avançar para o próximo título, o anterior sai de cena.
+- **Linha do tempo inline sob demanda:** dispositivos sem julgados permanecem em leitura pura; dispositivos com julgados abrem sua espinha cronológica logo abaixo da cláusula, com janela progressiva (`6 + 10`), um aberto por vez e saída sempre acessível (`Recolher ↑`).
+- **Busca global instantânea:** SQLite + FTS5 sobre toda a árvore constitucional (3.581 nós) e jurisprudência (9.480 registros oficiais).
+- **Vigilância jurisprudencial determinística (sem triagem intermediária por IA):** coleta incremental oficial no STF + fila de revisão humana auditável + conector MCP opcional para briefing semanal (Claude Duet / ChatGPT Dots).
+
+## Documentação e governança
+
+| Documento | Finalidade |
+|---|---|
+| [docs/ESCOPO_APROVADO.md](docs/ESCOPO_APROVADO.md) | Requisitos visuais, funcionais, jurídicos e de vigilância aprovados |
+| [docs/PLANO.md](docs/PLANO.md) | Plano de execução por etapas (`E0`–`E5`) e critérios de conclusão |
+| [docs/PROGRESSO.md](docs/PROGRESSO.md) | Estado atual do projeto e próximo passo |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Arquitetura de dados, leitura e vigilância |
+| [docs/GOVERNANCA.md](docs/GOVERNANCA.md) | Regras de branches, CI, schema, segurança e integridade jurídica |
+| [docs/adr/README.md](docs/adr/README.md) | Registro de decisões arquiteturais (ADRs) |
+| [docs/prototipo/constituicao-timeline.html](docs/prototipo/constituicao-timeline.html) | Protótipo navegável aprovado (Preâmbulo e Arts. 1º a 5º, XX) |
+| [AGENTS.md](AGENTS.md) / [CONTRIBUTING.md](CONTRIBUTING.md) | Contrato operacional para agentes e contribuidores |
+
+## Desenvolvimento local
+
+Requer **Python 3.12+** e [`uv`](https://docs.astral.sh/uv/):
+
+```powershell
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked python -X utf8 -m unittest discover -s tests -v
+```
+
+Para visualizar o protótipo aprovado no navegador:
+
+```powershell
+uv run --locked python -X utf8 -m http.server 5190 --bind 127.0.0.1 --directory docs/prototipo
+```
+
+Abra `http://127.0.0.1:5190/constituicao-timeline.html`.
+
+## Estado atual
+
+- **E0 (Fundação e governança):** concluída.
+- **Próxima etapa:** **E1** — Normalizador completo da CF/88 + banco SQLite + FTS5 + quarentena de anomalias (ver [docs/PLANO.md](docs/PLANO.md)).

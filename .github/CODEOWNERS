@@ -1,0 +1,14 @@
+# Revisão obrigatória do mantenedor principal em todo o repositório
+* @junior-aguiar-eng
+
+# Áreas sensíveis de arquitetura, schema, governança e vigilância jurídica
+/AGENTS.md @junior-aguiar-eng
+/CLAUDE.md @junior-aguiar-eng
+/docs/ESCOPO_APROVADO.md @junior-aguiar-eng
+/docs/PLANO.md @junior-aguiar-eng
+/docs/GOVERNANCA.md @junior-aguiar-eng
+/docs/adr/ @junior-aguiar-eng
+/src/constituicao/db.py @junior-aguiar-eng
+/src/constituicao/ingestao.py @junior-aguiar-eng
+/src/constituicao/vigilancia/ @junior-aguiar-eng
+/.github/ @junior-aguiar-eng

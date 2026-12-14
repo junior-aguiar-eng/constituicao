@@ -1,0 +1,181 @@
+# Constituição e o Supremo — Plano de Implementação por Etapas
+
+**Referência de escopo:** [ESCOPO_APROVADO.md](ESCOPO_APROVADO.md)
+**Referência visual:** [docs/prototipo/constituicao-timeline.html](prototipo/constituicao-timeline.html)
+**Stack inicial recomendada:** Python 3.12+, `uv`, Flask 3.1+, SQLite + FTS5 (schema portável para PostgreSQL), Jinja2, CSS e JavaScript próprios (sem build complexo), `ruff` para lint e Playwright para validação visual E2E.
+
+> **Lições arquiteturais incorporadas desde o dia 1:**
+> - Controle explícito de versão de schema (`PRAGMA user_version`) com erro claro em incompatibilidade.
+> - Conexões **somente leitura** em todas as rotas `GET` (zero lock de escrita em leitura).
+> - Handlers JSON padronizados para erros `400`/`404`/`413`/`500` em `/api/*`.
+> - `SECRET_KEY` configurável por variável de ambiente, headers `CSP`, `X-Frame-Options: DENY` e `X-Content-Type-Options: nosniff`.
+> - Capturas HTML brutas, bancos gerados e `.env*` sempre fora do Git.
+
+---
+
+## Estrutura recomendada para o novo repositório
+
+```text
+constituicao-e-o-supremo/
+├── AGENTS.md                        # Regras de trabalho, integridade jurídica e comandos
+├── README.md                        # Execução local, ingestão, vigilância e testes
+├── pyproject.toml                   # Dependências (flask, tzdata; dev: ruff, playwright)
+├── uv.lock
+├── .gitignore                       # Ignora instance/, data/bruto/, .env*, *.sqlite3
+├── docs/
+│   ├── ESCOPO_APROVADO.md           # Copiado desta especificação
+│   ├── PLANO.md       # Este plano
+│   └── prototipo/
+│       └── constituicao-timeline.html
+├── src/constituicao/
+│   ├── __init__.py
+│   ├── db.py                        # Schema SQLite + FTS5 + PRAGMA user_version
+│   ├── ingestao.py                  # Normalizador de constituicao-stf.json + quarentena
+│   ├── consultas.py                 # Consultas read-only: títulos, timelines, FTS5, cruzados
+│   ├── web.py                       # App Flask, rotas HTML/API, erro JSON, segurança
+│   ├── vigilancia/
+│   │   ├── sentinela_stf.py         # Camada 1A: API STF (filtro CF-1988 + ART/PAR/INC/LET)
+│   │   ├── diff_oficial.py          # Camada 1B: diff por hash de A Constituição e o Supremo
+│   │   ├── radar_processos.py       # Camada 1C: desdobramentos (MC -> mérito, RG, ED)
+│   │   ├── editorial.py             # Camada 2: fila, aprovação/rejeição imutável
+│   │   └── mcp_revisao.py           # Camada 2 (opcional): MCP server p/ Claude Duet / Dots
+│   ├── templates/
+│   └── static/
+└── tests/
+    ├── test_ingestao.py
+    ├── test_consultas.py
+    ├── test_web.py
+    ├── test_vigilancia.py
+    └── validar_navegador.py         # Playwright 1440, 768 e 360 px
+```
+
+---
+
+## Visão geral das etapas
+
+| Etapa | Entrega verificável | Dependências |
+|---|---|---|
+| **E0** | Fundação do repositório, configuração `uv` + `ruff`, `.gitignore` e docs aprovados | Criação do repositório |
+| **E1** | Normalizador completo da CF/88 (3.581 nós, 11 seções, 9.480 julgados) → `cf-stf.sqlite3` + FTS5 + quarentena | E0 + `constituicao-stf.json` |
+| **E2** | Aplicação Web completa (leitor por Título + linha do tempo inline + busca FTS5 + URLs estáveis) | E1 |
+| **E3** | Camada 1 da Vigilância: Sentinela determinística do STF (API + diff + radar de desdobramento) → fila SQLite | E1 |
+| **E4** | Camada 2 da Vigilância: Painel `/revisao` + conector MCP opcional para Claude Duet / ChatGPT Dots | E3 |
+| **E5** | Enriquecimento jurídico (marcos de Emendas Constitucionais, verificador de links) e homologação para deploy | E2 + E3 + E4 |
+
+> **Status do plano:** **Aprovado em 13/12/2026** (com exclusão explícita da antiga etapa de triagem intermediária por IA; etapas consolidadas de `E0` a `E5`).
+
+---
+
+## Detalhamento por etapa
+
+### E0 — Fundação do Repositório
+**Objetivo:** preparar o repositório limpo, reproduzível e protegido contra vazamento de dados locais ou credenciais.
+
+- [x] **E0.1** — Criar repositório Git com `.gitignore` bloqueando `instance/`, `data/bruto/`, `*.sqlite3*`, `.env*`, `.venv/` e `__pycache__/`.
+- [x] **E0.2** — Configurar `pyproject.toml` + `uv.lock` (`python>=3.12`, `flask>=3.1`, `tzdata`; grupo `dev` com `ruff`).
+- [x] **E0.3** — Copiar `ESCOPO_APROVADO.md`, `PLANO.md` e o protótipo aprovado para `docs/`, e escrever `README.md` e `AGENTS.md` próprios do projeto.
+- [x] **E0.4** — Validar `uv sync --locked` e `uv run ruff check`.
+
+**Critério de saída:** repositório versionado, limpo e pronto para desenvolvimento sem mistura com o acervo comercial do workspace antigo.
+
+---
+
+### E1 — Normalizador da CF/88 + Banco SQLite + FTS5
+**Objetivo:** transformar toda a extração oficial (`data/bruto/constituicao-stf.json`) em um banco relacional normalizado, deduplicado, indexado e saneado.
+
+- [ ] **E1.1 — Schema versionado (`db.py`, `PRAGMA user_version = 1`):**
+  - `secoes` (11 seções raiz: `preambulo`, `titulo-1` … `titulo-9`, `adct`, ordem, faixa de artigos, contadores).
+  - `dispositivos` (`id`, `secao_id`, `pai_id`, `ordem`, `tipo_no`, `slug`, `rotulo`, `rotulo_completo`, `texto`, `total_julgados`, `total_vinculantes`, `ano_min`, `ano_max`).
+  - `julgados` (`id_canonico` deduplicado, `classe`, `numero`, `tema_rg`, `orgao`, `relator`, `data_julgamento`, `data_publicacao`, `tipo_ato`).
+  - `vinculos` (`dispositivo_id`, `julgado_id`, `categoria_stf`, `vinculante`, `sintese`, `citacao`, `mesmo_sentido`, `divergencia_data`).
+  - `fontes_julgado` (`julgado_id`, `rotulo`, `tipo_destino`, `url`, `url_original`, `conferencia_ata`).
+  - `fts_dispositivos` e `fts_julgados` (tabelas virtuais **SQLite FTS5** com tokenizador `unicode61 remove_diacritics 2`).
+  - `anomalias_ingestao` (quarentena explícita de datas inválidas, como `2108`, e registros sem `j.`).
+  - Tabelas de vigilância já previstas no schema: `vigilancia_execucoes`, `vigilancia_candidatos`, `vigilancia_revisoes` e `vigilancia_hashes`.
+- [ ] **E1.2 — Pipeline de ingestão (`python -m constituicao.ingestao <constituicao-stf.json>`):**
+  - Carregar todos os **3.581 nós** e **9.480 registros** de forma idempotente (reexecutar não duplica registros).
+  - Extrair datas (`j. 1º-7-2025`, `DD/MM/AAAA`, `DD.MM.AAAA`), publicação (`DJE`/`DJ`/`RTJ`), relator, órgão (`Plenário`, `1ª Turma`, `2ª Turma`), `Tema RG` e `= no mesmo sentido`.
+  - Deduplicar julgados compartilhados entre artigos/títulos para gerar o grafo de conexões cruzadas em toda a CF/88.
+  - Gerar relatório objetivo da ingestão (totais, deduplicações, conexões cruzadas e lista de anomalias em quarentena).
+- [ ] **E1.3 — Testes automatizados (`test_ingestao.py`):**
+  - Confirmar contagem das 11 seções, 3.581 dispositivos, ausência de datas futuras (`> ano atual`, bloqueando `2108`), isolamento de registros `S/ data`, idempotência na reingestão e precisão das conexões cruzadas.
+
+**Critério de saída:** banco `instance/cf-stf.sqlite3` gerado em segundos com toda a CF/88 saneada e testes de integridade 100% aprovados.
+
+---
+
+### E2 — Aplicação Web: Leitor por Título + Linha do Tempo Inline + Busca FTS5
+**Objetivo:** levar o protótipo visual aprovado para a Constituição inteira, com carregamento sob demanda (rápido e escalável).
+
+- [ ] **E2.1 — Rotas e API somente leitura (`consultas.py`, `web.py`):**
+  - `GET /` → redireciona para `/titulo/titulo-1` (ou último título estudado).
+  - `GET /titulo/<slug>` → renderiza **exclusivamente** o título escolhido + metadados de contagem dos dispositivos + pergunta final *"Quer seguir para o próximo título?"*.
+  - `GET /cf/<slug_dispositivo>` → URL permanente e compartilhável que abre o título correspondente, posiciona no dispositivo e já expande sua linha do tempo inline.
+  - `GET /api/dispositivos/<id>/timeline?categoria=&q=&ordem=&offset=&limit=` → retorna a janela progressiva (6 iniciais + lotes de 10), categorias disponíveis, conexões cruzadas e fontes oficiais.
+  - `GET /api/busca?q=` → busca FTS5 instantânea (<20 ms) em todos os 3.581 dispositivos e 9.480 julgados.
+  - Handlers JSON padronizados para erros em `/api/*` e headers de segurança (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`).
+- [ ] **E2.2 — Fidelidade total ao protótipo aprovado:**
+  - Marca **Constituição e o Supremo**, sem bolinhas/losangos/trapézios, eixo vertical limpo (linha + traço), sumário recuado à esquerda (`14rem`), container amplo (`116rem`), *Leitura focada* (`F`) até `92rem`, 1 dispositivo aberto por vez, janela progressiva `6 + 10`, cabeçalho *sticky* + `Recolher ↑`, nota discreta de projeto independente no rodapé.
+- [ ] **E2.3 — Verificação funcional e visual E2E:**
+  - `test_web.py` cobrindo todas as 11 seções (incluindo ADCT e dispositivos densos como `Art. 5º, LV` com 209 julgados), busca FTS5, paginação progressiva e conexões cruzadas entre títulos.
+  - `validar_navegador.py` (Playwright) em `1440×920`, `768×1024` e `360×800`: troca de título (saída de cena + `scrollY = 0`), linha do tempo inline, *Leitura focada*, busca global e zero overflow/console errors.
+
+**Critério de saída:** produto completo e navegável sobre toda a CF/88, sem custo recorrente de API, validado visual e funcionalmente.
+
+---
+
+### E3 — Camada 1 da Vigilância: Sentinela Determinística do STF
+**Objetivo:** monitorar automaticamente novos acórdãos do STF vinculados a artigos, parágrafos, incisos e alíneas — sem ruído aleatório e sem IA.
+
+- [ ] **E3.1 — Coletor incremental da API do STF (`sentinela_stf.py`):**
+  - Consulta paginada por data de publicação desde o último cursor salvo em `vigilancia_execucoes`.
+  - Filtro rígido por `CF-1988` em `legislacao_citada_texto`, priorizando Plenário, Controle Concentrado (`ADI`/`ADC`/`ADPF`/`ADO`), Repercussão Geral e Súmula Vinculante.
+  - Parser determinístico `CF-1988 ART-XXXXX [PAR-XXXXX] [INC-XXXXX] [LET-X]` → resolução direta para o `dispositivo_id` na tabela `dispositivos` (com fallback marcado como `precisa_granularidade` quando o STF indexar apenas o artigo).
+- [ ] **E3.2 — Diff estrutural da fonte oficial (`diff_oficial.py`):**
+  - Compara hashes por `item-id` contra capturas futuras de *"A Constituição e o Supremo"*, identificando novos registros e alterações oficiais sem sobrescrever revisões locais.
+- [ ] **E3.3 — Radar de desdobramentos (`radar_processos.py`):**
+  - Cruza processos recém-publicados contra a tabela `julgados` para detectar automaticamente julgamentos de mérito de `MC` anteriores, fixação de tese em `Tema RG` antes pendente ou embargos (`ED`) relevantes.
+- [ ] **E3.4 — Fila idempotente + CLI (`python -m constituicao.vigilancia`):**
+  - Grava apenas candidatos inéditos em `vigilancia_candidatos` (nunca altera `vinculos` publicados).
+  - Resiliência: falha de rede preserva dados válidos, registra erro em `vigilancia_execucoes` e devolve código de saída claro (`0` ok, `2` parcial, `1` falha).
+  - Testes com transportes simulados (`test_vigilancia.py`): lote novo, repetido, parcial, indisponível, mapeamento de inciso/alínea e detecção de mérito sobre MC.
+
+**Critério de saída:** sentinela executável via CLI/cron (ex.: Agendador de Tarefas ou GitHub Actions semanal) populando a fila de candidatos de forma idempotente e auditável.
+
+---
+
+### E4 — Camada 2 da Vigilância: Revisão Editorial + Conector Proativo (Duet / Dots)
+**Objetivo:** permitir que você aprove ou rejeite as atualizações da semana em poucos minutos, seja no navegador ou via agente proativo.
+
+- [ ] **E4.1 — Fluxo editorial auditável (`editorial.py` + `/revisao`):**
+  - Operações transacionais: `aprovar` (insere/atualiza `julgados`, `vinculos`, `fontes_julgado` e reindexa FTS5), `ajustar_dispositivo` (corrige inciso/alínea antes de aprovar) e `rejeitar` (com motivo).
+  - Trilha imutável em `vigilancia_revisoes` (`candidato_id`, `decisao`, `revisor`, `motivo`, `timestamp`, `snapshot`).
+  - Proteção de acesso administrativo (token/login real antes de qualquer exposição pública).
+- [ ] **E4.2 — Conector MCP enxuto (`mcp_revisao.py`) para Claude Duet / ChatGPT Dots:**
+  - Ferramentas de leitura (`listar_fila_semanal`, `detalhar_candidato`, `resumo_execucoes_vigilancia`) para gerar o briefing proativo semanal.
+  - Ferramenta de escrita (`registrar_decisao_editorial`) protegida por confirmação explícita do usuário (human-in-the-loop) e validação idempotente no servidor.
+- [ ] **E4.3 — Testes E2E do ciclo completo:** descoberta determinística → revisão/ajuste → aprovação → aparição imediata na linha do tempo inline do dispositivo correto + busca FTS5 atualizada.
+
+**Critério de saída:** ciclo de atualização contínua fechado de ponta a ponta, com governança editorial 100% sob controle humano.
+
+---
+
+### E5 — Enriquecimento Jurídico e Publicação
+**Objetivo:** elevar o rigor histórico-constitucional e preparar operação pública estável.
+
+- [ ] **E5.1 — Marcos de Emendas Constitucionais (EC) na linha do tempo:**
+  - Identificar dispositivos alterados por EC e inserir divisores visuais discretos (`── EC 103/2019 ──`) na espinha cronológica, separando julgados proferidos sob redação anterior dos posteriores.
+- [ ] **E5.2 — Verificador periódico de links oficiais (*link rot*):**
+  - Rotina separada que testa periodicamente (com rate-limit respeitoso) os endereços do STF e marca links quebrados para saneamento sem remover a referência histórica.
+- [ ] **E5.3 — Prontidão de produção:**
+  - Decidir hospedagem e banco (SQLite read-only com deploy atômico por build ou PostgreSQL gerenciado), configurar backups/restauração, agendamento persistente da Camada 1, observabilidade básica e revisão final de acessibilidade e performance.
+
+---
+
+## Ordem prática sugerida assim que criar o repositório
+
+1. **Criar o repositório** (`constituicao-e-o-supremo`) e copiar estes dois documentos (`ESCOPO_APROVADO.md` e `PLANO.md`) + o protótipo aprovado (`constituicao-timeline.html`).
+2. **Executar E0 + E1 + E2 juntos no primeiro marco:** em poucos dias você já terá a **Constituição inteira (3.581 dispositivos, 11 seções, 9.480 julgados e busca instantânea)** rodando com o visual exato que aprovou.
+3. **Executar E3 + E4.1 (Sentinela determinística + revisão `/revisao`):** garante que a base nunca envelheça, com custo zero de IA.
+4. **Ativar E4.2 (Conector MCP para Claude Duet / ChatGPT Dots)** quando quiser o briefing semanal proativo sobre a fila determinística.
+5. **Fechar E5** (marcos de Emendas Constitucionais, verificador de links e homologação para deploy).

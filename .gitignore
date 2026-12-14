@@ -1,0 +1,30 @@
+# Ambientes e cache Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Bancos gerados, capturas brutas e saídas locais
+instance/
+data/bruto/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Ferramentas locais e sistema operacional
+.DS_Store
+Thumbs.db
+.superpowers/

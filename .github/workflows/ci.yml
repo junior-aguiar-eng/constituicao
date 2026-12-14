@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    name: Lint, formato e testes (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Instalar dependências travadas
+        run: uv sync --locked --python 3.12
+
+      - name: Lint (ruff check)
+        run: uv run --locked ruff check .
+
+      - name: Formatação (ruff format --check)
+        run: uv run --locked ruff format --check .
+
+      - name: Suíte de testes (unittest)
+        run: uv run --locked python -X utf8 -m unittest discover -s tests -v
