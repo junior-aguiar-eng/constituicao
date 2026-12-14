@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s5-explicacao-didatica-gemini-ia`
+**Branch de referência:** `codex/fix-homologacao-saas`
 
 ## Concluído
 
@@ -55,14 +55,36 @@
 - A reserva global ocorre antes da chamada ao provedor. Respostas inválidas com consumo informado entram no total de tokens. Falhas na entrega estornam apenas o novo débito do usuário, inclusive quando falha a gravação do cache ou de suas métricas.
 - O hash do cache considera todo o contexto da ficha. A validação também cobre os pontos de atenção. A grade da ficha se adapta ao espaço disponível em telas estreitas.
 - A ficha usa o título oficial do cartão para evitar duplicação da classe processual.
-- Ruff e 75 testes passaram no Python 3.12 e no 3.14. O Playwright validou a abertura da explicação em 1440, 768 e 360 px sem rolagem horizontal. A validação local usa autenticação, repositório de contas e provedor de IA simulados. A integração com os serviços reais continua pendente.
+- Ruff e 75 testes passaram no Python 3.12 e no 3.14. O Playwright validou a abertura da explicação em 1440, 768 e 360 px sem rolagem horizontal. A PR #18 foi integrada à `main` em `9d02003`.
+
+## Homologação com serviços reais em 14/12/2026
+
+- O app web foi registrado no projeto `constituicao-e-o-supremo`. Firebase Auth está ativo para e-mail/senha e Google, com o domínio principal autorizado. O login por e-mail no navegador abriu `/conta` na aplicação local. A autenticação interativa via Google continua pendente.
+- Firestore Native foi criado em `southamerica-east1`. Os cinco índices estão prontos. As regras publicadas coincidem com `firestore.rules` e a leitura anônima de um documento de usuário retornou 403.
+- A aplicação local usou Firebase Auth, Firestore e Vertex AI reais, com registros isolados e credenciais locais. A primeira geração truncou o JSON ao atingir 1.200 tokens e houve estorno. Com teto de 6.144 e nível `LOW`, a segunda gerou as seis seções e a reabertura usou o cache. Houve um único débito. As contas e os registros temporários foram removidos.
+- Na área restrita da Stripe, foram criados o produto Pro e três preços em BRL, sem Stripe Tax. As chaves de consulta são `cf_pro_mensal`, `cf_pro_anual` e `cf_pro_pix_anual`. O Checkout aceitou as três modalidades após incluir a atualização de nome e endereço de cobrança para clientes existentes.
+- As assinaturas criadas pela API com cartão de teste geraram faturas pagas de R$ 29,90 e R$ 249. A mensal foi cancelada pela API. O Portal confirmou o cancelamento da renovação anual, com vigência até 14/12/2027. O Checkout Pix de R$ 249 foi concluído pelo simulador da Stripe e voltou com `payment_status=paid`.
+- A confirmação do webhook e a atualização da assinatura agora são gravadas na mesma transação Firestore. O teste de regressão reproduziu uma falha antes da confirmação e verificou que a reentrega libera somente um passe de 365 dias. A suíte passou com 81 testes no Python 3.12.
+
+### Webhooks da Stripe em 14/12/2026
+
+- A Stripe CLI 1.56.3, vinculada exclusivamente à área restrita, encaminhou eventos da sandbox a `POST /api/billing/webhook` na aplicação Flask local. A verificação usou o SDK Stripe com o segredo do listener. As contas e os eventos ficaram em uma subcoleção isolada de homologação no Firestore.
+- Seis tipos receberam HTTP 200 e status `ok`. A assinatura mensal gerou `customer.subscription.created`, `invoice.payment_succeeded`, `customer.subscription.updated` e `customer.subscription.deleted`. O Pix de R$ 249 gerou `checkout.session.completed` e um passe de 365 dias. A simulação de `invoice.payment_failed` pela CLI registrou carência de três dias.
+- Para cada tipo, o reenvio local do corpo e da assinatura originais retornou HTTP 200 com `duplicado`. A alteração do corpo com a mesma assinatura retornou HTTP 400. A coleção tinha seis eventos ao final. O listener foi encerrado e os registros temporários do Firestore foram removidos.
+- O Pix do simulador confirmou o pagamento no evento de conclusão. Os eventos `checkout.session.async_payment_succeeded` e `checkout.session.async_payment_failed` tiveram cobertura local com assinatura de teste. O procedimento está na [seção 8.1 do guia de operação](DEPLOY_E_OPERACAO.md).
+- Antes do deploy desta branch, o Cloud Run estava na revisão `constituicao-e-o-supremo-00001-vmf`. O domínio principal respondeu 200 em `/saude` e 404 em `/planos` e `/api/conta/me`.
+
+### Preparação para publicação
+
+- A publicação prevê Firebase Auth, Firestore e Vertex AI com o limite global de 800 gerações por mês. A Stripe permanece restrita à sandbox, sem credenciais de cobrança no serviço público.
+- Sem Stripe configurada, a página de planos mantém o cadastro gratuito e informa a indisponibilidade das assinaturas. O painel aponta para os detalhes dos planos. A atualização do serviço preserva variáveis e segredos adicionais do Cloud Run.
+- Com o teste de indisponibilidade do Checkout, a suíte local passou com 82 testes no Python 3.12.
 
 ## Próximo passo
 
-- Revisar a PR da etapa **S5** (`feat/s5-explicacao-didatica-gemini-ia`) antes de integrar na `main`.
-- **Virada comercial (Seção 11 de [PLANO_SAAS_PRO.md](PLANO_SAAS_PRO.md)):** provisionar SaaS no GCP (`setup_gcp.ps1 -HabilitarSaaS`), publicar `firestore.rules`/`firestore.indexes.json`, configurar preços/webhook Stripe, promover conta `owner` via CLI e validar ponta a ponta em `https://constituicaoeosupremo.com.br`.
+- Validar o Checkout iniciado pela própria aplicação com chave restrita da sandbox. Para o lançamento comercial, conferir as permissões da conta de serviço, as variáveis e as referências a segredos no Cloud Run. Após publicação autorizada, registrar o destino HTTPS na Stripe, validar a entrega com o segredo desse destino e conferir a sessão no domínio final.
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes
 
-- Nenhum bloqueio técnico no repositório; propagação DNS em andamento no Registro.br.
+- O alerta de orçamento observado foi de R$ 10, com avisos em 50%, 90% e 100%. O benefício de US$ 10 mensais ainda precisa de confirmação. O limite de gerações não garante um teto em dinheiro.

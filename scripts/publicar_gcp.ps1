@@ -184,8 +184,8 @@ Invoke-Checked -Comando 'gcloud' -Argumentos @(
     '--min-instances', '0',
     '--max-instances', '1',
     '--timeout', '60',
-    '--set-env-vars', $envVars,
-    '--set-secrets', $secrets,
+    '--update-env-vars', $envVars,
+    '--update-secrets', $secrets,
     '--quiet'
 )
 
