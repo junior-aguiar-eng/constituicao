@@ -83,7 +83,7 @@ constituicao-e-o-supremo/
 ### E1 — Normalizador da CF/88 + Banco SQLite + FTS5
 **Objetivo:** transformar toda a extração oficial (`data/bruto/constituicao-stf.json`) em um banco relacional normalizado, deduplicado, indexado e saneado.
 
-- [ ] **E1.1 — Schema versionado (`db.py`, `PRAGMA user_version = 1`):**
+- [x] **E1.1 — Schema versionado (`db.py`, `PRAGMA user_version = 1`):**
   - `secoes` (11 seções raiz: `preambulo`, `titulo-1` … `titulo-9`, `adct`, ordem, faixa de artigos, contadores).
   - `dispositivos` (`id`, `secao_id`, `pai_id`, `ordem`, `tipo_no`, `slug`, `rotulo`, `rotulo_completo`, `texto`, `total_julgados`, `total_vinculantes`, `ano_min`, `ano_max`).
   - `julgados` (`id_canonico` deduplicado, `classe`, `numero`, `tema_rg`, `orgao`, `relator`, `data_julgamento`, `data_publicacao`, `tipo_ato`).
@@ -92,12 +92,12 @@ constituicao-e-o-supremo/
   - `fts_dispositivos` e `fts_julgados` (tabelas virtuais **SQLite FTS5** com tokenizador `unicode61 remove_diacritics 2`).
   - `anomalias_ingestao` (quarentena explícita de datas inválidas, como `2108`, e registros sem `j.`).
   - Tabelas de vigilância já previstas no schema: `vigilancia_execucoes`, `vigilancia_candidatos`, `vigilancia_revisoes` e `vigilancia_hashes`.
-- [ ] **E1.2 — Pipeline de ingestão (`python -m constituicao.ingestao <constituicao-stf.json>`):**
+- [x] **E1.2 — Pipeline de ingestão (`python -m constituicao.ingestao <constituicao-stf.json>`):**
   - Carregar todos os **3.581 nós** e **9.480 registros** de forma idempotente (reexecutar não duplica registros).
   - Extrair datas (`j. 1º-7-2025`, `DD/MM/AAAA`, `DD.MM.AAAA`), publicação (`DJE`/`DJ`/`RTJ`), relator, órgão (`Plenário`, `1ª Turma`, `2ª Turma`), `Tema RG` e `= no mesmo sentido`.
   - Deduplicar julgados compartilhados entre artigos/títulos para gerar o grafo de conexões cruzadas em toda a CF/88.
   - Gerar relatório objetivo da ingestão (totais, deduplicações, conexões cruzadas e lista de anomalias em quarentena).
-- [ ] **E1.3 — Testes automatizados (`test_ingestao.py`):**
+- [x] **E1.3 — Testes automatizados (`test_ingestao.py`):**
   - Confirmar contagem das 11 seções, 3.581 dispositivos, ausência de datas futuras (`> ano atual`, bloqueando `2108`), isolamento de registros `S/ data`, idempotência na reingestão e precisão das conexões cruzadas.
 
 **Critério de saída:** banco `instance/cf-stf.sqlite3` gerado em segundos com toda a CF/88 saneada e testes de integridade 100% aprovados.
