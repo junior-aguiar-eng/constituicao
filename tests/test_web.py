@@ -52,12 +52,17 @@ class WebAppSinteticoTest(unittest.TestCase):
         self.assertIn('aria-controls="toc-sublista-ativa"', html)
         self.assertIn('aria-expanded="true"', html)
 
-        # Cookie de último título é respeitado em GET /
+        # Rotas públicas nunca emitem Set-Cookie e expõem Cache-Control para CDN
+        self.assertNotIn('Set-Cookie', r_tit.headers)
+        self.assertIn('public', r_tit.headers.get('Cache-Control', ''))
+        self.assertIn('rel="canonical"', html)
+        self.assertIn('property="og:title"', html)
+        self.assertIn('name="description"', html)
+
+        # ADCT responde 200 sem Set-Cookie
         r_adct = self.client.get('/titulo/adct')
         self.assertEqual(r_adct.status_code, 200)
-        r_root2 = self.client.get('/')
-        self.assertEqual(r_root2.status_code, 302)
-        self.assertTrue(r_root2.headers['Location'].endswith('/titulo/adct'))
+        self.assertNotIn('Set-Cookie', r_adct.headers)
 
         # URL permanente /cf/<slug> abre o título e já injeta timeline inicial
         r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
@@ -131,6 +136,52 @@ class WebAppSinteticoTest(unittest.TestCase):
         r_405 = self.client.post('/api/secoes')
         self.assertEqual(r_405.status_code, 405)
         self.assertEqual(r_405.get_json()['codigo'], 405)
+
+    def test_seo_robots_sitemap_proxyfix_e_cookie_firebase_producao(self):
+        app_prod = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+                'SESSION_COOKIE_SECURE': True,
+                'REVISAO_TOKEN': 'tok-prod-123',
+            }
+        )
+        self.assertEqual(app_prod.config['SESSION_COOKIE_NAME'], '__session')
+        self.assertTrue(app_prod.config['SESSION_COOKIE_SECURE'])
+        c = app_prod.test_client()
+
+        r_rob = c.get('/robots.txt')
+        self.assertEqual(r_rob.status_code, 200)
+        rob = r_rob.get_data(as_text=True)
+        self.assertIn('Disallow: /revisao', rob)
+        self.assertIn('Disallow: /api/', rob)
+        self.assertIn('Sitemap: https://constituicaoeosupremo.com.br/sitemap.xml', rob)
+
+        r_sm = c.get('/sitemap.xml')
+        self.assertEqual(r_sm.status_code, 200)
+        self.assertIn('application/xml', r_sm.content_type)
+        sm = r_sm.get_data(as_text=True)
+        self.assertIn('<loc>https://constituicaoeosupremo.com.br/titulo/titulo-1</loc>', sm)
+        self.assertIn('<loc>https://constituicaoeosupremo.com.br/cf/art-1-inc-iii</loc>', sm)
+
+        # ProxyFix respeita X-Forwarded-Proto e X-Forwarded-Host sem PUBLIC_BASE_URL
+        app_prox = criar_app({'TESTING': True, 'DB_PATH': self.banco, 'PUBLIC_BASE_URL': ''})
+        r_px = app_prox.test_client().get(
+            '/titulo/titulo-1',
+            headers={
+                'X-Forwarded-Proto': 'https',
+                'X-Forwarded-Host': 'constituicaoeosupremo.com.br',
+            },
+        )
+        self.assertIn(
+            'href="https://constituicaoeosupremo.com.br/titulo/titulo-1"',
+            r_px.get_data(as_text=True),
+        )
+
+        # /saude nunca é cacheado pelo CDN
+        r_saude = c.get('/saude')
+        self.assertEqual(r_saude.headers.get('Cache-Control'), 'no-store')
 
 
 @unittest.skipUnless(

@@ -20,6 +20,7 @@ from constituicao.db import (
     migrar_banco,
 )
 from constituicao.ingestao import ingerir_dados
+from constituicao.persistencia_gcs import baixar_snapshot_gcs, enviar_snapshot_gcs
 from constituicao.verificador_links import main as main_links
 from constituicao.verificador_links import verificar_links_oficiais
 from constituicao.web import criar_app
@@ -169,6 +170,64 @@ class VerificadorLinksEBackupTest(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 restaurar_backup(arq_backup, banco_restaurado)
+
+    def test_persistencia_gcs_upload_download_e_primeiro_boot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            banco_origem = Path(tmp) / 'origem.sqlite3'
+            banco_destino = Path(tmp) / 'destino.sqlite3'
+            ingerir_dados(_payload_com_emenda(), banco_origem, ano_maximo=2026)
+
+            armazenamento: dict[str, bytes] = {}
+
+            def token_fake() -> str:
+                return 'ya29.fake-token'
+
+            def enviar_fake(
+                url: str, dados: bytes, headers: dict[str, str], _timeout: float
+            ) -> None:
+                self.assertEqual(headers['Authorization'], 'Bearer ya29.fake-token')
+                nome = url.split('name=', 1)[1]
+                armazenamento[nome] = dados
+
+            def baixar_fake(url: str, headers: dict[str, str], _timeout: float) -> bytes | None:
+                self.assertEqual(headers['Authorization'], 'Bearer ya29.fake-token')
+                nome = url.split('/o/', 1)[1].split('?', 1)[0]
+                return armazenamento.get(nome)
+
+            # Primeiro boot com bucket vazio retorna False sem erro
+            self.assertFalse(
+                baixar_snapshot_gcs(
+                    bucket='meu-bucket',
+                    objeto='producao/cf-stf.sqlite3',
+                    destino=banco_destino,
+                    obter_token=token_fake,
+                    baixar=baixar_fake,
+                )
+            )
+
+            # Upload envia .sqlite3 e .sha256
+            sha = enviar_snapshot_gcs(
+                bucket='meu-bucket',
+                objeto='producao/cf-stf.sqlite3',
+                origem=banco_origem,
+                obter_token=token_fake,
+                enviar=enviar_fake,
+            )
+            self.assertEqual(len(sha), 64)
+            self.assertEqual(len(armazenamento), 2)
+
+            # Download valida checksum + schema e restaura banco funcional
+            self.assertTrue(
+                baixar_snapshot_gcs(
+                    bucket='meu-bucket',
+                    objeto='producao/cf-stf.sqlite3',
+                    destino=banco_destino,
+                    obter_token=token_fake,
+                    baixar=baixar_fake,
+                )
+            )
+            tl = obter_timeline_dispositivo('item-7', caminho_banco=banco_destino)
+            self.assertEqual(tl['marcos_emenda'][0]['rotulo'], 'EC 103/2019')
 
 
 @unittest.skipUnless(
