@@ -23,6 +23,7 @@ from .repositorio import (
     CircuitBreakerIAError,
     CotaIAEsgotadaError,
     LimitePlanoExcedidoError,
+    incrementos_geracao_ia,
 )
 
 
@@ -316,6 +317,20 @@ class RepositorioFirestore:
             return novo
 
         return _executar(transacao)
+
+    def concluir_geracao_ia_global(
+        self,
+        competencia: str,
+        *,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None:
+        deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
+        campos = {campo: firestore.Increment(delta) for campo, delta in deltas.items() if delta}
+        self._db.collection('ia_metricas_mensais').document(competencia).update(
+            {**campos, 'atualizado_em': agora_utc_iso()}
+        )
 
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]:
         doc_ref = self._db.collection('ia_metricas_mensais').document(competencia)

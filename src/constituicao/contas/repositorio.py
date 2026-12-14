@@ -41,6 +41,19 @@ class RecursoNaoEncontradoError(ContasError):
     """Registro solicitado não foi encontrado no repositório."""
 
 
+def incrementos_geracao_ia(tokens_entrada: int, tokens_saida: int, falhou: bool) -> dict[str, int]:
+    """Libera a vaga em caso de falha sem consumo informado pelo provedor."""
+    incrementos = {
+        'tokens_entrada_total': max(0, tokens_entrada),
+        'tokens_saida_total': max(0, tokens_saida),
+    }
+    if falhou:
+        if not any(incrementos.values()):
+            incrementos['geracoes_novas'] = -1
+        incrementos['erros'] = 1
+    return incrementos
+
+
 class RepositorioContas(Protocol):
     """Protocolo desacoplado implementado por `RepositorioMemoria` e `RepositorioFirestore`."""
 
@@ -89,6 +102,14 @@ class RepositorioContas(Protocol):
         tokens_entrada: int,
         tokens_saida: int,
     ) -> dict[str, Any]: ...
+    def concluir_geracao_ia_global(
+        self,
+        competencia: str,
+        *,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None: ...
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]: ...
     def obter_metricas_ia_mensal(self, competencia: str) -> dict[str, Any]: ...
 
@@ -348,6 +369,21 @@ class RepositorioMemoria:
             m['tokens_saida_total'] += max(0, int(tokens_saida))
             m['atualizado_em'] = agora_utc_iso()
             return copy.deepcopy(m)
+
+    def concluir_geracao_ia_global(
+        self,
+        competencia: str,
+        *,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None:
+        with self._lock:
+            m = self._garantir_metrica_ia(competencia)
+            deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
+            for campo, delta in deltas.items():
+                m[campo] += delta
+            m['atualizado_em'] = agora_utc_iso()
 
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]:
         with self._lock:

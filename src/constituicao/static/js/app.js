@@ -473,6 +473,7 @@
         );
         const details = criar('details', {
           class: `tl-card${ehDestaque ? ' destaque-salto' : ''}`,
+          'data-julgado-id': j.julgado_id,
           open: ehDestaque,
         });
         if (ehDestaque) cardDestacado = details;

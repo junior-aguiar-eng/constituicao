@@ -58,6 +58,9 @@ from .contas.servicos_conta import (
     obter_notificador_alertas_env,
 )
 from .db import SchemaIncompativelError, caminho_banco_padrao
+from .ia.rotas_ia import GerenciadorIAExplicacao, registrar_rotas_ia
+from .ia.schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
+from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 from .ingestao import CATEGORIAS_MAPA
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
 from .vigilancia.editorial import (
@@ -332,6 +335,13 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         IA_COTA_GRATUITO=int(os.environ.get('IA_COTA_GRATUITO') or 5),
         IA_COTA_PRO=int(os.environ.get('IA_COTA_PRO') or 150),
         IA_COTA_B2B=int(os.environ.get('IA_COTA_B2B') or 300),
+        IA_VERTEX_PROJECT=(os.environ.get('IA_VERTEX_PROJECT') or '').strip(),
+        IA_VERTEX_LOCATION=(os.environ.get('IA_VERTEX_LOCATION') or LOCATION_VERTEX_PADRAO).strip(),
+        IA_MODELO_GEMINI=(os.environ.get('IA_MODELO_GEMINI') or MODELO_GEMINI_PADRAO).strip(),
+        GEMINI_API_KEY=(os.environ.get('GEMINI_API_KEY') or '').strip(),
+        IA_LIMITE_GLOBAL_GERACOES_MES=int(
+            os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES') or LIMITE_GLOBAL_IA_PADRAO
+        ),
         STRIPE_SECRET_KEY=(os.environ.get('STRIPE_SECRET_KEY') or '').strip(),
         STRIPE_WEBHOOK_SECRET=(os.environ.get('STRIPE_WEBHOOK_SECRET') or '').strip(),
         STRIPE_PRICE_PRO_MENSAL=(os.environ.get('STRIPE_PRICE_PRO_MENSAL') or '').strip(),
@@ -350,8 +360,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     gerenciador_auth = GerenciadorSessaoFirebase(app)
     gerenciador_billing = GerenciadorBillingStripe(app, gerenciador_auth)
+    gerenciador_ia = GerenciadorIAExplicacao(app)
     app.extensions['auth_firebase'] = gerenciador_auth
     app.extensions['billing_stripe'] = gerenciador_billing
+    app.extensions['ia_explicacao'] = gerenciador_ia
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
@@ -849,6 +861,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         gerenciador_billing,
         db_path=db_path,
         seo_pagina_simples=_seo_pagina_simples,
+    )
+    registrar_rotas_ia(
+        app,
+        gerenciador_auth,
+        gerenciador_ia,
+        db_path=db_path,
     )
 
     @app.get('/sumulas-vinculantes')

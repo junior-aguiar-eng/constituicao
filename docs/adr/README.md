@@ -8,3 +8,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0002](0002-vigilancia-deterministica-sem-triagem-ia.md) | Vigilância determinística em 2 camadas sem triagem intermediária por IA | Aprovado | 2026-12-13 |
 | [0003](0003-estrategia-producao-sqlite-readonly.md) | Estratégia de produção: SQLite somente leitura com deploy atômico e backup verificado | Aprovado | 2026-12-14 |
 | [0004](0004-arquitetura-comercial-plano-pro-e-monetizacao.md) | Arquitetura comercial, fronteira Gratuito/Pro e separação de dados (LGPD) | Aprovado | 2026-12-14 |
+| [0005](0005-explicacao-didatica-ia-auxiliar-gemini.md) | Camada auxiliar "Entenda melhor com IA" (Vertex AI `gemini-4-hydrogen`) preservando a ADR-0002 | Aprovado | 2026-12-14 |
