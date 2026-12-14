@@ -211,6 +211,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         '/sumulas-vinculantes',
                         '/repercussao-geral',
                         '/atualizacoes',
+                        '/planos',
                         '/sobre',
                         '/privacidade',
                         '/entrar',

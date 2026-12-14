@@ -868,3 +868,42 @@ h1, h2, h3, h4, p { margin: 0; }
   border-top: 1px solid var(--linha);
   font-size: .82rem;
 }
+
+/* Página /planos (Etapa S2) */
+.planos-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.plano-card {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  padding: 1.25rem;
+  border: 1px solid var(--linha);
+  border-radius: .75rem;
+  background: var(--papel-suave);
+}
+.plano-card.destaque {
+  background: var(--papel);
+  border-color: var(--verde);
+  border-top: 3.5px solid var(--verde-escuro);
+  box-shadow: 0 .35rem 1.2rem #174b3a12;
+}
+.plano-card h2 { font: 500 1.28rem/1.2 var(--serif); color: var(--texto); }
+.plano-preco { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem; }
+.plano-preco strong { font-size: 1.55rem; color: var(--verde-escuro); font-variant-numeric: tabular-nums; }
+.plano-preco span { font-size: .79rem; color: var(--suave); }
+.plano-lista {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: .42rem;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.plano-cta { margin-top: auto; padding-top: .75rem; display: grid; gap: .5rem; }
+.plano-cta .btn-proximo-titulo, .plano-cta .btn-titulo-anterior { justify-content: center; width: 100%; }
+.planos-faq { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--linha); }
