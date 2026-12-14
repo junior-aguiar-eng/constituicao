@@ -1,0 +1,420 @@
+"""Implementação Cloud Firestore do `RepositorioContas` via `firebase-admin` (Etapa S0)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from google.cloud import firestore
+
+from .modelos import (
+    Alerta,
+    EventoStripe,
+    ExplicacaoIACache,
+    Favorito,
+    Nota,
+    OrgB2B,
+    RegistroAuditoriaAdmin,
+    ResumoUsoIA,
+    Usuario,
+    agora_utc_iso,
+    calcular_resumo_uso_ia,
+)
+from .repositorio import (
+    CircuitBreakerIAError,
+    CotaIAEsgotadaError,
+    LimitePlanoExcedidoError,
+)
+
+
+class RepositorioFirestore:
+    """Persistência transacional no Cloud Firestore separada do SQLite constitucional."""
+
+    def __init__(self, client: firestore.Client) -> None:
+        self._db = client
+
+    def _ref_usuario(self, uid: str) -> firestore.DocumentReference:
+        return self._db.collection('usuarios').document(uid)
+
+    def obter_usuario(self, uid: str) -> Usuario | None:
+        snap = self._ref_usuario(uid).get()
+        if not snap.exists:
+            return None
+        dados = snap.to_dict() or {}
+        dados.setdefault('uid', uid)
+        return Usuario.from_dict(dados)
+
+    def obter_usuario_por_email(self, email: str) -> Usuario | None:
+        alvo = email.strip().lower()
+        docs = (
+            self._db.collection('usuarios')
+            .where(filter=firestore.FieldFilter('email', '==', alvo))
+            .limit(1)
+            .stream()
+        )
+        for snap in docs:
+            dados = snap.to_dict() or {}
+            dados.setdefault('uid', snap.id)
+            return Usuario.from_dict(dados)
+        return None
+
+    def obter_usuario_por_stripe_customer(self, customer_id: str) -> Usuario | None:
+        docs = (
+            self._db.collection('usuarios')
+            .where(filter=firestore.FieldFilter('stripe_customer_id', '==', customer_id))
+            .limit(1)
+            .stream()
+        )
+        for snap in docs:
+            dados = snap.to_dict() or {}
+            dados.setdefault('uid', snap.id)
+            return Usuario.from_dict(dados)
+        return None
+
+    def salvar_usuario(self, usuario: Usuario) -> Usuario:
+        usuario.atualizado_em = agora_utc_iso()
+        self._ref_usuario(usuario.uid).set(usuario.to_dict(), merge=True)
+        return usuario
+
+    def listar_usuarios(
+        self,
+        *,
+        plano: str | None = None,
+        status: str | None = None,
+        limite: int = 100,
+    ) -> list[Usuario]:
+        query: Any = self._db.collection('usuarios')
+        if plano:
+            query = query.where(filter=firestore.FieldFilter('plano', '==', plano))
+        if status:
+            query = query.where(filter=firestore.FieldFilter('status_assinatura', '==', status))
+        query = query.order_by('criado_em', direction=firestore.Query.DESCENDING).limit(limite)
+        saida: list[Usuario] = []
+        for snap in query.stream():
+            dados = snap.to_dict() or {}
+            dados.setdefault('uid', snap.id)
+            saida.append(Usuario.from_dict(dados))
+        return saida
+
+    def excluir_usuario_completo(self, uid: str) -> None:
+        ref = self._ref_usuario(uid)
+        for sub in ('favoritos', 'notas', 'alertas', 'uso_ia'):
+            for doc in ref.collection(sub).stream():
+                doc.reference.delete()
+        ref.delete()
+
+    def listar_favoritos(self, uid: str) -> list[Favorito]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('favoritos')
+            .order_by('criado_em', direction=firestore.Query.DESCENDING)
+            .stream()
+        )
+        return [Favorito.from_dict(d.to_dict() or {}) for d in docs]
+
+    def salvar_favorito(self, uid: str, favorito: Favorito, *, limite: int | None) -> Favorito:
+        col = self._ref_usuario(uid).collection('favoritos')
+        doc_ref = col.document(favorito.dispositivo_slug)
+        if limite is not None and not doc_ref.get().exists:
+            total = sum(1 for _ in col.limit(limite).stream())
+            if total >= limite:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite} favoritos do plano atual atingido.'
+                )
+        doc_ref.set(favorito.to_dict())
+        return favorito
+
+    def remover_favorito(self, uid: str, dispositivo_slug: str) -> None:
+        self._ref_usuario(uid).collection('favoritos').document(dispositivo_slug).delete()
+
+    def listar_notas(self, uid: str) -> list[Nota]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('notas')
+            .order_by('atualizado_em', direction=firestore.Query.DESCENDING)
+            .stream()
+        )
+        return [Nota.from_dict(d.to_dict() or {}) for d in docs]
+
+    def salvar_nota(self, uid: str, nota: Nota) -> Nota:
+        nota.atualizado_em = agora_utc_iso()
+        self._ref_usuario(uid).collection('notas').document(nota.dispositivo_slug).set(
+            nota.to_dict()
+        )
+        return nota
+
+    def remover_nota(self, uid: str, dispositivo_slug: str) -> None:
+        self._ref_usuario(uid).collection('notas').document(dispositivo_slug).delete()
+
+    def listar_alertas(self, uid: str) -> list[Alerta]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('alertas')
+            .order_by('criado_em', direction=firestore.Query.DESCENDING)
+            .stream()
+        )
+        return [Alerta.from_dict(d.to_dict() or {}) for d in docs]
+
+    def salvar_alerta(self, uid: str, alerta: Alerta, *, limite: int) -> Alerta:
+        col = self._ref_usuario(uid).collection('alertas')
+        doc_ref = col.document(alerta.alerta_id)
+        if not doc_ref.get().exists:
+            total = sum(1 for _ in col.limit(limite).stream())
+            if total >= limite:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite} alertas do plano atual atingido.'
+                )
+        doc_ref.set(alerta.to_dict())
+        return alerta
+
+    def remover_alerta(self, uid: str, alerta_id: str) -> None:
+        self._ref_usuario(uid).collection('alertas').document(alerta_id).delete()
+
+    def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
+        snap = self._ref_usuario(uid).collection('uso_ia').document(competencia).get()
+        dados = snap.to_dict() if snap.exists else {}
+        dados = dados or {}
+        return calcular_resumo_uso_ia(
+            competencia=competencia,
+            consumidos=int(dados.get('consumidos') or 0),
+            limite=limite,
+            desbloqueados_mes=list(dados.get('desbloqueados') or []),
+        )
+
+    def reservar_cota_ia(
+        self, uid: str, competencia: str, chave_julgado: str, *, limite: int
+    ) -> tuple[ResumoUsoIA, bool]:
+        doc_ref = self._ref_usuario(uid).collection('uso_ia').document(competencia)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> tuple[ResumoUsoIA, bool]:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            consumidos = int(dados.get('consumidos') or 0)
+            desbloqueados = list(dados.get('desbloqueados') or [])
+
+            if chave_julgado in desbloqueados:
+                return (
+                    calcular_resumo_uso_ia(
+                        competencia=competencia,
+                        consumidos=consumidos,
+                        limite=limite,
+                        desbloqueados_mes=desbloqueados,
+                    ),
+                    True,
+                )
+
+            if consumidos >= limite:
+                raise CotaIAEsgotadaError(
+                    f'Cota mensal de {limite} consultas com IA esgotada para {competencia}.'
+                )
+
+            consumidos += 1
+            desbloqueados.append(chave_julgado)
+            tx.set(
+                doc_ref,
+                {
+                    'competencia': competencia,
+                    'consumidos': consumidos,
+                    'limite': limite,
+                    'desbloqueados': desbloqueados,
+                    'atualizado_em': agora_utc_iso(),
+                },
+            )
+            return (
+                calcular_resumo_uso_ia(
+                    competencia=competencia,
+                    consumidos=consumidos,
+                    limite=limite,
+                    desbloqueados_mes=desbloqueados,
+                ),
+                False,
+            )
+
+        return _executar(transacao)
+
+    def estornar_cota_ia(
+        self, uid: str, competencia: str, chave_julgado: str, *, limite: int
+    ) -> ResumoUsoIA:
+        doc_ref = self._ref_usuario(uid).collection('uso_ia').document(competencia)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> ResumoUsoIA:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            consumidos = int(dados.get('consumidos') or 0)
+            desbloqueados = list(dados.get('desbloqueados') or [])
+            if chave_julgado in desbloqueados:
+                desbloqueados.remove(chave_julgado)
+                consumidos = max(0, consumidos - 1)
+                tx.set(
+                    doc_ref,
+                    {
+                        'competencia': competencia,
+                        'consumidos': consumidos,
+                        'limite': limite,
+                        'desbloqueados': desbloqueados,
+                        'atualizado_em': agora_utc_iso(),
+                    },
+                )
+            return calcular_resumo_uso_ia(
+                competencia=competencia,
+                consumidos=consumidos,
+                limite=limite,
+                desbloqueados_mes=desbloqueados,
+            )
+
+        return _executar(transacao)
+
+    def obter_explicacao_ia_cache(self, chave_cache: str) -> ExplicacaoIACache | None:
+        snap = self._db.collection('explicacoes_ia').document(chave_cache).get()
+        if not snap.exists:
+            return None
+        dados = snap.to_dict() or {}
+        dados.setdefault('chave_cache', chave_cache)
+        return ExplicacaoIACache.from_dict(dados)
+
+    def salvar_explicacao_ia_cache(self, item: ExplicacaoIACache) -> None:
+        self._db.collection('explicacoes_ia').document(item.chave_cache).set(item.to_dict())
+
+    def invalidar_explicacao_ia_cache(self, chave_cache: str) -> None:
+        self._db.collection('explicacoes_ia').document(chave_cache).delete()
+
+    def registrar_geracao_ia_global(
+        self,
+        competencia: str,
+        *,
+        limite_global: int,
+        tokens_entrada: int,
+        tokens_saida: int,
+    ) -> dict[str, Any]:
+        doc_ref = self._db.collection('ia_metricas_mensais').document(competencia)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> dict[str, Any]:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            geracoes = int(dados.get('geracoes_novas') or 0)
+            if geracoes >= limite_global:
+                raise CircuitBreakerIAError(
+                    f'Teto mensal global de {limite_global} gerações inéditas de IA atingido.'
+                )
+            novo = {
+                'competencia': competencia,
+                'geracoes_novas': geracoes + 1,
+                'cache_hits': int(dados.get('cache_hits') or 0),
+                'tokens_entrada_total': int(dados.get('tokens_entrada_total') or 0)
+                + max(0, int(tokens_entrada)),
+                'tokens_saida_total': int(dados.get('tokens_saida_total') or 0)
+                + max(0, int(tokens_saida)),
+                'erros': int(dados.get('erros') or 0),
+                'atualizado_em': agora_utc_iso(),
+            }
+            tx.set(doc_ref, novo)
+            return novo
+
+        return _executar(transacao)
+
+    def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]:
+        doc_ref = self._db.collection('ia_metricas_mensais').document(competencia)
+        doc_ref.set(
+            {
+                'competencia': competencia,
+                'cache_hits': firestore.Increment(1),
+                'atualizado_em': agora_utc_iso(),
+            },
+            merge=True,
+        )
+        return self.obter_metricas_ia_mensal(competencia)
+
+    def obter_metricas_ia_mensal(self, competencia: str) -> dict[str, Any]:
+        snap = self._db.collection('ia_metricas_mensais').document(competencia).get()
+        dados = (snap.to_dict() or {}) if snap.exists else {}
+        return {
+            'competencia': competencia,
+            'geracoes_novas': int(dados.get('geracoes_novas') or 0),
+            'cache_hits': int(dados.get('cache_hits') or 0),
+            'tokens_entrada_total': int(dados.get('tokens_entrada_total') or 0),
+            'tokens_saida_total': int(dados.get('tokens_saida_total') or 0),
+            'erros': int(dados.get('erros') or 0),
+            'atualizado_em': str(dados.get('atualizado_em') or ''),
+        }
+
+    def reservar_evento_stripe(self, event_id: str, tipo: str) -> bool:
+        doc_ref = self._db.collection('stripe_eventos').document(event_id)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> bool:
+            snap = doc_ref.get(transaction=tx)
+            if snap.exists:
+                dados = snap.to_dict() or {}
+                if dados.get('status') in {'ok', 'processando'}:
+                    return False
+            ev = EventoStripe(event_id=event_id, tipo=tipo, status='processando')
+            tx.set(doc_ref, ev.to_dict())
+            return True
+
+        return _executar(transacao)
+
+    def concluir_evento_stripe(
+        self,
+        event_id: str,
+        *,
+        status: str,
+        uid_afetado: str | None = None,
+        erro: str | None = None,
+    ) -> None:
+        self._db.collection('stripe_eventos').document(event_id).set(
+            {
+                'event_id': event_id,
+                'status': status,
+                'uid_afetado': uid_afetado,
+                'erro': erro,
+                'processado_em': agora_utc_iso(),
+            },
+            merge=True,
+        )
+
+    def listar_eventos_stripe(
+        self, *, status: str | None = None, limite: int = 50
+    ) -> list[EventoStripe]:
+        query: Any = self._db.collection('stripe_eventos')
+        if status:
+            query = query.where(filter=firestore.FieldFilter('status', '==', status))
+        query = query.order_by('recebido_em', direction=firestore.Query.DESCENDING).limit(limite)
+        return [EventoStripe.from_dict(s.to_dict() or {}) for s in query.stream()]
+
+    def salvar_org_b2b(self, org: OrgB2B) -> OrgB2B:
+        self._db.collection('organizacoes_b2b').document(org.org_id).set(org.to_dict(), merge=True)
+        return org
+
+    def obter_org_b2b(self, org_id: str) -> OrgB2B | None:
+        snap = self._db.collection('organizacoes_b2b').document(org_id).get()
+        if not snap.exists:
+            return None
+        dados = snap.to_dict() or {}
+        dados.setdefault('org_id', org_id)
+        return OrgB2B.from_dict(dados)
+
+    def listar_orgs_b2b(self) -> list[OrgB2B]:
+        docs = (
+            self._db.collection('organizacoes_b2b')
+            .order_by('criado_em', direction=firestore.Query.DESCENDING)
+            .stream()
+        )
+        return [OrgB2B.from_dict(s.to_dict() or {}) for s in docs]
+
+    def registrar_auditoria_admin(self, registro: RegistroAuditoriaAdmin) -> None:
+        self._db.collection('admin_auditoria').document(registro.log_id).set(registro.to_dict())
+
+    def listar_auditoria_admin(self, *, limite: int = 50) -> list[RegistroAuditoriaAdmin]:
+        docs = (
+            self._db.collection('admin_auditoria')
+            .order_by('realizada_em', direction=firestore.Query.DESCENDING)
+            .limit(limite)
+            .stream()
+        )
+        return [RegistroAuditoriaAdmin.from_dict(s.to_dict() or {}) for s in docs]

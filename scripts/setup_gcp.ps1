@@ -19,7 +19,8 @@ param(
     [string]$ServiceAccountName = 'constituicao-run',
     [string]$BillingAccountId = '',
     [switch]$CriarProjeto,
-    [switch]$RotacionarSegredos
+    [switch]$RotacionarSegredos,
+    [switch]$HabilitarSaaS
 )
 
 Set-StrictMode -Version Latest
@@ -226,6 +227,45 @@ foreach ($segredo in @('CONSTITUICAO_SECRET_KEY', 'CONSTITUICAO_REVISAO_TOKEN'))
         '--role', 'roles/secretmanager.secretAccessor',
         '--quiet'
     ) | Out-Null
+}
+
+if ($HabilitarSaaS) {
+    Write-Host "Habilitando APIs e permissões SaaS Pro (Firebase Auth + Firestore + Vertex AI)..."
+    $apisSaas = @(
+        'firestore.googleapis.com',
+        'identitytoolkit.googleapis.com',
+        'aiplatform.googleapis.com'
+    )
+    Invoke-GCloud -ArgsGcloud (@('services', 'enable') + $apisSaas + @('--project', $ProjectId, '--quiet')) | Out-Null
+
+    foreach ($roleSaas in @('roles/datastore.user', 'roles/firebaseauth.admin', 'roles/aiplatform.user')) {
+        Invoke-GCloud -ArgsGcloud @(
+            'projects', 'add-iam-policy-binding', $ProjectId,
+            '--member', "serviceAccount:$saEmail",
+            '--role', $roleSaas,
+            '--quiet'
+        ) | Out-Null
+    }
+
+    foreach ($segStripe in @('STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET')) {
+        $existeStripe = Invoke-GCloud -PermitirErro -ArgsGcloud @('secrets', 'describe', $segStripe, '--project', $ProjectId, '--quiet')
+        if ($existeStripe -ne 0) {
+            Write-Host "Criando contêiner de segredo $segStripe no Secret Manager (adicione o valor via console/gcloud)..."
+            Invoke-GCloud -ArgsGcloud @(
+                'secrets', 'create', $segStripe,
+                '--project', $ProjectId,
+                '--replication-policy', 'automatic',
+                '--quiet'
+            ) | Out-Null
+        }
+        Invoke-GCloud -ArgsGcloud @(
+            'secrets', 'add-iam-policy-binding', $segStripe,
+            '--project', $ProjectId,
+            '--member', "serviceAccount:$saEmail",
+            '--role', 'roles/secretmanager.secretAccessor',
+            '--quiet'
+        ) | Out-Null
+    }
 }
 
 Write-Host ""

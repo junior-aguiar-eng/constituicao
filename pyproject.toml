@@ -12,6 +12,9 @@ license = { text = "MIT" }
 dependencies = [
   "flask>=3.1,<4",
   "tzdata",
+  "firebase-admin>=6.6,<8",
+  "stripe>=11.0,<15",
+  "google-genai>=1.0,<2",
 ]
 
 [dependency-groups]
