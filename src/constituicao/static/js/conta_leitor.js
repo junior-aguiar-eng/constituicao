@@ -10,9 +10,24 @@
     authHabilitado: false,
     csrfToken: '',
     ehPro: false,
+    usoIa: null,
     favoritos: new Set(),
     notas: new Map(),
   };
+
+  function el(tag, attrs = {}, ...filhos) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else node.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const f of filhos) {
+      if (f !== null && f !== undefined && f !== false) node.append(f);
+    }
+    return node;
+  }
 
   async function inicializarConta() {
     try {
@@ -24,6 +39,7 @@
       estadoConta.authHabilitado = Boolean(dados.auth_habilitado);
       estadoConta.csrfToken = dados.csrf_token || '';
       estadoConta.ehPro = Boolean(dados.direitos && dados.direitos.eh_pro);
+      estadoConta.usoIa = dados.uso_ia || null;
       injetarLinkContaTopo();
 
       if (estadoConta.autenticado) {
@@ -39,8 +55,8 @@
           const dNot = await rNot.json();
           (dNot.notas || []).forEach((n) => estadoConta.notas.set(n.dispositivo_slug, n.conteudo_md));
         }
-        hidratarTimelineAberta();
       }
+      hidratarTimelineAberta();
     } catch {
       // Falha silenciosa para nunca degradar a leitura pública da CF/88
     }
@@ -50,26 +66,233 @@
     if (!estadoConta.authHabilitado) return;
     const nav = document.querySelector('.nav-principal');
     if (!nav || nav.querySelector('.nav-conta-link')) return;
-    const link = document.createElement('a');
-    link.className = 'nav-conta-link';
-    link.href = estadoConta.autenticado ? '/conta' : '/entrar';
-    link.textContent = estadoConta.autenticado ? 'Minha conta' : 'Entrar';
+    const link = el('a', {
+      class: 'nav-conta-link',
+      href: estadoConta.autenticado ? '/conta' : '/entrar',
+      text: estadoConta.autenticado ? 'Minha conta' : 'Entrar',
+    });
     nav.append(link);
   }
 
-  function hidratarTimelineAberta() {
-    if (!estadoConta.autenticado) return;
+  function chaveJulgado(dispositivoId, julgadoId) {
+    return `${dispositivoId}__${julgadoId}`;
+  }
+
+  function julgadoJaDesbloqueado(chave) {
+    const lista = (estadoConta.usoIa && estadoConta.usoIa.desbloqueados_mes) || [];
+    return lista.includes(chave);
+  }
+
+  function atualizarBotoesIA() {
     const bloco = arvore.querySelector('.cf-bloco.aberto');
     if (!bloco) return;
+    const dispositivoId = bloco.dataset.dispositivoId || '';
+    bloco.querySelectorAll('.tl-card[data-julgado-id]').forEach((card) => {
+      const julgadoId = card.dataset.julgadoId || '';
+      const chave = chaveJulgado(dispositivoId, julgadoId);
+      const btn = card.querySelector('.btn-ia-explicar');
+      const legenda = card.querySelector('.ia-legenda-cota');
+      if (!btn || !legenda) return;
+
+      if (!estadoConta.autenticado) {
+        const novoBtn = 'Entenda melhor com IA';
+        const novaLeg = 'Crie sua conta gratuita (5 consultas/mês)';
+        if (btn.textContent !== novoBtn) btn.textContent = novoBtn;
+        if (legenda.textContent !== novaLeg) legenda.textContent = novaLeg;
+        return;
+      }
+
+      const uso = estadoConta.usoIa;
+      const ja = julgadoJaDesbloqueado(chave);
+      let novoBtn = 'Entenda melhor com IA';
+      let novaLeg = '';
+      if (ja) {
+        novoBtn = 'Entenda melhor com IA (já desbloqueado)';
+        novaLeg = 'Reabertura livre este mês · não consome novo crédito';
+      } else if (uso && uso.restantes > 0) {
+        novaLeg = `${uso.restantes} de ${uso.limite} restantes · renova em ${uso.reseta_em_br}`;
+      } else if (uso) {
+        novaLeg = `${uso.consumidos} de ${uso.limite} usadas este mês · renova em ${uso.reseta_em_br}`;
+      }
+      if (btn.textContent !== novoBtn) btn.textContent = novoBtn;
+      if (legenda.textContent !== novaLeg) legenda.textContent = novaLeg;
+    });
+  }
+
+  function renderizarBlocoExplicacao(container, dados) {
+    const exp = dados.explicacao || {};
+    const ft = exp.ficha_tecnica || {};
+    const uso = dados.uso_ia || estadoConta.usoIa;
+
+    const dlFicha = el(
+      'dl',
+      { class: 'ia-ficha-tecnica' },
+      el('div', {}, el('dt', { text: 'Tribunal' }), el('dd', { text: ft.tribunal || 'STF' })),
+      el('div', {}, el('dt', { text: 'Classe / Processo' }), el('dd', { text: ft.titulo || ft.classe || '—' })),
+      el('div', {}, el('dt', { text: 'Órgão julgador' }), el('dd', { text: ft.orgao || 'STF' })),
+      el('div', {}, el('dt', { text: 'Relatoria' }), el('dd', { text: ft.relator || '—' })),
+      el('div', {}, el('dt', { text: 'Julgamento' }), el('dd', { text: ft.julgamento || '—' })),
+      el('div', {}, el('dt', { text: 'Força do precedente' }), el('dd', { text: ft.forca_do_precedente || '—' })),
+      ft.tema ? el('div', {}, el('dt', { text: 'Repercussão geral' }), el('dd', { text: ft.tema })) : null,
+    );
+
+    const criarLista = (itens) => {
+      const ul = el('ul', { class: 'ia-lista' });
+      (itens || []).forEach((item) => ul.append(el('li', { text: item })));
+      return ul;
+    };
+
+    const saldoTxt = uso
+      ? `Usadas ${uso.consumidos} de ${uso.limite} · Restam ${uso.restantes} · Renova em ${uso.reseta_em_br}`
+      : '';
+
+    const box = el(
+      'section',
+      { class: 'ia-bloco-explicacao', 'aria-label': 'Explicação auxiliar gerada por IA' },
+      el(
+        'header',
+        { class: 'ia-bloco-topo' },
+        el('span', { class: 'ia-badge-auxiliar', text: 'IA · Auxiliar' }),
+        el('span', {
+          class: 'ia-modelo-meta',
+          text: `${dados.modelo || exp.modelo || 'gemini-4-hydrogen'}${dados.origem === 'cache' ? ' · cache compartilhado' : ''}`,
+        }),
+      ),
+      dlFicha,
+      el('div', { class: 'ia-secao' }, el('h4', { text: '1. O que foi decidido' }), el('p', { text: exp.o_que_decidiu || '' })),
+      el('div', { class: 'ia-secao' }, el('h4', { text: '2. Controvérsia constitucional' }), el('p', { text: exp.controversia_constitucional || '' })),
+      el('div', { class: 'ia-secao' }, el('h4', { text: '3. Tese firmada e fundamentos centrais' }), criarLista(exp.tese_e_fundamentos)),
+      el('div', { class: 'ia-secao' }, el('h4', { text: '4. Impacto neste dispositivo da CF/88' }), el('p', { text: exp.impacto_na_constituicao || '' })),
+      el('div', { class: 'ia-secao' }, el('h4', { text: '5. Na prática e em provas' }), criarLista(exp.na_pratica_e_provas)),
+      el('div', { class: 'ia-secao' }, el('h4', { text: '6. Pontos de atenção' }), criarLista(exp.pontos_de_atencao)),
+      el(
+        'footer',
+        { class: 'ia-rodape-transparencia' },
+        el('p', { text: exp.limites_da_fonte || '' }),
+        saldoTxt ? el('p', { class: 'ia-barra-saldo', text: saldoTxt }) : null,
+      ),
+    );
+    container.replaceChildren(box);
+  }
+
+  function renderizarAvisoIA(container, mensagem, { linkHref = null, linkTexto = null } = {}) {
+    const aviso = el(
+      'div',
+      { class: 'ia-bloco-explicacao ia-aviso-box', role: 'status' },
+      el('p', { text: mensagem }),
+      linkHref && linkTexto ? el('a', { href: linkHref, class: 'btn-acao-discreta', text: linkTexto }) : null,
+    );
+    container.replaceChildren(aviso);
+  }
+
+  function hidratarBotoesIANosCards(bloco) {
+    if (!estadoConta.authHabilitado) return;
+    const dispositivoId = bloco.dataset.dispositivoId || '';
+    if (!dispositivoId) return;
+
+    bloco.querySelectorAll('.tl-card[data-julgado-id]').forEach((card) => {
+      const ficha = card.querySelector('.tl-ficha');
+      const acoesFicha = card.querySelector('.tl-acoes-ficha');
+      const julgadoId = card.dataset.julgadoId || '';
+      if (!ficha || !acoesFicha || !julgadoId || acoesFicha.querySelector('.btn-ia-explicar')) {
+        return;
+      }
+
+      const areaIA = el('div', { class: 'ia-slot-explicacao' });
+      const wrapIA = el('div', { class: 'ia-cta-wrap' });
+      const btnIA = el('button', {
+        type: 'button',
+        class: 'btn-acao-discreta btn-ia-explicar',
+        text: 'Entenda melhor com IA',
+      });
+      const legenda = el('span', { class: 'ia-legenda-cota' });
+      wrapIA.append(btnIA, legenda);
+      acoesFicha.append(wrapIA);
+      acoesFicha.insertAdjacentElement('afterend', areaIA);
+
+      btnIA.addEventListener('click', async () => {
+        if (!estadoConta.autenticado) {
+          const destino = encodeURIComponent(window.location.pathname + window.location.search);
+          renderizarAvisoIA(
+            areaIA,
+            'Entre ou crie sua conta gratuita para usar Entenda melhor com IA (5 consultas/mês no Gratuito e 150/mês no Pro).',
+            { linkHref: `/entrar?proximo=${destino}`, linkTexto: 'Entrar ou criar conta →' },
+          );
+          return;
+        }
+
+        const chave = chaveJulgado(dispositivoId, julgadoId);
+        const ja = julgadoJaDesbloqueado(chave);
+        if (!ja && estadoConta.usoIa && estadoConta.usoIa.restantes <= 0) {
+          renderizarAvisoIA(
+            areaIA,
+            `Você usou ${estadoConta.usoIa.consumidos} de ${estadoConta.usoIa.limite} consultas este mês (renova em ${estadoConta.usoIa.reseta_em_br}). Julgados já desbloqueados seguem livres ou assine o Pro para 150/mês.`,
+            { linkHref: '/planos', linkTexto: 'Ver Plano Pro →' },
+          );
+          return;
+        }
+
+        btnIA.disabled = true;
+        renderizarAvisoIA(areaIA, 'Gerando explicação estruturada a partir dos dados oficiais do STF…');
+        try {
+          const resp = await fetch('/api/ia/explicar', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': estadoConta.csrfToken,
+            },
+            body: JSON.stringify({ dispositivo_id: dispositivoId, julgado_id: julgadoId }),
+          });
+          const dados = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            if (dados.uso_ia) {
+              estadoConta.usoIa = dados.uso_ia;
+              atualizarBotoesIA();
+            }
+            if (resp.status === 429) {
+              renderizarAvisoIA(areaIA, dados.erro || 'Cota mensal de IA esgotada.', {
+                linkHref: dados.url_planos || '/planos',
+                linkTexto: 'Ampliar cota no Plano Pro →',
+              });
+            } else {
+              renderizarAvisoIA(areaIA, dados.erro || 'Não foi possível gerar a explicação agora.');
+            }
+            return;
+          }
+          if (dados.uso_ia) {
+            estadoConta.usoIa = dados.uso_ia;
+          }
+          renderizarBlocoExplicacao(areaIA, dados);
+          atualizarBotoesIA();
+        } catch {
+          renderizarAvisoIA(areaIA, 'Falha de conexão ao consultar Entenda melhor com IA.');
+        } finally {
+          btnIA.disabled = false;
+        }
+      });
+    });
+
+    atualizarBotoesIA();
+  }
+
+  function hidratarTimelineAberta() {
+    const bloco = arvore.querySelector('.cf-bloco.aberto');
+    if (!bloco) return;
+
+    hidratarBotoesIANosCards(bloco);
+
+    if (!estadoConta.autenticado) return;
     const acoes = bloco.querySelector('.inline-tl-topo-acoes');
     if (!acoes || acoes.querySelector('.btn-salvar-fav')) return;
 
     const slug = bloco.dataset.dispositivoSlug || bloco.dataset.dispositivoId;
     if (!slug) return;
 
-    const btnFav = document.createElement('button');
-    btnFav.type = 'button';
-    btnFav.className = 'btn-acao-discreta btn-salvar-fav';
+    const btnFav = el('button', {
+      type: 'button',
+      class: 'btn-acao-discreta btn-salvar-fav',
+    });
     const atualizarRotuloFav = () => {
       const salvo = estadoConta.favoritos.has(slug);
       btnFav.textContent = salvo ? 'Salvo ✓' : 'Salvar';
@@ -95,9 +318,7 @@
         );
         const dados = await resp.json().catch(() => ({}));
         if (!resp.ok) {
-          if (dados.requer_pro) {
-            window.location.assign('/planos');
-          }
+          if (dados.requer_pro) window.location.assign('/planos');
           return;
         }
         if (jaSalvo) estadoConta.favoritos.delete(slug);
@@ -110,18 +331,20 @@
     acoes.prepend(btnFav);
 
     if (estadoConta.ehPro) {
-      const linkDossie = document.createElement('a');
-      linkDossie.className = 'btn-acao-discreta';
-      linkDossie.href = `/api/conta/dossie/${encodeURIComponent(slug)}?formato=html`;
-      linkDossie.target = '_blank';
-      linkDossie.rel = 'noopener';
-      linkDossie.textContent = 'Dossiê';
+      const linkDossie = el('a', {
+        class: 'btn-acao-discreta',
+        href: `/api/conta/dossie/${encodeURIComponent(slug)}?formato=html`,
+        target: '_blank',
+        rel: 'noopener',
+        text: 'Dossiê',
+      });
       acoes.prepend(linkDossie);
 
-      const btnNota = document.createElement('button');
-      btnNota.type = 'button';
-      btnNota.className = 'btn-acao-discreta btn-abrir-nota';
-      btnNota.textContent = estadoConta.notas.has(slug) ? 'Nota ✓' : 'Anotar';
+      const btnNota = el('button', {
+        type: 'button',
+        class: 'btn-acao-discreta btn-abrir-nota',
+        text: estadoConta.notas.has(slug) ? 'Nota ✓' : 'Anotar',
+      });
       btnNota.addEventListener('click', () => alternarGavetaNota(bloco, slug, btnNota));
       acoes.prepend(btnNota);
     }
@@ -136,21 +359,20 @@
     const topo = bloco.querySelector('.inline-tl-topo');
     if (!topo) return;
 
-    const gaveta = document.createElement('form');
-    gaveta.className = 'gaveta-nota-pro';
-    const area = document.createElement('textarea');
-    area.rows = 3;
-    area.placeholder = 'Sua anotação privada (Markdown) para este dispositivo…';
+    const gaveta = el('form', { class: 'gaveta-nota-pro' });
+    const area = el('textarea', {
+      rows: '3',
+      placeholder: 'Sua anotação privada (Markdown) para este dispositivo…',
+    });
     area.value = estadoConta.notas.get(slug) || '';
 
-    const barra = document.createElement('div');
-    barra.className = 'gaveta-nota-acoes';
-    const status = document.createElement('span');
-    status.className = 'gaveta-nota-status';
-    const btnSalvar = document.createElement('button');
-    btnSalvar.type = 'submit';
-    btnSalvar.className = 'btn-acao-discreta';
-    btnSalvar.textContent = 'Salvar nota';
+    const barra = el('div', { class: 'gaveta-nota-acoes' });
+    const status = el('span', { class: 'gaveta-nota-status' });
+    const btnSalvar = el('button', {
+      type: 'submit',
+      class: 'btn-acao-discreta',
+      text: 'Salvar nota',
+    });
     barra.append(status, btnSalvar);
     gaveta.append(area, barra);
 
@@ -184,8 +406,17 @@
     topo.insertAdjacentElement('afterend', gaveta);
   }
 
+  let hidratando = false;
   const obs = new MutationObserver(() => {
-    if (estadoConta.autenticado) hidratarTimelineAberta();
+    if (!estadoConta.carregado || hidratando) return;
+    hidratando = true;
+    obs.disconnect();
+    try {
+      hidratarTimelineAberta();
+    } finally {
+      obs.observe(arvore, { childList: true, subtree: true });
+      hidratando = false;
+    }
   });
   obs.observe(arvore, { childList: true, subtree: true });
 

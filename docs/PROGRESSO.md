@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `chore/modelo-gemini-4-hydrogen`
+**Branch de referência:** `feat/s5-explicacao-didatica-gemini-ia`
 
 ## Concluído
 
@@ -43,11 +43,24 @@
   - `src/constituicao/admin/rotas_admin.py`, `templates/admin.html` e `static/js/admin.js`: RBAC estrito por Custom Claim `role == 'owner'` (bloqueando `leitor`/`editor` com `403` e anônimos com `302`/`401`), `Cache-Control: private, no-store` e CSRF obrigatório em mutações.
   - Módulos `/admin` (KPIs comerciais, MRR estimado, distribuição por plano, fila `/revisao` e *circuit breaker* de IA), `/admin/usuarios` e `/admin/usuarios/<uid>` (cortesia Pro, revogação manual, cota extra de IA por competência, alteração `leitor` ↔ `editor` com Custom Claims e reconciliação Stripe), `/admin/b2b` (organizações e controle de limite de assentos), `/admin/pagamentos` (eventos `stripe_eventos` + reconciliação por `stripe_customer_id`), `/admin/ia` (métricas e invalidação de cache) e `/admin/auditoria` (trilha imutável com `motivo` obrigatório e snapshots `antes`/`depois`).
   - Runbook operacional SaaS Pro documentado em [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md).
+- **S5 — "Entenda melhor com IA" (Vertex AI `gemini-4-hydrogen`, Ficha Técnica Determinística, Cache e Cotas):**
+  - [ADR-0005](adr/0005-explicacao-didatica-ia-auxiliar-gemini.md) formalizando a fronteira estrita com a [ADR-0002](adr/0002-vigilancia-deterministica-sem-triagem-ia.md).
+  - `src/constituicao/ia/schema_explicacao.py`: ficha técnica 100% determinística vinda do SQLite (Tribunal STF, Classe, Órgão, Relatoria, Datas, Tema RG, Força do Precedente e Dispositivo), schema Pydantic de 6 seções didáticas (*O que foi decidido*, *Controvérsia constitucional*, *Tese firmada e fundamentos centrais*, *Impacto neste dispositivo da CF/88*, *Na prática e em provas* e *Pontos de atenção*), `gerar_hash_fonte` completo e validador anti-alucinação com avisos determinísticos (pré-EC, não vinculante, divergência de data) + rodapé fixo de transparência.
+  - `src/constituicao/ia/cliente_gemini.py`, `servico_explicacao.py` e `rotas_ia.py`: cliente oficial Vertex AI (`google-genai`, `vertexai=True`, `location='global'`, `gemini-4-hydrogen`, *thinking* controlado e telemetria de tokens) + `ClienteGeminiMemoria` para CI, cache compartilhado em `explicacoes_ia`, débito atômico de cota (`5`/`150`/`300` + reabertura gratuita no mês + estorno em erro), *circuit breaker* mensal padrão `800` preservando *cache hits* e `POST /api/ia/explicar`.
+  - Integração do botão **`Entenda melhor com IA`** em `.tl-ficha` via `conta_leitor.js` (exibindo saldo restante, data exata de reset `01/MM/AAAA`, reabertura gratuita e selo `IA · Auxiliar`) preservando 100% do HTML cacheável público.
+
+## Depuração local da S5 em 14/12/2026
+
+- A `main` local e a do GitHub apontavam para `3c1d445`. A S5 estava na branch local, sem PR aberta.
+- A reserva global ocorre antes da chamada ao provedor. Respostas inválidas com consumo informado entram no total de tokens. Falhas na entrega estornam apenas o novo débito do usuário, inclusive quando falha a gravação do cache ou de suas métricas.
+- O hash do cache considera todo o contexto da ficha. A validação também cobre os pontos de atenção. A grade da ficha se adapta ao espaço disponível em telas estreitas.
+- A ficha usa o título oficial do cartão para evitar duplicação da classe processual.
+- Ruff e 75 testes passaram no Python 3.12 e no 3.14. O Playwright validou a abertura da explicação em 1440, 768 e 360 px sem rolagem horizontal. A validação local usa autenticação, repositório de contas e provedor de IA simulados. A integração com os serviços reais continua pendente.
 
 ## Próximo passo
 
-- Integrar PR da Etapa **S4** (`feat/s4-painel-proprietario-admin-b2b`) na `main`.
-- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (`ADR-0005`, Vertex AI `gemini-4-hydrogen` no endpoint `global` com Structured Outputs, 6 seções + rodapé, validador anti-alucinação, cache compartilhado, cota atômica 5/150/300, *circuit breaker* padrão `800`/mês e botão **`Entenda melhor com IA`** no leitor).
+- Revisar a PR da etapa **S5** (`feat/s5-explicacao-didatica-gemini-ia`) antes de integrar na `main`.
+- **Virada comercial (Seção 11 de [PLANO_SAAS_PRO.md](PLANO_SAAS_PRO.md)):** provisionar SaaS no GCP (`setup_gcp.ps1 -HabilitarSaaS`), publicar `firestore.rules`/`firestore.indexes.json`, configurar preços/webhook Stripe, promover conta `owner` via CLI e validar ponta a ponta em `https://constituicaoeosupremo.com.br`.
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes

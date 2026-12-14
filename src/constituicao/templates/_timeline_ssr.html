@@ -41,7 +41,7 @@
         <div class="tl-cards-ano">
           {% for j in grupo.itens %}
           {% set rotulo_badge = (j.cat_curto ~ ' · ' ~ j.tema.split(' (')[0]) if j.tema else j.cat_curto %}
-          <details class="tl-card{{ ' destaque-salto' if j.eh_destaque else '' }}"{% if j.eh_destaque %} open{% endif %}>
+          <details class="tl-card{{ ' destaque-salto' if j.eh_destaque else '' }}"{% if j.eh_destaque %} open{% endif %} data-julgado-id="{{ j.julgado_id }}">
             <summary>
               <div class="tl-card-topo">
                 <span class="badge-cat{{ ' vinc' if j.vinculante else '' }}">{{ rotulo_badge }}</span>

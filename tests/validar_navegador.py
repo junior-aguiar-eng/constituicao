@@ -63,7 +63,7 @@ def _checar_sem_overflow(page, contexto: str) -> None:
 
 def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
     try:
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import expect, sync_playwright
     except ImportError as exc:
         raise SystemExit(
             'Playwright não instalado. Execute com:\n'
@@ -72,6 +72,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
 
     from constituicao.contas.auth_firebase import IdentidadeFirebase, ProvedorAuthMemoria
     from constituicao.contas.repositorio import RepositorioMemoria
+    from constituicao.ia.cliente_gemini import ClienteGeminiMemoria
     from constituicao.web import criar_app
 
     banco, tmp_dir = _garantir_banco()
@@ -79,6 +80,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
     token_e2e = 'token-playwright-local-only'
     repo_e2e = RepositorioMemoria()
     auth_e2e = ProvedorAuthMemoria()
+    gemini_e2e = ClienteGeminiMemoria(modelo='gemini-4-hydrogen')
     auth_e2e.registrar_token(
         'tok-playwright-e2e',
         IdentidadeFirebase(
@@ -107,6 +109,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
             'FIREBASE_WEB_API_KEY': 'AIzaSyFakeKeyE2E',
             'CONTAS_REPO': repo_e2e,
             'AUTH_FIREBASE_PROVEDOR': auth_e2e,
+            'IA_CLIENTE_GEMINI': gemini_e2e,
         }
     )
     servidor = make_server('127.0.0.1', 0, app, threaded=True)
@@ -326,6 +329,31 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         page.goto(f'{base_url}{rota_conta}', wait_until='networkidle')
                         assert rota_conta in page.url
                         _checar_sem_overflow(page, f'{nome_vp}{rota_conta}')
+
+                    # 8b. Botão "Entenda melhor com IA" autenticado no leitor (S5)
+                    page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
+                    card_ia = page.locator('.cf-bloco.aberto .tl-card').first
+                    card_ia.locator('summary').click()
+                    btn_ia = card_ia.locator('.btn-ia-explicar')
+                    btn_ia.wait_for(state='visible')
+                    assert 'Entenda melhor com IA' in btn_ia.inner_text()
+                    btn_ia.click()
+                    bloco_ia = card_ia.locator('section.ia-bloco-explicacao')
+                    selo = bloco_ia.locator('.ia-badge-auxiliar')
+                    expect(selo).to_be_visible()
+                    expect(selo).to_have_text('IA · Auxiliar')
+                    assert bloco_ia.locator('.ia-ficha-tecnica').is_visible()
+                    processo = (
+                        bloco_ia.locator('.ia-ficha-tecnica dt')
+                        .filter(has_text='Classe / Processo')
+                        .locator('+ dd')
+                    )
+                    expect(processo).to_have_text(card_ia.locator('.tl-card-titulo').inner_text())
+                    assert bloco_ia.locator('.ia-barra-saldo').is_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/ia-explicacao')
+                    if salvar_screenshots:
+                        selo.evaluate("el => el.scrollIntoView({block: 'center'})")
+                        page.screenshot(path=str(salvar_screenshots / f'{nome_vp}-ia.png'))
 
                     # 9. Painel do proprietário (/admin* como owner)
                     resp_owner = page.request.post(
