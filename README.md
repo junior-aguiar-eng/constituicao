@@ -52,5 +52,6 @@ uv run --with playwright python -X utf8 tests/validar_navegador.py
 
 - **E0 (Fundação e governança):** concluída.
 - **E1 (Normalizador CF/88 + SQLite + FTS5):** concluída.
-- **E2 (Aplicação Web: leitor por Título + linha do tempo inline + FTS5):** implementada em `feat/e2-aplicacao-web`.
-- **Próxima etapa:** **E3** — Camada 1 da Vigilância determinística do STF (ver [docs/PLANO.md](docs/PLANO.md)).
+- **E2 (Aplicação Web: leitor por Título + linha do tempo inline + FTS5):** concluída.
+- **E3 (Camada 1 da Vigilância — Sentinela determinística do STF):** implementada em `feat/e3-vigilancia-sentinela` (`uv run --locked python -X utf8 -m constituicao.vigilancia`).
+- **Próxima etapa:** **E4** — Camada 2 da Vigilância: painel `/revisao` + conector MCP opcional (ver [docs/PLANO.md](docs/PLANO.md)).
