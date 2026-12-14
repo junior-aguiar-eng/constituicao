@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s2-billing-stripe-planos`
+**Branch de referência:** `feat/s3-painel-usuario-pro-lgpd`
 
 ## Concluído
 
@@ -36,11 +36,15 @@
 - **S2 — Cobrança Stripe (Checkout Cartão/Pix Anual, Customer Portal, Webhooks HMAC e `/planos`):**
   - `src/constituicao/billing/stripe_client.py`: `ProvedorStripeReal` (SDK `stripe` v14) + `ProvedorStripeMemoria` (HMAC-SHA256 real em CI), `ConfigPlanosStripe` (`pro_mensal`, `pro_anual` via `subscription`, `pro_pix_anual` passe pré-pago 365 dias via `payment`/`pix`), `ServicoBillingStripe` com idempotência transacional em `stripe_eventos/{event_id}`, carência de 3 dias em `invoice.payment_failed` e `reconciliar_assinatura_usuario`.
   - `src/constituicao/billing/rotas_billing.py`, `templates/planos.html`, `templates/planos_retorno.html` e `static/js/planos.js`: `/planos` pública e cacheável (incluída no `sitemap.xml`), `/planos/sucesso`, `/planos/cancelado`, `POST /api/billing/checkout`, `POST /api/billing/portal` e `POST /api/billing/webhook`.
+- **S3 — Painel do Usuário (`/conta`), Recursos Pro, Alertas e Direitos LGPD:**
+  - `src/constituicao/contas/rotas_painel_conta.py`, `templates/conta.html`, `templates/dossie_impressao.html`, `static/js/conta.js` e `static/js/conta_leitor.js`: painel autenticado `/conta` (cartão de assinatura + **Uso de IA no mês** com saldo, barra de progresso, data exata de reset e histórico de julgados desbloqueados), `/conta/favoritos` (limite de 10 no Gratuito, ilimitado no Pro), `/conta/notas` (Markdown por dispositivo no Pro), `/conta/alertas` (até 50 alertas no Pro) e `/conta/privacidade` (preferências, exportação LGPD JSON e exclusão definitiva cancelando Stripe + Firestore + Firebase Auth).
+  - Filtros avançados Pro na timeline (`relator`, `orgao`, `ano_min`, `ano_max`, `pos_ec`) mantendo `/api/dispositivos/<id>/timeline` 100% pública/cacheável quando chamada sem filtros Pro, exportação de dossiê em Markdown e HTML/PDF, hidratação discreta no leitor sem afetar cache CDN e disparo de alertas pós-aprovação editorial (`src/constituicao/contas/servicos_conta.py`).
 
 ## Próximo passo
 
-- Integrar PR da Etapa **S2** (`feat/s2-billing-stripe-planos`) na `main`.
-- **Etapa S3:** Painel do Usuário (`/conta`: favoritos, anotações, alertas do STF, filtros avançados Pro, exportação de dossiê Markdown/PDF e direitos LGPD de exportação/exclusão de conta).
+- Integrar PR da Etapa **S3** (`feat/s3-painel-usuario-pro-lgpd`) na `main`.
+- **Etapa S4:** Painel do Proprietário (`/admin`, usuários, B2B, pagamentos/webhooks, governança de IA e trilha de auditoria imutável).
+- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (Vertex AI `gemini-2.5-flash` Structured Outputs, 6 seções + rodapé, cache compartilhado, cota atômica e *circuit breaker*).
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes

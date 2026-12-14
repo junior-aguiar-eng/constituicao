@@ -251,6 +251,11 @@ def obter_timeline_dispositivo(
     offset: int = 0,
     limit: int = 6,
     destaque: str | None = None,
+    relator: str = '',
+    orgao: str = '',
+    ano_min: int | None = None,
+    ano_max: int | None = None,
+    pos_ec: bool = False,
     caminho_banco: Path | None = None,
 ) -> dict[str, Any] | None:
     """Retorna a linha do tempo paginada (janela progressiva 6+10) de um dispositivo."""
@@ -260,6 +265,8 @@ def obter_timeline_dispositivo(
         raise ValueError("Parâmetro 'offset' deve ser maior ou igual a zero.")
     if limit < 1 or limit > 100:
         raise ValueError("Parâmetro 'limit' deve estar entre 1 e 100.")
+    if ano_min is not None and ano_max is not None and ano_min > ano_max:
+        raise ValueError("Parâmetro 'ano_min' não pode ser maior que 'ano_max'.")
 
     with conectar(caminho_banco, somente_leitura=True) as db:
         disp_row = db.execute(
@@ -337,12 +344,40 @@ def obter_timeline_dispositivo(
                     }
                 )
 
+        marcos_rows = db.execute(
+            """
+            SELECT numero, ano, rotulo, acao, texto_original
+            FROM marcos_emenda
+            WHERE dispositivo_id = ?
+            ORDER BY ano, numero
+            """,
+            (disp_id,),
+        ).fetchall()
+        ultimo_ano_ec = max((int(mr['ano']) for mr in marcos_rows), default=None)
+
         termo_norm = _normalizar_busca(q)
+        relator_norm = _normalizar_busca(relator)
+        orgao_norm = _normalizar_busca(orgao)
         filtrados: list[sqlite3.Row] = []
         for r in rows:
             if categoria == 'vinculantes' and not r['vinculante']:
                 continue
             if categoria not in {'todas', 'vinculantes', ''} and r['cat_curto'] != categoria:
+                continue
+            if relator_norm and relator_norm not in _normalizar_busca(r['relator'] or ''):
+                continue
+            if orgao_norm and orgao_norm not in _normalizar_busca(r['orgao'] or ''):
+                continue
+            ano_item = int(r['ano']) if r['ano'] is not None else None
+            if ano_min is not None and (ano_item is None or ano_item < ano_min):
+                continue
+            if ano_max is not None and (ano_item is None or ano_item > ano_max):
+                continue
+            if (
+                pos_ec
+                and ultimo_ano_ec is not None
+                and (ano_item is None or ano_item < ultimo_ano_ec)
+            ):
                 continue
             if termo_norm:
                 corpus = _normalizar_busca(
@@ -450,16 +485,6 @@ def obter_timeline_dispositivo(
                         'secao_rotulo': cr['secao_rotulo_curto'],
                     }
                 )
-
-        marcos_rows = db.execute(
-            """
-            SELECT numero, ano, rotulo, acao, texto_original
-            FROM marcos_emenda
-            WHERE dispositivo_id = ?
-            ORDER BY ano, numero
-            """,
-            (disp_id,),
-        ).fetchall()
 
     marcos_emenda = [
         {

@@ -474,6 +474,13 @@ class ServicoBillingStripe:
         self._aplicar_evento('customer.subscription.updated', sub, agora=dt.datetime.now(dt.UTC))
         return self._repo.obter_usuario(uid)
 
+    def cancelar_assinatura_usuario(self, usuario: Usuario) -> bool:
+        """Cancela assinatura Stripe ativa do usuário (usado na exclusão LGPD)."""
+        if not usuario.stripe_subscription_id:
+            return False
+        self._stripe.cancelar_assinatura(usuario.stripe_subscription_id)
+        return True
+
 
 __all__ = [
     'AssinaturaWebhookInvalidaError',

@@ -48,7 +48,14 @@ from .consultas import (
     obter_timeline_dispositivo,
     obter_titulo,
 )
+from .contas.auth_firebase import sincronizar_usuario_login
+from .contas.modelos import calcular_direitos_plano
 from .contas.rotas_conta import GerenciadorSessaoFirebase, registrar_rotas_auth
+from .contas.rotas_painel_conta import registrar_rotas_painel_conta
+from .contas.servicos_conta import (
+    avaliar_alertas_pos_revisao,
+    obter_notificador_alertas_env,
+)
 from .db import SchemaIncompativelError, caminho_banco_padrao
 from .ingestao import CATEGORIAS_MAPA
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
@@ -827,6 +834,14 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         _seo_pagina_simples,
         base_url_publica,
     )
+    registrar_rotas_painel_conta(
+        app,
+        gerenciador_auth,
+        gerenciador_billing,
+        db_path=db_path,
+        base_url_publica=base_url_publica,
+        seo_pagina_simples=_seo_pagina_simples,
+    )
 
     @app.get('/sumulas-vinculantes')
     def indice_sumulas_vinculantes() -> Response:
@@ -1158,15 +1173,61 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         q = (request.args.get('q') or '').strip()
         ordem = (request.args.get('ordem') or 'desc').strip().lower()
         destaque = (request.args.get('destaque') or '').strip() or None
+        relator = (request.args.get('relator') or '').strip()
+        orgao = (request.args.get('orgao') or '').strip()
+        ano_min_raw = (request.args.get('ano_min') or '').strip()
+        ano_max_raw = (request.args.get('ano_max') or '').strip()
+        pos_ec = (request.args.get('pos_ec') or '').strip().lower() in {'1', 'true', 'sim'}
 
-        if len(q) > 200:
+        usa_filtro_pro = bool(relator or orgao or ano_min_raw or ano_max_raw or pos_ec)
+        if usa_filtro_pro:
+            ident = gerenciador_auth.obter_identidade_atual()
+            if ident is None:
+                resp_401 = jsonify(
+                    {
+                        'erro': 'Filtros avançados exigem conta com Plano Pro.',
+                        'codigo': 401,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                )
+                resp_401.headers['Cache-Control'] = 'private, no-store'
+                return resp_401, 401
+            repo = gerenciador_auth.obter_repositorio()
+            if repo is None:
+                return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+            usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+            c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+            direitos = calcular_direitos_plano(
+                usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+            )
+            if not direitos.pode_filtros_avancados:
+                resp_403 = jsonify(
+                    {
+                        'erro': 'Filtros avançados (Relator, Órgão, período e pós-EC) disponíveis '
+                        'no Plano Pro.',
+                        'codigo': 403,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                )
+                resp_403.headers['Cache-Control'] = 'private, no-store'
+                return resp_403, 403
+
+        if len(q) > 200 or len(relator) > 120 or len(orgao) > 120:
             return jsonify(
-                {'erro': "Parâmetro 'q' excede o limite de 200 caracteres.", 'codigo': 400}
+                {'erro': 'Parâmetro de filtro excede o limite de caracteres.', 'codigo': 400}
             ), 400
 
         try:
             offset = _parse_int_param('offset', 0, minimo=0, maximo=10000)
             limit = _parse_int_param('limit', 6, minimo=1, maximo=100)
+            ano_min = (
+                _parse_int_param('ano_min', 1988, minimo=1988, maximo=2100) if ano_min_raw else None
+            )
+            ano_max = (
+                _parse_int_param('ano_max', 2100, minimo=1988, maximo=2100) if ano_max_raw else None
+            )
             resultado = obter_timeline_dispositivo(
                 identificador,
                 categoria=categoria,
@@ -1175,6 +1236,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 offset=offset,
                 limit=limit,
                 destaque=destaque,
+                relator=relator,
+                orgao=orgao,
+                ano_min=ano_min,
+                ano_max=ano_max,
+                pos_ec=pos_ec,
                 caminho_banco=db_path(),
             )
         except ValueError as exc:
@@ -1184,7 +1250,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             return jsonify(
                 {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
             ), 404
-        return jsonify(resultado)
+        resp = jsonify(resultado)
+        if usa_filtro_pro:
+            resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
 
     @app.get('/api/busca')
     def api_busca() -> tuple[Response, int] | Response:
@@ -1316,6 +1385,39 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             erro=erro,
         )
 
+    def _disparar_alertas_pos_aprovacao(res: Any) -> int:
+        """Notifica assinantes Pro com alertas correspondentes sem bloquear a aprovação."""
+        if getattr(res, 'decisao', None) != 'aprovado' or not getattr(
+            res, 'dispositivo_slug', None
+        ):
+            return 0
+        repo = gerenciador_auth.obter_repositorio()
+        notificador = app.config.get('NOTIFICADOR_ALERTAS') or obter_notificador_alertas_env()
+        if repo is None or notificador is None:
+            return 0
+        try:
+            disp = obter_dispositivo_por_slug(str(res.dispositivo_slug), caminho_banco=db_path())
+            if disp is None:
+                return 0
+            det = detalhar_candidato(str(res.candidato_chave), caminho_banco=db_path()) or {}
+            cand = det.get('candidato') if isinstance(det.get('candidato'), dict) else {}
+            titulo = str(cand.get('titulo') or res.julgado_id or res.candidato_chave)
+            sintese = str(cand.get('sintese') or '')
+            return avaliar_alertas_pos_revisao(
+                repo=repo,
+                notificador=notificador,
+                base_url=base_url_publica(),
+                dispositivo_slug=disp['slug'],
+                dispositivo_rotulo=disp['rotulo_completo'],
+                secao_id=disp['secao_id'],
+                julgado_id=str(res.julgado_id or ''),
+                julgado_titulo=titulo,
+                sintese=sintese,
+            )
+        except Exception as exc:
+            app.logger.warning('Falha ao disparar alertas pós-revisão: %s', exc)
+            return 0
+
     @app.post('/revisao/decidir')
     def revisao_decidir_form() -> Response:
         if not _painel_editorial_habilitado():
@@ -1364,6 +1466,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             msg = f'Decisão registrada ({res.decisao}) para {res.candidato_chave}' + (
                 f' em /cf/{res.dispositivo_slug}.' if res.dispositivo_slug else '.'
             )
+            _disparar_alertas_pos_aprovacao(res)
             if erro_gcs:
                 return redirect(url_for('revisao_painel', aviso=msg, erro=erro_gcs), code=302)
             return redirect(url_for('revisao_painel', aviso=msg), code=302)
@@ -1444,6 +1547,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
         payload = res.como_dict()
+        payload['alertas_notificados'] = _disparar_alertas_pos_aprovacao(res)
         try:
             sha_gcs = sincronizar_se_configurado(db_path())
             payload['sincronizado_gcs'] = True

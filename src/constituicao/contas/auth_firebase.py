@@ -51,6 +51,8 @@ class ProvedorAuthFirebase(Protocol):
 
     def revoke_refresh_tokens(self, uid: str) -> None: ...
 
+    def delete_user(self, uid: str) -> None: ...
+
 
 def _identidade_de_claims(decoded: dict[str, Any]) -> IdentidadeFirebase:
     uid = str(decoded.get('uid') or decoded.get('sub') or '').strip()
@@ -106,6 +108,9 @@ class ProvedorAuthFirebaseReal:
     def revoke_refresh_tokens(self, uid: str) -> None:
         self._auth.revoke_refresh_tokens(uid)
 
+    def delete_user(self, uid: str) -> None:
+        self._auth.delete_user(uid)
+
 
 class ProvedorAuthMemoria:
     """Implementação determinística em memória para testes automatizados (sem rede)."""
@@ -114,6 +119,7 @@ class ProvedorAuthMemoria:
         self._tokens: dict[str, IdentidadeFirebase] = {}
         self._sessoes: dict[str, tuple[IdentidadeFirebase, int]] = {}
         self._versao_revogacao: dict[str, int] = {}
+        self.usuarios_excluidos: list[str] = []
 
     def registrar_token(self, id_token: str, identidade: IdentidadeFirebase) -> None:
         self._tokens[id_token] = identidade
@@ -147,6 +153,12 @@ class ProvedorAuthMemoria:
 
     def revoke_refresh_tokens(self, uid: str) -> None:
         self._versao_revogacao[uid] = self._versao_revogacao.get(uid, 0) + 1
+
+    def delete_user(self, uid: str) -> None:
+        self.revoke_refresh_tokens(uid)
+        self._tokens = {k: v for k, v in self._tokens.items() if v.uid != uid}
+        self._sessoes = {k: v for k, v in self._sessoes.items() if v[0].uid != uid}
+        self.usuarios_excluidos.append(uid)
 
 
 def sincronizar_usuario_login(

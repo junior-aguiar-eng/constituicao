@@ -1,0 +1,219 @@
+(() => {
+  'use strict';
+
+  const btnImprimir = document.getElementById('btn-imprimir-dossie');
+  if (btnImprimir) {
+    btnImprimir.addEventListener('click', () => window.print());
+  }
+
+  const root = document.getElementById('conteudo-conta');
+  if (!root) return;
+
+  const csrfToken = root.dataset.csrf || '';
+  const elErro = document.getElementById('conta-erro');
+  const elOk = document.getElementById('conta-ok');
+
+  function mostrarErro(msg) {
+    if (elOk) elOk.hidden = true;
+    if (!elErro) return;
+    elErro.textContent = msg;
+    elErro.hidden = false;
+  }
+
+  function mostrarOk(msg) {
+    if (elErro) elErro.hidden = true;
+    if (!elOk) return;
+    elOk.textContent = msg;
+    elOk.hidden = false;
+  }
+
+  async function apiJson(url, metodo, corpo = null) {
+    const headers = { 'X-CSRF-Token': csrfToken };
+    const opts = { method: metodo, credentials: 'same-origin', headers };
+    if (corpo !== null) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(corpo);
+    }
+    const resp = await fetch(url, opts);
+    const dados = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const err = new Error(dados.erro || 'Não foi possível concluir a operação.');
+      err.dados = dados;
+      throw err;
+    }
+    return dados;
+  }
+
+  const btnSair = document.getElementById('btn-sair-conta');
+  if (btnSair) {
+    btnSair.addEventListener('click', async () => {
+      try {
+        await apiJson('/api/auth/sair', 'POST', {});
+        window.location.assign('/');
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  const btnPortal = document.getElementById('btn-portal-stripe');
+  if (btnPortal) {
+    btnPortal.addEventListener('click', async () => {
+      btnPortal.disabled = true;
+      try {
+        const dados = await apiJson('/api/billing/portal', 'POST', {});
+        if (dados.portal_url) {
+          window.location.assign(dados.portal_url);
+        }
+      } catch (err) {
+        btnPortal.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  const formFav = document.getElementById('form-novo-favorito');
+  if (formFav) {
+    formFav.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formFav);
+      try {
+        await apiJson('/api/conta/favoritos', 'POST', {
+          dispositivo_slug: String(fd.get('dispositivo_slug') || '').trim(),
+          etiquetas: String(fd.get('etiquetas') || '').trim(),
+        });
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  const filtroFav = document.getElementById('filtro-favoritos');
+  if (filtroFav) {
+    filtroFav.addEventListener('input', () => {
+      const q = filtroFav.value.trim().toLowerCase();
+      document.querySelectorAll('#lista-favoritos .conta-item-card').forEach((item) => {
+        const texto = item.dataset.busca || '';
+        item.hidden = Boolean(q && !texto.includes(q));
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-remover-favorito]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.removerFavorito;
+      try {
+        await apiJson(`/api/conta/favoritos/${encodeURIComponent(slug)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  const formNota = document.getElementById('form-nova-nota');
+  if (formNota) {
+    formNota.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formNota);
+      const slug = String(fd.get('dispositivo_slug') || '').trim();
+      const conteudo = String(fd.get('conteudo_md') || '').trim();
+      try {
+        await apiJson(`/api/conta/notas/${encodeURIComponent(slug)}`, 'PUT', {
+          conteudo_md: conteudo,
+        });
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-remover-nota]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.removerNota;
+      try {
+        await apiJson(`/api/conta/notas/${encodeURIComponent(slug)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  const formAlerta = document.getElementById('form-novo-alerta');
+  if (formAlerta) {
+    formAlerta.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formAlerta);
+      try {
+        await apiJson('/api/conta/alertas', 'POST', {
+          tipo: String(fd.get('tipo') || 'dispositivo'),
+          alvo: String(fd.get('alvo') || '').trim(),
+          rotulo: String(fd.get('rotulo') || '').trim(),
+        });
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-toggle-alerta]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.toggleAlerta;
+      const ativo = btn.dataset.ativo === 'true';
+      try {
+        await apiJson(`/api/conta/alertas/${encodeURIComponent(id)}`, 'PATCH', { ativo });
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-remover-alerta]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removerAlerta;
+      try {
+        await apiJson(`/api/conta/alertas/${encodeURIComponent(id)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  const formPerfil = document.getElementById('form-perfil-lgpd');
+  if (formPerfil) {
+    formPerfil.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formPerfil);
+      try {
+        await apiJson('/api/conta/perfil', 'PATCH', {
+          nome: String(fd.get('nome') || '').trim(),
+          lgpd_radar_optin: formPerfil.querySelector('input[name="lgpd_radar_optin"]').checked,
+        });
+        mostrarOk('Preferências atualizadas com sucesso.');
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  const formExcluir = document.getElementById('form-excluir-conta');
+  if (formExcluir) {
+    formExcluir.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formExcluir);
+      const confirmacao = String(fd.get('confirmacao') || '').trim();
+      try {
+        await apiJson('/api/conta/excluir', 'POST', { confirmacao });
+        window.location.assign('/');
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+})();

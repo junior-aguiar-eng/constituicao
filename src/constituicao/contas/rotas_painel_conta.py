@@ -1,0 +1,670 @@
+"""Rotas do Painel de Conta do Usuário (`/conta*`), recursos Pro e direitos LGPD (Etapa S3)."""
+
+from __future__ import annotations
+
+import secrets
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+from ..billing.rotas_billing import GerenciadorBillingStripe
+from ..consultas import (
+    listar_secoes,
+    obter_dispositivo_por_slug,
+    obter_timeline_dispositivo,
+)
+from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
+from .modelos import (
+    LIMITE_CARACTERES_NOTA,
+    TIPOS_ALERTA_VALIDOS,
+    Alerta,
+    DireitosPlano,
+    Favorito,
+    Nota,
+    Usuario,
+    agora_utc_iso,
+    calcular_direitos_plano,
+    competencia_utc,
+)
+from .repositorio import LimitePlanoExcedidoError, RepositorioContas
+from .rotas_conta import (
+    GerenciadorSessaoFirebase,
+    _garantir_csrf_sessao,
+    _validar_csrf_sessao,
+)
+from .servicos_conta import dias_ate_reset_utc, gerar_dossie_markdown
+
+FRASE_CONFIRMACAO_EXCLUSAO = 'EXCLUIR MINHA CONTA'
+
+ROTULO_PLANO: dict[str, str] = {
+    'gratuito': 'Plano Gratuito',
+    'pro_mensal': 'Pro Mensal',
+    'pro_anual': 'Pro Anual (Cartão)',
+    'pro_pix_anual': 'Pro Anual (Pix)',
+    'b2b': 'Institucional / B2B',
+}
+
+ROTULO_STATUS: dict[str, str] = {
+    'inativo': 'Gratuito',
+    'ativo': 'Ativo',
+    'em_atraso': 'Pagamento pendente (carência)',
+    'cancelado': 'Cancelado',
+    'cortesia': 'Cortesia ativa',
+}
+
+
+def _formatar_data_iso_br(valor: str | None) -> str | None:
+    if not valor or len(valor) < 10:
+        return None
+    partes = valor[:10].split('-')
+    if len(partes) != 3:
+        return None
+    return f'{partes[2]}/{partes[1]}/{partes[0]}'
+
+
+def _parse_int_opcional(nome: str, minimo: int, maximo: int) -> int | None:
+    bruto = (request.args.get(nome) or '').strip()
+    if not bruto:
+        return None
+    try:
+        val = int(bruto)
+    except ValueError as exc:
+        raise ValueError(f"Parâmetro '{nome}' deve ser um inteiro válido.") from exc
+    if val < minimo or val > maximo:
+        raise ValueError(f"Parâmetro '{nome}' deve estar entre {minimo} e {maximo}.")
+    return val
+
+
+def registrar_rotas_painel_conta(
+    app: Flask,
+    gerenciador_auth: GerenciadorSessaoFirebase,
+    gerenciador_billing: GerenciadorBillingStripe,
+    *,
+    db_path: Callable[[], Path],
+    base_url_publica: Callable[[], str],
+    seo_pagina_simples: Callable[[str, str, str], dict[str, Any]],
+) -> None:
+    """Registra `/conta*` e `/api/conta/*` (favoritos, notas, alertas, dossiê e LGPD)."""
+
+    def _carregar_contexto_autenticado() -> (
+        tuple[IdentidadeFirebase, Usuario, DireitosPlano, RepositorioContas] | None
+    ):
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return None
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return None
+        usuario = repo.obter_usuario(ident.uid)
+        if usuario is None:
+            usuario = sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario,
+            cota_gratuito=c_free,
+            cota_pro=c_pro,
+            cota_b2b=c_b2b,
+        )
+        return ident, usuario, direitos, repo
+
+    def _erro_requer_pro(recurso: str) -> tuple[Response, int]:
+        return (
+            jsonify(
+                {
+                    'erro': f'{recurso} disponível no Plano Pro.',
+                    'codigo': 403,
+                    'requer_pro': True,
+                    'url_planos': '/planos',
+                }
+            ),
+            403,
+        )
+
+    def _renderizar_aba_conta(aba: str, rota: str, titulo: str) -> Response:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return redirect(url_for('pagina_entrar', proximo=rota), code=302)
+
+        ident, usuario, direitos, repo = ctx
+        comp = competencia_utc()
+        uso_ia = repo.obter_uso_ia(usuario.uid, comp, limite=direitos.cota_ia_mensal)
+        favoritos = repo.listar_favoritos(usuario.uid)
+        notas = repo.listar_notas(usuario.uid)
+        alertas = repo.listar_alertas(usuario.uid)
+        secoes = listar_secoes(caminho_banco=db_path())
+        seo = seo_pagina_simples(
+            rota,
+            titulo,
+            'Painel da sua conta em Constituição e o Supremo: assinatura, cota de IA, '
+            'favoritos, anotações, alertas do STF e direitos LGPD.',
+        )
+        papel_efetivo = ident.role if ident.role in {'editor', 'owner'} else usuario.papel
+        return make_response(
+            render_template(
+                'conta.html',
+                aba_ativa=aba,
+                usuario=usuario,
+                papel_efetivo=papel_efetivo,
+                direitos=direitos,
+                uso_ia=uso_ia,
+                dias_reset_ia=dias_ate_reset_utc(uso_ia.reseta_em),
+                favoritos=favoritos,
+                notas=notas,
+                alertas=alertas,
+                secoes=secoes,
+                rotulo_plano=ROTULO_PLANO.get(usuario.plano, usuario.plano),
+                rotulo_status=ROTULO_STATUS.get(
+                    usuario.status_assinatura, usuario.status_assinatura
+                ),
+                pro_ate_br=_formatar_data_iso_br(usuario.pro_ate),
+                carencia_ate_br=_formatar_data_iso_br(usuario.carencia_ate),
+                tem_portal_stripe=bool(
+                    usuario.stripe_customer_id and gerenciador_billing.billing_habilitado()
+                ),
+                csrf_token=_garantir_csrf_sessao(),
+                frase_exclusao=FRASE_CONFIRMACAO_EXCLUSAO,
+                **seo,
+            )
+        )
+
+    # --- Páginas HTML do painel /conta ---
+
+    @app.get('/conta')
+    def pagina_conta_visao_geral() -> Response:
+        return _renderizar_aba_conta('geral', '/conta', 'Minha conta')
+
+    @app.get('/conta/favoritos')
+    def pagina_conta_favoritos() -> Response:
+        return _renderizar_aba_conta('favoritos', '/conta/favoritos', 'Favoritos · Minha conta')
+
+    @app.get('/conta/notas')
+    def pagina_conta_notas() -> Response:
+        return _renderizar_aba_conta('notas', '/conta/notas', 'Anotações privadas · Minha conta')
+
+    @app.get('/conta/alertas')
+    def pagina_conta_alertas() -> Response:
+        return _renderizar_aba_conta('alertas', '/conta/alertas', 'Alertas do STF · Minha conta')
+
+    @app.get('/conta/privacidade')
+    def pagina_conta_privacidade() -> Response:
+        return _renderizar_aba_conta(
+            'privacidade', '/conta/privacidade', 'Privacidade e LGPD · Minha conta'
+        )
+
+    # --- APIs de Favoritos ---
+
+    @app.get('/api/conta/favoritos')
+    def api_conta_listar_favoritos() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        itens = [f.to_dict() for f in repo.listar_favoritos(usuario.uid)]
+        return (
+            jsonify(
+                {
+                    'favoritos': itens,
+                    'total': len(itens),
+                    'limite': direitos.limite_favoritos,
+                }
+            ),
+            200,
+        )
+
+    @app.post('/api/conta/favoritos')
+    def api_conta_salvar_favorito() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        slug = str(corpo.get('dispositivo_slug') or '').strip()
+        if not slug:
+            return jsonify({'erro': 'Campo dispositivo_slug obrigatório.', 'codigo': 400}), 400
+
+        disp = obter_dispositivo_por_slug(slug, caminho_banco=db_path())
+        if disp is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+
+        etiquetas_raw = corpo.get('etiquetas')
+        if isinstance(etiquetas_raw, str):
+            etiquetas = [e.strip() for e in etiquetas_raw.split(',') if e.strip()]
+        elif isinstance(etiquetas_raw, list):
+            etiquetas = [str(e).strip() for e in etiquetas_raw if str(e).strip()]
+        else:
+            etiquetas = []
+
+        _, usuario, direitos, repo = ctx
+        favorito = Favorito(
+            dispositivo_slug=disp['slug'],
+            dispositivo_id=disp['id'],
+            rotulo_completo=disp['rotulo_completo'],
+            secao_id=disp['secao_id'],
+            etiquetas=etiquetas,
+        )
+        try:
+            salvo = repo.salvar_favorito(usuario.uid, favorito, limite=direitos.limite_favoritos)
+        except LimitePlanoExcedidoError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        return jsonify({'favorito': salvo.to_dict()}), 201
+
+    @app.delete('/api/conta/favoritos/<slug>')
+    def api_conta_remover_favorito(slug: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_favorito(usuario.uid, slug.strip())
+        return jsonify({'ok': True}), 200
+
+    # --- APIs de Notas Privadas (Pro) ---
+
+    @app.get('/api/conta/notas')
+    def api_conta_listar_notas() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        itens = [n.to_dict() for n in repo.listar_notas(usuario.uid)]
+        return jsonify({'notas': itens, 'pode_notas': direitos.pode_notas}), 200
+
+    @app.put('/api/conta/notas/<slug>')
+    def api_conta_salvar_nota(slug: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        _, usuario, direitos, repo = ctx
+        if not direitos.pode_notas:
+            return _erro_requer_pro('Anotações privadas sincronizadas')
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        conteudo_md = str(corpo.get('conteudo_md') or '').strip()
+        if not conteudo_md:
+            return jsonify(
+                {'erro': 'Conteúdo da anotação não pode ficar vazio.', 'codigo': 400}
+            ), 400
+        if len(conteudo_md) > LIMITE_CARACTERES_NOTA:
+            return (
+                jsonify(
+                    {
+                        'erro': f'Nota excede o limite de {LIMITE_CARACTERES_NOTA} caracteres.',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+
+        disp = obter_dispositivo_por_slug(slug.strip(), caminho_banco=db_path())
+        if disp is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+
+        nota = Nota(
+            dispositivo_slug=disp['slug'],
+            rotulo_completo=disp['rotulo_completo'],
+            conteudo_md=conteudo_md,
+        )
+        salva = repo.salvar_nota(usuario.uid, nota)
+        return jsonify({'nota': salva.to_dict()}), 200
+
+    @app.delete('/api/conta/notas/<slug>')
+    def api_conta_remover_nota(slug: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_nota(usuario.uid, slug.strip())
+        return jsonify({'ok': True}), 200
+
+    # --- APIs de Alertas Personalizados (Pro) ---
+
+    @app.get('/api/conta/alertas')
+    def api_conta_listar_alertas() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        itens = [a.to_dict() for a in repo.listar_alertas(usuario.uid)]
+        return jsonify({'alertas': itens, 'limite': direitos.limite_alertas}), 200
+
+    @app.post('/api/conta/alertas')
+    def api_conta_criar_alerta() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        _, usuario, direitos, repo = ctx
+        if direitos.limite_alertas <= 0:
+            return _erro_requer_pro('Alertas personalizados do STF')
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        tipo = str(corpo.get('tipo') or '').strip().lower()
+        alvo = str(corpo.get('alvo') or '').strip()
+        rotulo = str(corpo.get('rotulo') or '').strip()
+        if tipo not in TIPOS_ALERTA_VALIDOS:
+            return jsonify({'erro': 'Tipo de alerta inválido.', 'codigo': 400}), 400
+        if not alvo or len(alvo) > 120:
+            return jsonify(
+                {'erro': 'Alvo do alerta obrigatório (máx. 120 chars).', 'codigo': 400}
+            ), 400
+
+        if tipo == 'dispositivo':
+            disp = obter_dispositivo_por_slug(alvo, caminho_banco=db_path())
+            if disp is None:
+                return jsonify(
+                    {'erro': 'Dispositivo não encontrado para o alerta.', 'codigo': 404}
+                ), 404
+            alvo = disp['slug']
+            rotulo = rotulo or disp['rotulo_completo']
+        elif tipo == 'secao':
+            secoes_mapa = {
+                s['id']: s['rotulo_curto'] for s in listar_secoes(caminho_banco=db_path())
+            }
+            if alvo not in secoes_mapa:
+                return jsonify(
+                    {'erro': 'Seção/Título não encontrado para o alerta.', 'codigo': 404}
+                ), 404
+            rotulo = rotulo or secoes_mapa[alvo]
+        else:
+            if len(alvo) < 2:
+                return jsonify(
+                    {'erro': 'Termo de alerta deve ter ao menos 2 caracteres.', 'codigo': 400}
+                ), 400
+            rotulo = rotulo or f'Termo: {alvo}'
+
+        alerta = Alerta(
+            alerta_id=f'al-{secrets.token_hex(6)}',
+            tipo=tipo,
+            alvo=alvo,
+            rotulo=rotulo,
+            ativo=True,
+        )
+        try:
+            salvo = repo.salvar_alerta(usuario.uid, alerta, limite=direitos.limite_alertas)
+        except LimitePlanoExcedidoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 403}), 403
+        return jsonify({'alerta': salvo.to_dict()}), 201
+
+    @app.patch('/api/conta/alertas/<alerta_id>')
+    def api_conta_atualizar_alerta(alerta_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        _, usuario, direitos, repo = ctx
+        if direitos.limite_alertas <= 0:
+            return _erro_requer_pro('Alertas personalizados do STF')
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict) or not isinstance(corpo.get('ativo'), bool):
+            return jsonify({'erro': 'Campo booleano ativo obrigatório.', 'codigo': 400}), 400
+
+        existentes = {a.alerta_id: a for a in repo.listar_alertas(usuario.uid)}
+        alvo = existentes.get(alerta_id.strip())
+        if alvo is None:
+            return jsonify({'erro': 'Alerta não encontrado.', 'codigo': 404}), 404
+        alvo.ativo = bool(corpo['ativo'])
+        salvo = repo.salvar_alerta(usuario.uid, alvo, limite=direitos.limite_alertas)
+        return jsonify({'alerta': salvo.to_dict()}), 200
+
+    @app.delete('/api/conta/alertas/<alerta_id>')
+    def api_conta_remover_alerta(alerta_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_alerta(usuario.uid, alerta_id.strip())
+        return jsonify({'ok': True}), 200
+
+    # --- Exportação de Dossiê Jurisprudencial (Pro) ---
+
+    @app.get('/api/conta/dossie/<slug>')
+    def api_conta_exportar_dossie(slug: str) -> tuple[Response, int] | Response:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+
+        _, usuario, direitos, repo = ctx
+        if not direitos.pode_exportar_dossie:
+            return _erro_requer_pro('Exportação de dossiê jurisprudencial')
+
+        formato = (request.args.get('formato') or 'md').strip().lower()
+        if formato not in {'md', 'html'}:
+            return jsonify(
+                {'erro': "Parâmetro 'formato' deve ser 'md' ou 'html'.", 'codigo': 400}
+            ), 400
+
+        categoria = (request.args.get('categoria') or 'todas').strip() or 'todas'
+        q = (request.args.get('q') or '').strip()
+        ordem = (request.args.get('ordem') or 'desc').strip().lower()
+        relator = (request.args.get('relator') or '').strip()
+        orgao = (request.args.get('orgao') or '').strip()
+        pos_ec = (request.args.get('pos_ec') or '').strip().lower() in {'1', 'true', 'sim'}
+
+        try:
+            ano_min = _parse_int_opcional('ano_min', 1988, 2100)
+            ano_max = _parse_int_opcional('ano_max', 1988, 2100)
+            timeline = obter_timeline_dispositivo(
+                slug.strip(),
+                categoria=categoria,
+                q=q,
+                ordem=ordem,
+                offset=0,
+                limit=100,
+                relator=relator,
+                orgao=orgao,
+                ano_min=ano_min,
+                ano_max=ano_max,
+                pos_ec=pos_ec,
+                caminho_banco=db_path(),
+            )
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+
+        if timeline is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+
+        notas_mapa = {n.dispositivo_slug: n for n in repo.listar_notas(usuario.uid)}
+        nota_disp = notas_mapa.get(timeline['dispositivo']['slug'])
+
+        filtros_ativos: list[str] = []
+        if categoria != 'todas':
+            filtros_ativos.append(f'Categoria: {categoria}')
+        if q:
+            filtros_ativos.append(f'Busca: "{q}"')
+        if relator:
+            filtros_ativos.append(f'Relator: {relator}')
+        if orgao:
+            filtros_ativos.append(f'Órgão: {orgao}')
+        if ano_min is not None or ano_max is not None:
+            filtros_ativos.append(f'Período: {ano_min or "—"} a {ano_max or "—"}')
+        if pos_ec:
+            filtros_ativos.append('Somente pós-EC')
+        filtros_resumo = ' · '.join(filtros_ativos)
+
+        if formato == 'md':
+            conteudo_md = gerar_dossie_markdown(
+                timeline,
+                nota=nota_disp,
+                base_url=base_url_publica(),
+                filtros_resumo=filtros_resumo,
+            )
+            resp = Response(conteudo_md, mimetype='text/markdown; charset=utf-8')
+            resp.headers['Content-Disposition'] = (
+                f'attachment; filename="dossie-{timeline["dispositivo"]["slug"]}.md"'
+            )
+            return resp
+
+        seo = seo_pagina_simples(
+            f'/api/conta/dossie/{timeline["dispositivo"]["slug"]}',
+            f'Dossiê · {timeline["dispositivo"]["rotulo_completo"]}',
+            f'Dossiê jurisprudencial de {timeline["dispositivo"]["rotulo_completo"]} (CF/88).',
+        )
+        return make_response(
+            render_template(
+                'dossie_impressao.html',
+                timeline=timeline,
+                nota=nota_disp,
+                filtros_resumo=filtros_resumo,
+                gerado_em_br=_formatar_data_iso_br(agora_utc_iso()),
+                base_url=base_url_publica().rstrip('/'),
+                **seo,
+            )
+        )
+
+    # --- Perfil & Direitos LGPD (Art. 18) ---
+
+    @app.patch('/api/conta/perfil')
+    def api_conta_atualizar_perfil() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        ident, usuario, _, repo = ctx
+        if 'nome' in corpo:
+            usuario.nome = str(corpo.get('nome') or '').strip()[:120]
+        if isinstance(corpo.get('lgpd_radar_optin'), bool):
+            usuario.lgpd_radar_optin = bool(corpo['lgpd_radar_optin'])
+        atualizado = repo.salvar_usuario(usuario)
+        return jsonify(gerenciador_auth.montar_payload_conta(ident, atualizado)), 200
+
+    @app.get('/api/conta/exportar-lgpd')
+    def api_conta_exportar_lgpd() -> tuple[Response, int] | Response:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        comp = competencia_utc()
+        uso_ia = repo.obter_uso_ia(usuario.uid, comp, limite=direitos.cota_ia_mensal)
+        pacote = {
+            'exportado_em': agora_utc_iso(),
+            'fundamento_legal': 'Lei nº 13.709/2018 (LGPD), art. 18, incisos II e V',
+            'usuario': usuario.to_dict(),
+            'direitos_atuais': direitos.to_dict(),
+            'uso_ia_atual': uso_ia.to_dict(),
+            'favoritos': [f.to_dict() for f in repo.listar_favoritos(usuario.uid)],
+            'notas': [n.to_dict() for n in repo.listar_notas(usuario.uid)],
+            'alertas': [a.to_dict() for a in repo.listar_alertas(usuario.uid)],
+        }
+        resp = jsonify(pacote)
+        resp.headers['Content-Disposition'] = (
+            f'attachment; filename="dados-lgpd-{usuario.uid}.json"'
+        )
+        return resp
+
+    @app.post('/api/conta/excluir')
+    def api_conta_excluir() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        confirmacao = str(corpo.get('confirmacao') or '').strip()
+        if confirmacao != FRASE_CONFIRMACAO_EXCLUSAO:
+            return (
+                jsonify(
+                    {
+                        'erro': (
+                            f'Confirmação inválida. Digite exatamente: {FRASE_CONFIRMACAO_EXCLUSAO}'
+                        ),
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+
+        _, usuario, _, repo = ctx
+
+        # 1. Cancela assinatura Stripe ativa (quando existir)
+        servico_billing = gerenciador_billing.obter_servico()
+        if servico_billing is not None and usuario.stripe_subscription_id:
+            try:
+                servico_billing.cancelar_assinatura_usuario(usuario)
+            except Exception as exc:
+                app.logger.warning(
+                    'Falha ao cancelar assinatura Stripe na exclusão LGPD (%s): %s',
+                    usuario.uid,
+                    exc,
+                )
+
+        # 2. Remove todos os documentos e subcoleções no Firestore
+        repo.excluir_usuario_completo(usuario.uid)
+
+        # 3. Remove usuário no Firebase Auth
+        provedor_auth = gerenciador_auth.obter_provedor_auth()
+        if provedor_auth is not None:
+            try:
+                provedor_auth.delete_user(usuario.uid)
+            except Exception as exc:
+                app.logger.warning(
+                    'Falha ao excluir usuário no Firebase Auth (%s): %s', usuario.uid, exc
+                )
+
+        # 4. Limpa sessão local
+        session.pop('fb_session', None)
+        session.pop('revisao_autenticado', None)
+        session.pop('revisor', None)
+        session.pop('csrf_token', None)
+        return jsonify({'ok': True, 'mensagem': 'Conta e dados excluídos com sucesso.'}), 200

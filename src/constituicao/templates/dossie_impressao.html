@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+</head>
+<body>
+  <main class="capa-wrap dossie-wrap" id="dossie-conteudo">
+    <article class="editorial-folha dossie-folha">
+      <div class="dossie-acoes-topo">
+        <a href="{{ url_for('ver_dispositivo', slug_dispositivo=timeline.dispositivo.slug) }}" class="btn-titulo-anterior">← Voltar ao dispositivo</a>
+        <button type="button" class="btn-proximo-titulo" id="btn-imprimir-dossie">Imprimir / Salvar em PDF</button>
+      </div>
+
+      <header class="leitor-cabecalho">
+        <p class="leitor-kicker">Dossiê Jurisprudencial · Constituição e o Supremo (Pro)</p>
+        <h1>{{ timeline.dispositivo.rotulo_completo }}</h1>
+        <p class="editorial-sub">
+          {{ timeline.julgados|length }} julgado{{ 's' if timeline.julgados|length != 1 else '' }} incluído{{ 's' if timeline.julgados|length != 1 else '' }}
+          {% if gerado_em_br %} · Gerado em {{ gerado_em_br }}{% endif %}
+          {% if filtros_resumo %} · Filtros: {{ filtros_resumo }}{% endif %}
+        </p>
+      </header>
+
+      <section class="dossie-bloco">
+        <h2>Texto constitucional</h2>
+        <blockquote class="dossie-texto-cf">{{ timeline.dispositivo.texto }}</blockquote>
+      </section>
+
+      {% if timeline.marcos_emenda %}
+      <section class="dossie-bloco">
+        <h2>Marcos de Emendas Constitucionais</h2>
+        <ul>
+          {% for m in timeline.marcos_emenda %}
+          <li><strong>{{ m.rotulo }}</strong> ({{ m.ano }}) — {{ m.texto_original }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if nota and nota.conteudo_md %}
+      <section class="dossie-bloco">
+        <h2>Anotações pessoais</h2>
+        <pre class="conta-nota-corpo">{{ nota.conteudo_md }}</pre>
+      </section>
+      {% endif %}
+
+      <section class="dossie-bloco">
+        <h2>Jurisprudência oficial do STF</h2>
+        {% for j in timeline.julgados %}
+        <article class="dossie-julgado">
+          <h3>{{ loop.index }}. {{ j.titulo }} <span class="dossie-cat">({{ j.cat_curto }})</span></h3>
+          <p class="dossie-meta">
+            {% if j.orgao %}{{ j.orgao }} · {% endif %}
+            {% if j.relator %}{{ j.relator }} · {% endif %}
+            {% if j.julgamento %}j. {{ j.julgamento }}{% endif %}
+            {% if j.publicacao %} · {{ j.publicacao }}{% endif %}
+            {% if j.tema %} · {{ j.tema }}{% endif %}
+          </p>
+          {% if j.sintese %}<p>{{ j.sintese }}</p>{% endif %}
+          {% if j.citacao %}<p class="dossie-citacao"><strong>Citação oficial:</strong> {{ j.citacao }}</p>{% endif %}
+          <p class="dossie-link">Link permanente: {{ base_url }}/cf/{{ timeline.dispositivo.slug }}?julgado={{ j.julgado_id }}</p>
+        </article>
+        {% endfor %}
+      </section>
+
+      <footer class="rodape-editorial">
+        <p><strong>Constituição e o Supremo</strong> — dossiê gerado exclusivamente sobre dados públicos oficiais do STF, sem vínculo institucional com o Tribunal.</p>
+      </footer>
+    </article>
+  </main>
+
+  <script src="{{ asset_url('js/conta.js') }}" defer></script>
+</body>
+</html>
