@@ -357,8 +357,10 @@ class RepositorioFirestore:
             'atualizado_em': str(dados.get('atualizado_em') or ''),
         }
 
-    def reservar_evento_stripe(self, event_id: str, tipo: str) -> bool:
-        doc_ref = self._db.collection('stripe_eventos').document(event_id)
+    def reservar_evento_stripe(
+        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+    ) -> bool:
+        doc_ref = self._db.collection('stripe_eventos').document(checkout_id or event_id)
         transacao = self._db.transaction()
 
         @firestore.transactional
@@ -381,17 +383,44 @@ class RepositorioFirestore:
         status: str,
         uid_afetado: str | None = None,
         erro: str | None = None,
+        checkout_id: str | None = None,
+        usuario: Usuario | None = None,
     ) -> None:
-        self._db.collection('stripe_eventos').document(event_id).set(
-            {
-                'event_id': event_id,
-                'status': status,
-                'uid_afetado': uid_afetado,
-                'erro': erro,
-                'processado_em': agora_utc_iso(),
-            },
-            merge=True,
-        )
+        evento = self._db.collection('stripe_eventos').document(checkout_id or event_id)
+
+        @firestore.transactional
+        def _concluir(tx: firestore.Transaction) -> None:
+            # A confirmação pode ter sido gravada mesmo se a resposta da RPC se perdeu.
+            dados = evento.get(transaction=tx).to_dict() or {}
+            if dados.get('status') == 'ok':
+                return
+            agora = agora_utc_iso()
+            if usuario is not None and status == 'ok':
+                tx.update(
+                    self._ref_usuario(usuario.uid),
+                    {
+                        'plano': usuario.plano,
+                        'status_assinatura': usuario.status_assinatura,
+                        'stripe_customer_id': usuario.stripe_customer_id,
+                        'stripe_subscription_id': usuario.stripe_subscription_id,
+                        'pro_ate': usuario.pro_ate,
+                        'carencia_ate': usuario.carencia_ate,
+                        'atualizado_em': agora,
+                    },
+                )
+            tx.set(
+                evento,
+                {
+                    'event_id': event_id,
+                    'status': status,
+                    'uid_afetado': uid_afetado,
+                    'erro': erro,
+                    'processado_em': agora,
+                },
+                merge=True,
+            )
+
+        _concluir(self._db.transaction())
 
     def listar_eventos_stripe(
         self, *, status: str | None = None, limite: int = 50

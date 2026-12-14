@@ -13,6 +13,8 @@ from typing import Any, Protocol
 from ..contas.modelos import Usuario, agora_utc_iso, parse_iso_utc
 from ..contas.repositorio import RepositorioContas
 
+EVENTOS_CHECKOUT = {'checkout.session.completed', 'checkout.session.async_payment_succeeded'}
+
 MAPA_STATUS_STRIPE: dict[str, str] = {
     'active': 'ativo',
     'trialing': 'ativo',
@@ -108,7 +110,8 @@ class ProvedorStripeReal:
         import stripe
 
         self._stripe = stripe
-        self._client = stripe.StripeClient(api_key)
+        cliente = stripe.StripeClient(api_key)
+        self._client = getattr(cliente, 'v1', cliente)
 
     def criar_cliente(self, *, email: str, nome: str, uid: str) -> str:
         cli = self._client.customers.create(
@@ -134,6 +137,7 @@ class ProvedorStripeReal:
             'line_items': [{'price': price_id, 'quantity': 1}],
             'allow_promotion_codes': True,
             'tax_id_collection': {'enabled': True},
+            'customer_update': {'name': 'auto', 'address': 'auto'},
             'client_reference_id': uid,
             'metadata': {'uid': uid, 'plano': plano},
             'success_url': success_url,
@@ -326,19 +330,20 @@ class ServicoBillingStripe:
             return self._repo.obter_usuario_por_stripe_customer(customer)
         return None
 
-    def _extrair_price_id_sub(self, obj: dict[str, Any]) -> str | None:
-        items = obj.get('items')
-        if isinstance(items, dict):
-            dados = items.get('data') or []
-            if dados and isinstance(dados[0], dict):
-                price = dados[0].get('price')
-                if isinstance(price, dict) and price.get('id'):
-                    return str(price['id'])
-        return None
+    def _item_assinatura(self, obj: dict[str, Any]) -> tuple[str | None, str | None]:
+        """Usa o período do preço contratado e aceita webhooks anteriores à API Basil."""
+        fim_legado = _ts_para_iso(obj.get('current_period_end'))
+        for item in (obj.get('items') or {}).get('data') or []:
+            price = item.get('price') or {}
+            plano = self._planos.plano_por_price_id(price.get('id'))
+            if plano:
+                return plano, _ts_para_iso(item.get('current_period_end')) or fim_legado
+        return None, fim_legado
 
-    def _aplicar_evento(
+    def _preparar_evento(
         self, tipo: str, obj: dict[str, Any], *, agora: dt.datetime
-    ) -> tuple[str, str | None]:
+    ) -> tuple[str, Usuario | None]:
+        """Calcula a alteração sem persistir antes da confirmação do webhook."""
         usuario = self._localizar_usuario_evento(obj)
         if usuario is None:
             return 'ignorado', None
@@ -347,31 +352,28 @@ class ServicoBillingStripe:
         if customer and not usuario.stripe_customer_id:
             usuario.stripe_customer_id = customer
 
-        if tipo == 'checkout.session.completed':
+        if tipo in EVENTOS_CHECKOUT:
             mode = str(obj.get('mode') or '').strip()
             meta = obj.get('metadata') if isinstance(obj.get('metadata'), dict) else {}
             plano_meta = str(meta.get('plano') or '').strip()
-            if mode == 'payment':
-                if str(obj.get('payment_status') or '') == 'paid':
-                    atual_ate = parse_iso_utc(usuario.pro_ate)
-                    base_data = atual_ate if (atual_ate and atual_ate > agora) else agora
-                    novo_fim = base_data + dt.timedelta(days=self._planos.dias_passe_pix)
-                    usuario.plano = 'pro_pix_anual'
-                    usuario.status_assinatura = 'ativo'
-                    usuario.pro_ate = (
-                        novo_fim.replace(microsecond=0).isoformat().replace('+00:00', 'Z')
-                    )
-                    usuario.carencia_ate = None
-            elif mode == 'subscription':
+            if obj.get('payment_status') not in {'paid', 'no_payment_required'}:
+                return 'ignorado', usuario
+            if mode == 'payment' and plano_meta == 'pro_pix_anual':
+                atual_ate = parse_iso_utc(usuario.pro_ate)
+                base_data = atual_ate if (atual_ate and atual_ate > agora) else agora
+                novo_fim = base_data + dt.timedelta(days=self._planos.dias_passe_pix)
+                usuario.plano = 'pro_pix_anual'
+                usuario.pro_ate = novo_fim.replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+            elif mode == 'subscription' and plano_meta in {'pro_mensal', 'pro_anual'}:
                 sub_id = str(obj.get('subscription') or '').strip()
                 if sub_id:
                     usuario.stripe_subscription_id = sub_id
-                if plano_meta in {'pro_mensal', 'pro_anual'}:
-                    usuario.plano = plano_meta
-                usuario.status_assinatura = 'ativo'
-                usuario.carencia_ate = None
-            self._repo.salvar_usuario(usuario)
-            return 'ok', usuario.uid
+                usuario.plano = plano_meta
+            else:
+                return 'ignorado', usuario
+            usuario.status_assinatura = 'ativo'
+            usuario.carencia_ate = None
+            return 'ok', usuario
 
         if tipo in {'customer.subscription.created', 'customer.subscription.updated'}:
             sub_id = str(obj.get('id') or '').strip()
@@ -379,26 +381,22 @@ class ServicoBillingStripe:
                 usuario.stripe_subscription_id = sub_id
             status_stripe = str(obj.get('status') or '').strip()
             usuario.status_assinatura = MAPA_STATUS_STRIPE.get(status_stripe, 'inativo')
-            price_id = self._extrair_price_id_sub(obj)
-            plano_res = self._planos.plano_por_price_id(price_id)
+            plano_res, fim_iso = self._item_assinatura(obj)
             if plano_res:
                 usuario.plano = plano_res
-            fim_iso = _ts_para_iso(obj.get('current_period_end'))
             if fim_iso:
                 usuario.pro_ate = fim_iso
             if usuario.status_assinatura == 'ativo':
                 usuario.carencia_ate = None
-            self._repo.salvar_usuario(usuario)
-            return 'ok', usuario.uid
+            return 'ok', usuario
 
         if tipo == 'customer.subscription.deleted':
             usuario.status_assinatura = 'cancelado'
             usuario.carencia_ate = None
-            fim_iso = _ts_para_iso(obj.get('current_period_end'))
+            _, fim_iso = self._item_assinatura(obj)
             if fim_iso:
                 usuario.pro_ate = fim_iso
-            self._repo.salvar_usuario(usuario)
-            return 'ok', usuario.uid
+            return 'ok', usuario
 
         if tipo == 'invoice.payment_succeeded':
             usuario.status_assinatura = 'ativo'
@@ -409,8 +407,7 @@ class ServicoBillingStripe:
                 fim_iso = _ts_para_iso(periodo.get('end'))
                 if fim_iso:
                     usuario.pro_ate = fim_iso
-            self._repo.salvar_usuario(usuario)
-            return 'ok', usuario.uid
+            return 'ok', usuario
 
         if tipo == 'invoice.payment_failed':
             usuario.status_assinatura = 'em_atraso'
@@ -418,10 +415,9 @@ class ServicoBillingStripe:
             usuario.carencia_ate = (
                 carencia.replace(microsecond=0).isoformat().replace('+00:00', 'Z')
             )
-            self._repo.salvar_usuario(usuario)
-            return 'ok', usuario.uid
+            return 'ok', usuario
 
-        return 'ignorado', usuario.uid
+        return 'ignorado', usuario
 
     def processar_webhook(
         self,
@@ -438,20 +434,31 @@ class ServicoBillingStripe:
         if not event_id or not tipo:
             raise AssinaturaWebhookInvalidaError('Evento Stripe sem id ou type.')
 
-        reservado = self._repo.reservar_evento_stripe(event_id, tipo)
+        obj = (
+            evento.get('data', {}).get('object', {}) if isinstance(evento.get('data'), dict) else {}
+        )
+        # Confirmações distintas do mesmo Checkout não podem somar dois passes.
+        checkout_id = None
+        if (
+            tipo in EVENTOS_CHECKOUT
+            and obj.get('mode') == 'payment'
+            and obj.get('payment_status') in {'paid', 'no_payment_required'}
+        ):
+            checkout_id = obj.get('id')
+        reservado = self._repo.reservar_evento_stripe(event_id, tipo, checkout_id=checkout_id)
         if not reservado:
             return {'status': 'duplicado', 'event_id': event_id, 'tipo': tipo}
 
         ref_agora = agora.astimezone(dt.UTC) if agora else dt.datetime.now(dt.UTC)
-        obj = (
-            evento.get('data', {}).get('object', {}) if isinstance(evento.get('data'), dict) else {}
-        )
         try:
-            status_final, uid_afetado = self._aplicar_evento(tipo, obj, agora=ref_agora)
+            status_final, usuario = self._preparar_evento(tipo, obj, agora=ref_agora)
+            uid_afetado = usuario.uid if usuario else None
             self._repo.concluir_evento_stripe(
                 event_id,
                 status=status_final,
                 uid_afetado=uid_afetado,
+                checkout_id=checkout_id,
+                usuario=usuario if status_final == 'ok' else None,
             )
             return {
                 'status': status_final,
@@ -460,7 +467,9 @@ class ServicoBillingStripe:
                 'uid_afetado': uid_afetado,
             }
         except Exception as exc:
-            self._repo.concluir_evento_stripe(event_id, status='erro', erro=str(exc))
+            self._repo.concluir_evento_stripe(
+                event_id, status='erro', erro=str(exc), checkout_id=checkout_id
+            )
             raise
 
     def reconciliar_assinatura_usuario(self, uid: str) -> Usuario | None:
@@ -471,7 +480,11 @@ class ServicoBillingStripe:
         sub = self._stripe.obter_assinatura(usuario.stripe_subscription_id)
         if not sub:
             return usuario
-        self._aplicar_evento('customer.subscription.updated', sub, agora=dt.datetime.now(dt.UTC))
+        status, atualizado = self._preparar_evento(
+            'customer.subscription.updated', sub, agora=dt.datetime.now(dt.UTC)
+        )
+        if status == 'ok' and atualizado is not None and atualizado.uid == uid:
+            self._repo.salvar_usuario(atualizado)
         return self._repo.obter_usuario(uid)
 
     def cancelar_assinatura_usuario(self, usuario: Usuario) -> bool:

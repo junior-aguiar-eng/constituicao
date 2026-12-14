@@ -7,10 +7,13 @@ import hashlib
 import hmac
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from constituicao.billing.stripe_client import ProvedorStripeMemoria
+from constituicao.billing.stripe_client import ProvedorStripeMemoria, ProvedorStripeReal
 from constituicao.contas.auth_firebase import IdentidadeFirebase, ProvedorAuthMemoria
 from constituicao.contas.modelos import calcular_direitos_plano
 from constituicao.contas.repositorio import RepositorioMemoria
@@ -146,6 +149,127 @@ class BillingStripeS2Test(unittest.TestCase):
         r_portal = self.client.post('/api/billing/portal', headers={'X-CSRF-Token': csrf})
         self.assertEqual(r_portal.status_code, 200)
         self.assertTrue(r_portal.get_json()['portal_url'].startswith('https://billing.stripe.com/'))
+
+    def test_checkout_com_cliente_existente_permite_nome_e_endereco_fiscal(self):
+        with patch('stripe.StripeClient') as sdk:
+            cliente = sdk.return_value
+            criar = cliente.v1.checkout.sessions.create
+            criar.return_value = SimpleNamespace(url='https://checkout.stripe.com/test')
+            provedor = ProvedorStripeReal('teste')
+            provedor.criar_sessao_checkout(
+                customer_id='cus_teste',
+                price_id='price_mensal_123',
+                mode='subscription',
+                payment_method_types=None,
+                uid='uid-leitor',
+                plano='pro_mensal',
+                success_url='https://example.com/sucesso',
+                cancel_url='https://example.com/cancelado',
+            )
+            params = criar.call_args.kwargs['params']
+            self.assertTrue(params['tax_id_collection']['enabled'])
+            self.assertEqual(params.get('customer_update', {}).get('name'), 'auto')
+            self.assertEqual(params.get('customer_update', {}).get('address'), 'auto')
+
+    def _checkout_assinado(self, evento, status, plano):
+        pix = plano == 'pro_pix_anual'
+        sessao = {
+            'object': 'checkout.session',
+            'id': 'cs_test_checkout',
+            'customer': 'cus_teste',
+            'mode': 'payment' if pix else 'subscription',
+            'payment_status': status,
+            'metadata': {'uid': 'uid-leitor', 'plano': plano},
+        }
+        corpo = json.dumps(
+            {
+                'object': 'event',
+                'id': f'evt_{evento}_{status}',
+                'type': f'checkout.session.{evento}',
+                'data': {'object': sessao},
+            }
+        ).encode()
+        assinatura = _assinar_stripe(corpo, self.webhook_secret, int(time.time()))
+        resposta = self.client.post(
+            '/api/billing/webhook', data=corpo, headers={'Stripe-Signature': assinatura}
+        )
+        self.assertEqual(resposta.status_code, 200)
+        return self.repo.obter_usuario('uid-leitor')
+
+    def test_checkout_sem_pagamento_nao_libera_assinatura(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        for evento in ('completed', 'async_payment_failed'):
+            usuario = self._checkout_assinado(evento, 'unpaid', 'pro_mensal')
+            self.assertFalse(calcular_direitos_plano(usuario).eh_pro)
+
+    def test_pagamento_pix_assincrono_ativa_uma_vez_por_sessao(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        pendente = self._checkout_assinado('completed', 'unpaid', 'pro_pix_anual')
+        self.assertFalse(calcular_direitos_plano(pendente).eh_pro)
+        pago = self._checkout_assinado('async_payment_succeeded', 'paid', 'pro_pix_anual')
+        self.assertTrue(calcular_direitos_plano(pago).eh_pro)
+        self.assertIsNotNone(pago.pro_ate)
+        repetido = self._checkout_assinado('completed', 'paid', 'pro_pix_anual')
+        self.assertEqual(repetido.pro_ate, pago.pro_ate)
+
+    def test_pix_reentrega_apos_falha_ao_concluir_evento_nao_duplica_passe(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        concluir = self.repo.concluir_evento_stripe
+
+        def falhar_ao_confirmar(*args, **kwargs):
+            if kwargs['status'] == 'ok':
+                raise OSError('Falha simulada na confirmação')
+            return concluir(*args, **kwargs)
+
+        with (
+            patch.object(self.repo, 'concluir_evento_stripe', falhar_ao_confirmar),
+            self.assertRaises(OSError),
+        ):
+            self._checkout_assinado('completed', 'paid', 'pro_pix_anual')
+        self.assertIsNone(self.repo.obter_usuario('uid-leitor').pro_ate)
+        pago = self._checkout_assinado('completed', 'paid', 'pro_pix_anual')
+        self.assertEqual(pago.plano, 'pro_pix_anual')
+        vencimento = dt.datetime.fromisoformat(pago.pro_ate)
+        self.assertLess(
+            abs(vencimento - dt.datetime.now(dt.UTC) - dt.timedelta(days=365)),
+            dt.timedelta(seconds=10),
+        )
+
+    def test_webhook_sdk_stripe_periodo_no_item_da_assinatura(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        for acao, status in [('updated', 'active'), ('deleted', 'canceled')]:
+            with self.subTest(acao=acao):
+                item = {'price': {'id': 'price_anual_456'}, 'current_period_end': 1893456000}
+                evento = {
+                    'object': 'event',
+                    'id': f'evt_{acao}',
+                    'type': f'customer.subscription.{acao}',
+                    'data': {
+                        'object': {
+                            'object': 'subscription',
+                            'id': 'sub_teste',
+                            'customer': 'cus_teste',
+                            'metadata': {'uid': 'uid-leitor'},
+                            'status': status,
+                            'items': {'object': 'list', 'data': [item]},
+                        }
+                    },
+                }
+                corpo = json.dumps(evento).encode()
+                assinatura = _assinar_stripe(corpo, self.webhook_secret, int(time.time()))
+                resp = self.client.post(
+                    '/api/billing/webhook', data=corpo, headers={'Stripe-Signature': assinatura}
+                )
+                self.assertEqual(resp.status_code, 200)
+                usuario = self.repo.obter_usuario('uid-leitor')
+                self.assertEqual(usuario.plano, 'pro_anual')
+                self.assertEqual(usuario.pro_ate, '2030-01-01T00:00:00Z')
+                usuario.pro_ate = None
+                self.repo.salvar_usuario(usuario)
 
     def test_webhooks_hmac_idempotencia_pix_assinatura_carencia_e_cancelamento(self):
         self._logar_leitor()
