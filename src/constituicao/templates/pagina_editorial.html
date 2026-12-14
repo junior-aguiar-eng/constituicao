@@ -23,6 +23,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
   {% for bloco_ld in seo_jsonld %}
   <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
   {% endfor %}

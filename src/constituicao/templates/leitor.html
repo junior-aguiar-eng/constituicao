@@ -23,6 +23,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
   {% for bloco_ld in seo_jsonld %}
   <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
   {% endfor %}
@@ -33,7 +36,7 @@
   <header class="topo">
     <div class="topo-interno">
       <div class="barra">
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="marca" aria-label="Constituição e o Supremo">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="6" fill="#174b3a"/>
             <path d="M9 8h6v16H9z" fill="#f6f7f3"/>

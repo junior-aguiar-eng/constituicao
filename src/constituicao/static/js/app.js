@@ -86,6 +86,7 @@
   }
 
   function atualizarLayoutSumario() {
+    if (!elWorkspace) return;
     elWorkspace.classList.toggle('sem-sumario', !estado.sumarioAberto);
     if (btnToggleSumario) btnToggleSumario.setAttribute('aria-pressed', String(estado.sumarioAberto));
     if (btnLeituraFocada) btnLeituraFocada.setAttribute('aria-pressed', String(!estado.sumarioAberto));
@@ -1037,27 +1038,42 @@
   });
 
   // Inicialização
-  try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
-  atualizarLayoutSumario();
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState(
-      { abertoId: INICIAL.abertoId || null, destaqueJulgado: INICIAL.destaqueJulgado || null },
-      '',
-      window.location.pathname + window.location.search,
-    );
-  }
-  if (INICIAL.abertoId) {
-    abrirDispositivo(INICIAL.abertoId, {
-      rolar: true,
-      destaqueJulgado: INICIAL.destaqueJulgado || null,
-      dadosIniciais: INICIAL.timelineInicial || null,
-      atualizarUrl: false,
-    });
-  } else if (INICIAL.rolarParaId) {
-    document.getElementById(INICIAL.rolarParaId)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    });
+  if (INICIAL.modoCapa) {
+    const linkContinuar = document.getElementById('link-continuar-leitura');
+    if (linkContinuar) {
+      try {
+        const ultimo = window.localStorage.getItem(STORAGE_ULTIMO_TITULO);
+        const mapa = INICIAL.secoesMapa || {};
+        if (ultimo && mapa[ultimo]) {
+          linkContinuar.href = `/titulo/${encodeURIComponent(ultimo)}`;
+          linkContinuar.textContent = `Continuar em ${mapa[ultimo]} →`;
+          linkContinuar.hidden = false;
+        }
+      } catch { /* noop */ }
+    }
+  } else {
+    try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
+    atualizarLayoutSumario();
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(
+        { abertoId: INICIAL.abertoId || null, destaqueJulgado: INICIAL.destaqueJulgado || null },
+        '',
+        window.location.pathname + window.location.search,
+      );
+    }
+    if (INICIAL.abertoId) {
+      abrirDispositivo(INICIAL.abertoId, {
+        rolar: true,
+        destaqueJulgado: INICIAL.destaqueJulgado || null,
+        dadosIniciais: INICIAL.timelineInicial || null,
+        atualizarUrl: false,
+      });
+    } else if (INICIAL.rolarParaId) {
+      document.getElementById(INICIAL.rolarParaId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
   }
 
   // Suporte ao parâmetro ?q= (SearchAction do Google)

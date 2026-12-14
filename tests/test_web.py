@@ -29,13 +29,18 @@ class WebAppSinteticoTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_rotas_html_headers_seguranca_e_invariantes_visuais(self):
-        # Raiz redireciona para titulo-1 por padrão
+        # Raiz renderiza capa editorial sóbria (200 OK, read-only, sem Set-Cookie)
         r_root = self.client.get('/')
-        self.assertEqual(r_root.status_code, 302)
-        self.assertTrue(r_root.headers['Location'].endswith('/titulo/titulo-1'))
+        self.assertEqual(r_root.status_code, 200)
+        self.assertNotIn('Set-Cookie', r_root.headers)
+        self.assertIn('public', r_root.headers.get('Cache-Control', ''))
         self.assertEqual(r_root.headers['X-Frame-Options'], 'DENY')
         self.assertEqual(r_root.headers['X-Content-Type-Options'], 'nosniff')
         self.assertIn("default-src 'self'", r_root.headers['Content-Security-Policy'])
+        html_root = r_root.get_data(as_text=True)
+        self.assertIn('Constituição e o Supremo', html_root)
+        self.assertIn('/titulo/titulo-1', html_root)
+        self.assertNotIn('tl-ano-no', html_root)
 
         # Página de título renderiza exclusivamente o título ativo + pergunta final + nota editorial
         r_tit = self.client.get('/titulo/titulo-1')
@@ -364,6 +369,41 @@ class WebAppSinteticoTest(unittest.TestCase):
 
         js = (RAIZ / 'src/constituicao/static/js/app.js').read_text(encoding='utf-8')
         self.assertIn('formatarCitacaoForense', js)
+
+    def test_capa_editorial_raiz_newsletter_e_analytics_csp(self):
+        app_growth = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+                'NEWSLETTER_ACTION': 'https://buttondown.com/api/emails/embed-subscribe/cf-stf',
+                'ANALYTICS_SCRIPT_SRC': 'https://plausible.io/js/script.js',
+                'ANALYTICS_DOMAIN': 'constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_growth.test_client()
+        r = c.get('/')
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn('Set-Cookie', r.headers)
+        html = r.get_data(as_text=True)
+        self.assertIn('<link rel="canonical" href="https://constituicaoeosupremo.com.br/">', html)
+        self.assertIn('Radar Semanal do Supremo', html)
+        self.assertIn('action="https://buttondown.com/api/emails/embed-subscribe/cf-stf"', html)
+        self.assertIn('src="https://plausible.io/js/script.js"', html)
+        self.assertIn('data-domain="constituicaoeosupremo.com.br"', html)
+        self.assertIn('/cf/art-1', html)
+        self.assertIn('/sumulas-vinculantes', html)
+
+        csp = r.headers['Content-Security-Policy']
+        self.assertIn('https://buttondown.com', csp)
+        self.assertIn('https://plausible.io', csp)
+
+        # Sitemap inclui a raiz com prioridade 1.0
+        sm = c.get('/sitemap.xml').get_data(as_text=True)
+        self.assertIn(
+            '<url><loc>https://constituicaoeosupremo.com.br/</loc><priority>1.0</priority></url>',
+            sm,
+        )
 
 
 @unittest.skipUnless(

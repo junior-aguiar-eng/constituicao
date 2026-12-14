@@ -13,6 +13,7 @@ import unicodedata
 from collections import deque
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
 
 from flask import (
@@ -35,6 +36,7 @@ from . import SCHEMA_VERSION
 from .consultas import (
     buscar_global,
     listar_atualizacoes_editoriais,
+    listar_dispositivos_destaque,
     listar_secoes,
     listar_slugs_para_sitemap,
     listar_sumulas_vinculantes,
@@ -78,6 +80,42 @@ RE_LEAD_DISPOSITIVO = re.compile(
 )
 
 SECAO_PADRAO = 'titulo-1'
+
+
+def _origem_https_segura(url: str) -> str | None:
+    """Extrai origem `https://host` validada para diretivas CSP (rejeita esquemas inseguros)."""
+    if not url:
+        return None
+    parsed = urlparse(url.strip())
+    if parsed.scheme != 'https' or not parsed.netloc or any(c.isspace() for c in parsed.netloc):
+        return None
+    return f'https://{parsed.netloc}'
+
+
+def _montar_csp(*, newsletter_action: str = '', analytics_script_src: str = '') -> str:
+    form_actions = ["'self'"]
+    script_srcs = ["'self'"]
+    connect_srcs = ["'self'"]
+
+    origem_news = _origem_https_segura(newsletter_action)
+    if origem_news:
+        form_actions.append(origem_news)
+
+    origem_analytics = _origem_https_segura(analytics_script_src)
+    if origem_analytics:
+        script_srcs.append(origem_analytics)
+        connect_srcs.append(origem_analytics)
+
+    return (
+        "default-src 'self'; "
+        "img-src 'self' data:; "
+        "style-src 'self'; "
+        f'script-src {" ".join(script_srcs)}; '
+        f'connect-src {" ".join(connect_srcs)}; '
+        "base-uri 'self'; "
+        "frame-ancestors 'none'; "
+        f'form-action {" ".join(form_actions)}'
+    )
 
 
 def _normalizar_ssr(texto: str) -> str:
@@ -155,11 +193,17 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     env_atual = (os.environ.get('CONSTITUICAO_ENV') or 'development').strip().lower()
     eh_producao = env_atual == 'production'
     public_url_env = (os.environ.get('CONSTITUICAO_PUBLIC_URL') or '').strip().rstrip('/')
+    newsletter_env = (os.environ.get('CONSTITUICAO_NEWSLETTER_ACTION') or '').strip()
+    analytics_src_env = (os.environ.get('CONSTITUICAO_ANALYTICS_SCRIPT') or '').strip()
+    analytics_dom_env = (os.environ.get('CONSTITUICAO_ANALYTICS_DOMAIN') or '').strip()
     app.config.update(
         SECRET_KEY=secret_env or secrets.token_hex(32),
         DB_PATH=caminho_banco_padrao(),
         REVISAO_TOKEN=revisao_token_env,
         PUBLIC_BASE_URL=public_url_env,
+        NEWSLETTER_ACTION=newsletter_env,
+        ANALYTICS_SCRIPT_SRC=analytics_src_env,
+        ANALYTICS_DOMAIN=analytics_dom_env,
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
         SESSION_COOKIE_NAME='__session',
@@ -193,6 +237,15 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         return f'{base_static}?v={v}' if v else base_static
 
     app.jinja_env.globals['asset_url'] = asset_url
+
+    @app.context_processor
+    def injetar_telemetria_opcional() -> dict[str, str]:
+        src_cfg = str(app.config.get('ANALYTICS_SCRIPT_SRC') or '').strip()
+        src_seguro = src_cfg if _origem_https_segura(src_cfg) else ''
+        return {
+            'analytics_script_src': src_seguro,
+            'analytics_domain': str(app.config.get('ANALYTICS_DOMAIN') or '').strip(),
+        }
 
     # Rate-limit em memória para tentativas falhas de login editorial (por IP)
     max_tentativas_login = 10
@@ -262,7 +315,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.after_request
     def aplicar_headers_seguranca(resp: Response) -> Response:
-        resp.headers.setdefault('Content-Security-Policy', CSP_PADRAO)
+        csp_dinamica = _montar_csp(
+            newsletter_action=str(app.config.get('NEWSLETTER_ACTION') or ''),
+            analytics_script_src=str(app.config.get('ANALYTICS_SCRIPT_SRC') or ''),
+        )
+        resp.headers.setdefault('Content-Security-Policy', csp_dinamica)
         resp.headers.setdefault('X-Frame-Options', 'DENY')
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -485,9 +542,48 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     @app.get('/')
     def inicio() -> Response:
         secoes = listar_secoes(caminho_banco=db_path())
-        ids_validos = {s['id'] for s in secoes}
-        destino = SECAO_PADRAO if SECAO_PADRAO in ids_validos else secoes[0]['id']
-        return redirect(url_for('ver_titulo', slug=destino), code=302)
+        stats = obter_estatisticas_gerais(caminho_banco=db_path())
+        destaques = listar_dispositivos_destaque(limite=6, caminho_banco=db_path())
+        base = base_url_publica()
+        canonical_url = f'{base}/'
+        og_image_url = f'{base}{asset_url("img/og-card.png")}'
+        newsletter_cfg = str(app.config.get('NEWSLETTER_ACTION') or '').strip()
+        newsletter_segura = newsletter_cfg if _origem_https_segura(newsletter_cfg) else ''
+        website_ld = {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': 'Constituição e o Supremo',
+            'url': canonical_url,
+            'inLanguage': 'pt-BR',
+            'potentialAction': {
+                '@type': 'SearchAction',
+                'target': f'{base}/titulo/titulo-1?q={{search_term_string}}',
+                'query-input': 'required name=search_term_string',
+            },
+        }
+        estado_inicial = {
+            'secaoId': None,
+            'modoCapa': True,
+            'secoesMapa': {s['id']: s['rotulo_curto'] for s in secoes},
+        }
+        return make_response(
+            render_template(
+                'inicio.html',
+                secoes=secoes,
+                stats=stats,
+                destaques=destaques,
+                newsletter_action=newsletter_segura,
+                estado_inicial=estado_inicial,
+                canonical_url=canonical_url,
+                seo_titulo='Constituição e o Supremo · CF/88 com linhas do tempo do STF',
+                seo_descricao=(
+                    'Estude a Constituição Federal de 1988 com linhas do tempo '
+                    'jurisprudenciais oficiais do STF por artigo, parágrafo, inciso e alínea.'
+                ),
+                og_image_url=og_image_url,
+                seo_jsonld=[website_ld],
+            )
+        )
 
     @app.get('/robots.txt')
     def robots_txt() -> Response:
@@ -509,6 +605,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         linhas = [
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+            f'  <url><loc>{xml_escape(f"{base}/")}</loc><priority>1.0</priority></url>',
         ]
         for rota_hub, prio in (
             ('/sumulas-vinculantes', '0.9'),
