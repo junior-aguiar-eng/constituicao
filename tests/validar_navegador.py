@@ -170,7 +170,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     )
                     _checar_sem_overflow(page, f'{nome_vp}/proximo-titulo')
 
-                    # 4. Paginação progressiva 6 + 10 em dispositivo denso (SSR hidratado sem duplicar)
+                    # 4. Paginação progressiva 6 + 10 em dispositivo denso (SSR sem duplicação)
                     alvo_denso = '/cf/art-5-inc-lv' if usando_base_completa else '/cf/art-1'
                     page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
                     page.locator('.cf-bloco.aberto .tl-card').first.wait_for(state='visible')
