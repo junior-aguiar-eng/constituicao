@@ -1,0 +1,247 @@
+"""Validação visual e funcional E2E em navegador real (Playwright: 1440, 768 e 360 px).
+
+Execução local recomendada:
+    uv run --with playwright python -X utf8 tests/validar_navegador.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+from werkzeug.serving import make_server
+
+RAIZ = Path(__file__).resolve().parents[1]
+BANCO_LOCAL = RAIZ / 'instance' / 'cf-stf.sqlite3'
+
+VIEWPORTS: tuple[tuple[str, int, int], ...] = (
+    ('desktop', 1440, 920),
+    ('tablet', 768, 1024),
+    ('mobile', 360, 800),
+)
+
+
+def _garantir_banco() -> tuple[Path, tempfile.TemporaryDirectory[str] | None]:
+    if BANCO_LOCAL.is_file():
+        return BANCO_LOCAL, None
+    from constituicao.ingestao import ingerir_dados
+    from test_consultas import _payload_denso
+
+    tmp = tempfile.TemporaryDirectory()
+    banco = Path(tmp.name) / 'cf-stf-e2e.sqlite3'
+    ingerir_dados(_payload_denso(18), banco, ano_maximo=2026)
+    return banco, tmp
+
+
+def _lancar_navegador(playwright_ctx):
+    for canal in ('chrome', 'msedge', None):
+        try:
+            if canal:
+                return playwright_ctx.chromium.launch(channel=canal, headless=True)
+            return playwright_ctx.chromium.launch(headless=True)
+        except Exception:
+            continue
+    raise RuntimeError(
+        'Nenhum navegador Chromium/Chrome/Edge disponível para o Playwright. '
+        'Instale com `uv run --with playwright playwright install chromium`.'
+    )
+
+
+def _checar_sem_overflow(page, contexto: str) -> None:
+    medidas = page.evaluate(
+        '() => ({ scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth })'
+    )
+    if medidas['scrollW'] > medidas['innerW'] + 1:
+        raise AssertionError(
+            f'Overflow horizontal em {contexto}: '
+            f'scrollWidth={medidas["scrollW"]} > innerWidth={medidas["innerW"]}'
+        )
+
+
+def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise SystemExit(
+            'Playwright não instalado. Execute com:\n'
+            '  uv run --with playwright python -X utf8 tests/validar_navegador.py'
+        ) from exc
+
+    from constituicao.web import criar_app
+
+    banco, tmp_dir = _garantir_banco()
+    usando_base_completa = banco == BANCO_LOCAL
+    app = criar_app({'TESTING': False, 'DB_PATH': banco})
+    servidor = make_server('127.0.0.1', 0, app, threaded=True)
+    porta = servidor.server_port
+    base_url = f'http://127.0.0.1:{porta}'
+
+    thread = threading.Thread(target=servidor.serve_forever, daemon=True)
+    thread.start()
+
+    erros_console: list[str] = []
+    erros_pagina: list[str] = []
+    falhas_rede: list[str] = []
+
+    try:
+        with sync_playwright() as p:
+            browser = _lancar_navegador(p)
+            try:
+                for nome_vp, largura, altura in VIEWPORTS:
+                    context = browser.new_context(viewport={'width': largura, 'height': altura})
+                    page = context.new_page()
+                    page.on(
+                        'console',
+                        lambda msg, vp=nome_vp: (
+                            erros_console.append(f'[{vp}] {msg.text}')
+                            if msg.type == 'error'
+                            else None
+                        ),
+                    )
+                    page.on(
+                        'pageerror',
+                        lambda exc, vp=nome_vp: erros_pagina.append(f'[{vp}] {exc}'),
+                    )
+                    page.on(
+                        'response',
+                        lambda resp, vp=nome_vp: (
+                            falhas_rede.append(f'[{vp}] {resp.status} {resp.url}')
+                            if resp.status >= 400
+                            else None
+                        ),
+                    )
+
+                    # 1. Abre raiz -> redireciona para Título I
+                    page.goto(f'{base_url}/', wait_until='networkidle')
+                    assert '/titulo/titulo-1' in page.url, f'URL inesperada: {page.url}'
+                    assert 'Constituição e o Supremo' in page.locator('.marca-nome').inner_text()
+                    assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
+                    assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
+                    _checar_sem_overflow(page, f'{nome_vp}/titulo-1')
+
+                    # 1b. Recolher e reabrir sublista do título ativo no sumário (desktop)
+                    if nome_vp == 'desktop':
+                        btn_sec = page.locator('.toc-secao-btn[aria-current="true"]')
+                        sub_sec = page.locator('#toc-sublista-ativa')
+                        assert sub_sec.is_visible(), (
+                            'Sublista do título ativo deveria iniciar visível.'
+                        )
+                        btn_sec.click()
+                        assert not sub_sec.is_visible(), (
+                            'Clicar no título ativo deveria recolher a sublista.'
+                        )
+                        assert btn_sec.get_attribute('aria-expanded') == 'false'
+                        btn_sec.click()
+                        assert sub_sec.is_visible(), 'Clicar novamente deveria reabrir a sublista.'
+                        assert btn_sec.get_attribute('aria-expanded') == 'true'
+
+                    # 2. Linha do tempo inline + trava de 1 dispositivo aberto por vez
+                    botoes = page.locator('[data-acao="alternar-timeline"]')
+                    assert botoes.count() >= 2, 'Esperava ao menos 2 dispositivos com julgados.'
+                    botoes.nth(0).click()
+                    page.locator('.cf-bloco.aberto .inline-tl .tl-eixo').wait_for(state='visible')
+                    assert page.locator('.cf-bloco.aberto').count() == 1
+                    _checar_sem_overflow(page, f'{nome_vp}/timeline-aberta')
+
+                    # Abrir 2º dispositivo recolhe automaticamente o 1º
+                    botoes.nth(1).click()
+                    page.locator('.cf-bloco.aberto .inline-tl .tl-eixo').wait_for(state='visible')
+                    assert page.locator('.cf-bloco.aberto').count() == 1
+
+                    # Recolher ↑ fecha a timeline
+                    page.locator('.inline-tl-topo .btn-recolher').click()
+                    assert page.locator('.cf-bloco.aberto').count() == 0
+
+                    # 3. Troca de título (saída de cena + scrollY = 0)
+                    page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+                    assert page.locator('.fim-titulo h2').inner_text() == (
+                        'Quer seguir para o próximo título?'
+                    )
+                    page.locator('.btn-proximo-titulo').click()
+                    page.wait_for_load_state('networkidle')
+                    scroll_y = page.evaluate('window.scrollY')
+                    assert scroll_y == 0, f'Esperava scrollY=0 após trocar título, veio {scroll_y}'
+                    assert 'Título I — Dos Princípios Fundamentais' not in (
+                        page.locator('#titulo-secao-atual').inner_text()
+                    )
+                    _checar_sem_overflow(page, f'{nome_vp}/proximo-titulo')
+
+                    # 4. Paginação progressiva 6 + 10 em dispositivo denso
+                    alvo_denso = '/cf/art-5-inc-lv' if usando_base_completa else '/cf/art-1'
+                    page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
+                    page.locator('.cf-bloco.aberto .tl-card').first.wait_for(state='visible')
+                    cards_iniciais = page.locator('.cf-bloco.aberto .tl-card').count()
+                    assert cards_iniciais == 6, (
+                        f'Esperava 6 cards iniciais em {alvo_denso}, veio {cards_iniciais}'
+                    )
+                    btn_mais = page.locator('.btn-ver-mais')
+                    assert btn_mais.is_visible(), 'Botão Mostrar mais 10 deveria estar visível.'
+                    btn_mais.click()
+                    page.wait_for_function(
+                        "() => document.querySelectorAll('.cf-bloco.aberto .tl-card').length === 16"
+                    )
+                    _checar_sem_overflow(page, f'{nome_vp}/denso-16')
+
+                    # 5. Leitura focada no desktop (1440px) / Drawer no mobile (360px)
+                    if nome_vp == 'desktop':
+                        page.locator('#btn-leitura-focada').click()
+                        assert page.locator('.workspace.sem-sumario').count() == 1
+                        assert page.locator('.seletor-titulo-inline').is_visible()
+                        _checar_sem_overflow(page, 'desktop/leitura-focada')
+                        if salvar_screenshots:
+                            salvar_screenshots.mkdir(parents=True, exist_ok=True)
+                            page.screenshot(path=str(salvar_screenshots / 'desktop-focado.png'))
+                        page.keyboard.press('f')
+                        assert page.locator('.workspace.sem-sumario').count() == 0
+                    elif nome_vp == 'mobile':
+                        page.locator('#btn-toc-mobile').click()
+                        assert page.locator('#sumario-cf.aberto').count() == 1
+                        page.locator('#btn-fechar-toc').click()
+                        assert page.locator('#sumario-cf.aberto').count() == 0
+
+                    # 6. Busca global FTS5
+                    page.locator('#busca-global').fill('algemas')
+                    page.locator('#busca-painel .busca-item').first.wait_for(state='visible')
+                    assert 'Súmula Vinculante 11' in page.locator('#busca-painel').inner_text()
+                    _checar_sem_overflow(page, f'{nome_vp}/busca-aberta')
+
+                    if salvar_screenshots:
+                        salvar_screenshots.mkdir(parents=True, exist_ok=True)
+                        page.screenshot(path=str(salvar_screenshots / f'{nome_vp}.png'))
+
+                    print(
+                        f'  [OK] {nome_vp} ({largura}x{altura}) verificado sem erros ou overflow.'
+                    )
+                    context.close()
+            finally:
+                browser.close()
+    finally:
+        servidor.shutdown()
+        if tmp_dir is not None:
+            tmp_dir.cleanup()
+
+    if erros_console or erros_pagina or falhas_rede:
+        detalhes = '\n'.join([*erros_console, *erros_pagina, *falhas_rede])
+        raise AssertionError(f'Falhas de runtime no navegador:\n{detalhes}')
+
+    print('Validação Playwright concluída com sucesso em 1440x920, 768x1024 e 360x800.')
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description='Validação visual e E2E com Playwright.')
+    parser.add_argument(
+        '--screenshots',
+        type=Path,
+        default=None,
+        help='Diretório opcional fora do Git para salvar capturas de tela.',
+    )
+    args = parser.parse_args(argv)
+    executar_validacao(salvar_screenshots=args.screenshots)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(sys.argv[1:]))

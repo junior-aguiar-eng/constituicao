@@ -107,16 +107,16 @@ constituicao-e-o-supremo/
 ### E2 — Aplicação Web: Leitor por Título + Linha do Tempo Inline + Busca FTS5
 **Objetivo:** levar o protótipo visual aprovado para a Constituição inteira, com carregamento sob demanda (rápido e escalável).
 
-- [ ] **E2.1 — Rotas e API somente leitura (`consultas.py`, `web.py`):**
+- [x] **E2.1 — Rotas e API somente leitura (`consultas.py`, `web.py`):**
   - `GET /` → redireciona para `/titulo/titulo-1` (ou último título estudado).
   - `GET /titulo/<slug>` → renderiza **exclusivamente** o título escolhido + metadados de contagem dos dispositivos + pergunta final *"Quer seguir para o próximo título?"*.
   - `GET /cf/<slug_dispositivo>` → URL permanente e compartilhável que abre o título correspondente, posiciona no dispositivo e já expande sua linha do tempo inline.
   - `GET /api/dispositivos/<id>/timeline?categoria=&q=&ordem=&offset=&limit=` → retorna a janela progressiva (6 iniciais + lotes de 10), categorias disponíveis, conexões cruzadas e fontes oficiais.
   - `GET /api/busca?q=` → busca FTS5 instantânea (<20 ms) em todos os 3.581 dispositivos e 9.480 julgados.
   - Handlers JSON padronizados para erros em `/api/*` e headers de segurança (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`).
-- [ ] **E2.2 — Fidelidade total ao protótipo aprovado:**
+- [x] **E2.2 — Fidelidade total ao protótipo aprovado:**
   - Marca **Constituição e o Supremo**, sem bolinhas/losangos/trapézios, eixo vertical limpo (linha + traço), sumário recuado à esquerda (`14rem`), container amplo (`116rem`), *Leitura focada* (`F`) até `92rem`, 1 dispositivo aberto por vez, janela progressiva `6 + 10`, cabeçalho *sticky* + `Recolher ↑`, nota discreta de projeto independente no rodapé.
-- [ ] **E2.3 — Verificação funcional e visual E2E:**
+- [x] **E2.3 — Verificação funcional e visual E2E:**
   - `test_web.py` cobrindo todas as 11 seções (incluindo ADCT e dispositivos densos como `Art. 5º, LV` com 209 julgados), busca FTS5, paginação progressiva e conexões cruzadas entre títulos.
   - `validar_navegador.py` (Playwright) em `1440×920`, `768×1024` e `360×800`: troca de título (saída de cena + `scrollY = 0`), linha do tempo inline, *Leitura focada*, busca global e zero overflow/console errors.
 

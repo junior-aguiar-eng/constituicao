@@ -1,22 +1,26 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/e1-ingestao-cf`
+**Branch de referência:** `feat/e2-aplicacao-web`
 
 ## Concluído
 
-- **E0 — Fundação e governança do repositório:**
-  - Estrutura `src/constituicao` + `tests/`, `pyproject.toml`, `uv.lock`, governança (`AGENTS.md`, `CLAUDE.md`, ADRs `0001` e `0002`), CI e proteção da branch `main`.
-- **E1 — Normalizador da CF/88 + Banco SQLite + FTS5:**
-  - `src/constituicao/db.py` implementado com schema versionado (`PRAGMA user_version = 1`), conexões somente leitura (`mode=ro`) para rotas `GET`, tabelas normativas (`secoes`, `dispositivos`, `julgados`, `vinculos`, `fontes_julgado`, `anomalias_ingestao`), índices `FTS5` (`fts_dispositivos`, `fts_julgados`) e tabelas de vigilância (`vigilancia_execucoes`, `vigilancia_hashes`, `vigilancia_candidatos`, `vigilancia_revisoes`).
-  - `src/constituicao/ingestao.py` implementado com CLI (`python -m constituicao.ingestao`), normalização completa dos 3.581 nós em 11 seções (0 nós `outro`), desdobramento de súmulas concatenadas (+128), deduplicação canônica (7.048 julgados únicos, 1.759 com conexões cruzadas), quarentena explícita das anomalias (`j. 7-3-2108` como `data_futura` e `j. 26-6-7-2023` como `data_invalida`), registro de `vigilancia_hashes` e reingestão idempotente preservando revisões humanas.
-  - Banco local `instance/cf-stf.sqlite3` gerado (ignorado pelo Git) a partir de `data/bruto/constituicao-stf.json`.
-  - `tests/test_ingestao.py` cobrindo schema/read-only/versionamento, pipeline sintético completo, CLI, quarentena, FTS5, idempotência e validação integral da base local.
+- **E0 — Fundação e governança do repositório:** publicada na `main` (`5f3d4de`, CI e proteção de branch ativos).
+- **E1 — Normalizador da CF/88 + Banco SQLite + FTS5:** integrada na `main` via PR #1 (`1609034`). Banco local `instance/cf-stf.sqlite3` gerado (11 seções, 3.581 dispositivos, 7.048 julgados canônicos, 9.584 vínculos, 10.935 fontes oficiais, 2 anomalias em quarentena).
+- **E2 — Aplicação Web: Leitor por Título + Linha do Tempo Inline + Busca FTS5:**
+  - `src/constituicao/consultas.py`: camada 100% somente leitura (`mode=ro`) com listagem das 11 seções, carregamento isolado por título, resolução de URL permanente `/cf/<slug>`, timeline inline paginada (`6 + 10`) com filtros, ordenação, destaque além da janela inicial e conexões cruzadas entre títulos, e busca global SQLite FTS5 tolerante a acentos, ordinais (`Art. 5º LV`) e pontuação de processos (`ADI 2.649` / `ADI 2649`, `Tema 1.375` / `Tema 1375`).
+  - `src/constituicao/web.py`, `templates/` e `static/`: aplicação Flask read-only com `GET /`, `GET /titulo/<slug>`, `GET /cf/<slug_dispositivo>`, `GET /api/secoes`, `GET /api/dispositivos/<id>/timeline`, `GET /api/busca` e `GET /saude`; handlers JSON padronizados (`400`/`404`/`405`/`413`/`500`) em `/api/*`; headers `CSP` restritivo (zero JS/CSS inline), `X-Frame-Options: DENY` e `X-Content-Type-Options: nosniff`; interface fiel ao protótipo aprovado (**Constituição e o Supremo**, sumário retrátil `[`, Leitura focada `F`, 1 dispositivo aberto por vez, janela `6 + 10`, cabeçalho sticky + `Recolher ↑`, sem bolinhas/losangos decorativos, nota editorial de projeto independente no rodapé).
+  - `tests/test_consultas.py`, `tests/test_web.py` e `tests/validar_navegador.py` (Playwright em `1440×920`, `768×1024` e `360×800`).
 
 ## Próximo passo
 
-- **Abrir PR da E1 (`feat/e1-ingestao-cf` → `main`)** após revisão/commit e, em seguida, **iniciar E2 — Aplicação Web (`consultas.py`, `web.py`, templates/CSS/JS fiéis ao protótipo aprovado, `test_web.py` e validação Playwright em 1440, 768 e 360 px)**.
+- Integrar `feat/e2-aplicacao-web` via PR na `main` (passando pelo CI protegido).
+- **Iniciar E3 — Camada 1 da Vigilância: Sentinela Determinística do STF:**
+  1. `src/constituicao/vigilancia/sentinela_stf.py`: coletor incremental da API do STF com filtro rígido `CF-1988` + parser determinístico `ART/PAR/INC/LET`.
+  2. `src/constituicao/vigilancia/diff_oficial.py`: diff por hash contra `vigilancia_hashes`.
+  3. `src/constituicao/vigilancia/radar_processos.py`: radar de desdobramentos (`MC -> mérito`, `Tema RG`, `ED`).
+  4. CLI `python -m constituicao.vigilancia` gravando exclusivamente em `vigilancia_candidatos` + `tests/test_vigilancia.py`.
 
 ## Bloqueios ou decisões pendentes
 
-- Nenhum bloqueio técnico. A base local `instance/cf-stf.sqlite3` está pronta para alimentar a E2.
+- Nenhum bloqueio técnico.

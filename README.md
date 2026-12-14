@@ -35,15 +35,22 @@ uv run --locked ruff format --check .
 uv run --locked python -X utf8 -m unittest discover -s tests -v
 ```
 
-Para visualizar o protótipo aprovado no navegador:
+Para gerar o banco local (a partir de `data/bruto/constituicao-stf.json`, fora do Git) e iniciar a aplicação web:
 
 ```powershell
-uv run --locked python -X utf8 -m http.server 5190 --bind 127.0.0.1 --directory docs/prototipo
+uv run --locked python -X utf8 -m constituicao.ingestao data/bruto/constituicao-stf.json
+uv run --locked python -X utf8 -m constituicao.web
 ```
 
-Abra `http://127.0.0.1:5190/constituicao-timeline.html`.
+Abra `http://127.0.0.1:5000`. Para validação E2E em navegador real (`1440×920`, `768×1024` e `360×800`):
+
+```powershell
+uv run --with playwright python -X utf8 tests/validar_navegador.py
+```
 
 ## Estado atual
 
 - **E0 (Fundação e governança):** concluída.
-- **Próxima etapa:** **E1** — Normalizador completo da CF/88 + banco SQLite + FTS5 + quarentena de anomalias (ver [docs/PLANO.md](docs/PLANO.md)).
+- **E1 (Normalizador CF/88 + SQLite + FTS5):** concluída.
+- **E2 (Aplicação Web: leitor por Título + linha do tempo inline + FTS5):** implementada em `feat/e2-aplicacao-web`.
+- **Próxima etapa:** **E3** — Camada 1 da Vigilância determinística do STF (ver [docs/PLANO.md](docs/PLANO.md)).
