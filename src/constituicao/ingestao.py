@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .db import caminho_banco_padrao, conectar, inicializar_banco
+from .db import caminho_banco_padrao, conectar, extrair_marcos_emenda, inicializar_banco
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -1014,6 +1014,30 @@ def ingerir_dados(
                 atualizado_em = excluded.atualizado_em
             """,
             hashes,
+        )
+
+        marcos_ec: list[tuple[str, int, int, str, str, str]] = []
+        for d in dispositivos:
+            for m in extrair_marcos_emenda(str(d['texto'])):
+                marcos_ec.append(
+                    (
+                        str(d['id']),
+                        int(m['numero']),
+                        int(m['ano']),
+                        str(m['rotulo']),
+                        str(m['acao']),
+                        str(m['texto_original']),
+                    )
+                )
+        db.execute('DELETE FROM marcos_emenda')
+        db.executemany(
+            """
+            INSERT OR IGNORE INTO marcos_emenda (
+                dispositivo_id, numero, ano, rotulo, acao, texto_original
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            marcos_ec,
         )
 
         _recalcular_contadores_e_fts(db)

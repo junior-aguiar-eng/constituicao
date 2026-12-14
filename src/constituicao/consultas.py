@@ -391,10 +391,19 @@ def obter_timeline_dispositivo(
             placeholders = ','.join('?' for _ in julgado_ids)
             for fr in db.execute(
                 f"""
-                SELECT julgado_id, texto, rotulo, tipo_destino, url, conferencia_ata
-                FROM fontes_julgado
-                WHERE julgado_id IN ({placeholders})
-                ORDER BY id
+                SELECT
+                    f.julgado_id,
+                    f.texto,
+                    f.rotulo,
+                    f.tipo_destino,
+                    f.url,
+                    f.conferencia_ata,
+                    vl.estado AS status_link,
+                    vl.verificado_em AS link_verificado_em
+                FROM fontes_julgado f
+                LEFT JOIN verificacao_links vl ON vl.fonte_id = f.id
+                WHERE f.julgado_id IN ({placeholders})
+                ORDER BY f.id
                 """,
                 julgado_ids,
             ).fetchall():
@@ -404,6 +413,8 @@ def obter_timeline_dispositivo(
                         'rotulo': fr['rotulo'],
                         'tipo_destino': fr['tipo_destino'],
                         'url': fr['url'],
+                        'status_link': fr['status_link'],
+                        'verificado_em': fr['link_verificado_em'],
                         'conferencia_ata': (
                             json.loads(fr['conferencia_ata']) if fr['conferencia_ata'] else None
                         ),
@@ -438,6 +449,27 @@ def obter_timeline_dispositivo(
                         'secao_rotulo': cr['secao_rotulo_curto'],
                     }
                 )
+
+        marcos_rows = db.execute(
+            """
+            SELECT numero, ano, rotulo, acao, texto_original
+            FROM marcos_emenda
+            WHERE dispositivo_id = ?
+            ORDER BY ano, numero
+            """,
+            (disp_id,),
+        ).fetchall()
+
+    marcos_emenda = [
+        {
+            'numero': int(mr['numero']),
+            'ano': int(mr['ano']),
+            'rotulo': str(mr['rotulo']),
+            'acao': str(mr['acao']),
+            'texto_original': str(mr['texto_original']),
+        }
+        for mr in marcos_rows
+    ]
 
     julgados_saida: list[dict[str, Any]] = []
     for r in pagina:
@@ -478,6 +510,7 @@ def obter_timeline_dispositivo(
         'retornados': len(julgados_saida),
         'restantes': restantes,
         'ordem': ordem,
+        'marcos_emenda': marcos_emenda,
         'julgados': julgados_saida,
     }
 

@@ -543,3 +543,30 @@ h1, h2, h3, h4, p { margin: 0; }
 .revisao-tabela { width: 100%; border-collapse: collapse; font-size: .81rem; }
 .revisao-tabela th, .revisao-tabela td { padding: .48rem .6rem; text-align: left; border-bottom: 1px solid var(--linha); }
 .revisao-tabela th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sutil); }
+
+/* Marcos discretos de Emendas Constitucionais na espinha cronológica (E5.1) */
+.tl-marco-ec {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .7rem;
+  padding-block: .18rem;
+  margin-left: 3.55rem;
+}
+.tl-marco-ec-linha { height: 1px; background: var(--palha-borda); }
+.tl-marco-ec-texto {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ocre);
+  background: var(--palha);
+  border: 1px solid var(--palha-borda);
+  border-radius: 999px;
+  padding: .12rem .6rem;
+  white-space: nowrap;
+}
+.tl-fonte-link.link-quebrado { color: var(--sutil); }
+@media (max-width: 680px) {
+  .tl-marco-ec { margin-left: 0; }
+}

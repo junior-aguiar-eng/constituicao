@@ -213,6 +213,22 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         salvar_screenshots.mkdir(parents=True, exist_ok=True)
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}.png'))
 
+                    # 6b. Divisor de Emenda Constitucional (EC 90/2015 no Art. 6º) na base completa
+                    if usando_base_completa:
+                        page.goto(f'{base_url}/cf/art-6', wait_until='networkidle')
+                        page.locator('.cf-bloco.aberto .btn-ver-mais').click()
+                        page.locator('.cf-bloco.aberto .tl-marco-ec').first.wait_for(
+                            state='visible'
+                        )
+                        assert (
+                            'EC 90/2015'
+                            in page.locator('.cf-bloco.aberto .tl-marco-ec').first.inner_text()
+                        )
+                        _checar_sem_overflow(page, f'{nome_vp}/art-6-ec')
+                        if salvar_screenshots and nome_vp == 'desktop':
+                            salvar_screenshots.mkdir(parents=True, exist_ok=True)
+                            page.screenshot(path=str(salvar_screenshots / 'desktop-ec.png'))
+
                     # 7. Painel editorial protegido (/revisao/entrar -> /revisao)
                     page.goto(f'{base_url}/revisao', wait_until='networkidle')
                     assert '/revisao/entrar' in page.url

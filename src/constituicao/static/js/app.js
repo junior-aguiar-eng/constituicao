@@ -32,6 +32,7 @@
     ordem: 'desc',
     destaqueJulgado: INICIAL.destaqueJulgado || null,
     julgadosCarregados: [],
+    marcosEmendaAtuais: [],
     categoriasAtuais: [],
     totalDispositivo: 0,
     totalFiltrado: 0,
@@ -320,7 +321,65 @@
     const listaEixo = criar('ol', { class: 'tl-eixo' });
     let cardDestacado = null;
 
-    for (const grupo of grupos) {
+    const acaoLabel = {
+      alterado: 'Redação alterada',
+      incluido: 'Dispositivo incluído',
+      revogado: 'Dispositivo revogado',
+      referencia: 'Emenda Constitucional',
+    };
+    const marcosOrdenados = [...(estado.marcosEmendaAtuais || [])].sort((a, b) =>
+      estado.ordem === 'desc' ? b.ano - a.ano : a.ano - b.ano,
+    );
+    const marcosInseridos = new Set();
+
+    function inserirMarcoEC(marco) {
+      if (marcosInseridos.has(marco.rotulo)) return;
+      marcosInseridos.add(marco.rotulo);
+      const detalhe = acaoLabel[marco.acao] || 'Emenda Constitucional';
+      listaEixo.append(
+        criar(
+          'li',
+          {
+            class: 'tl-marco-ec',
+            'aria-label': `Marco constitucional: ${marco.rotulo} (${detalhe})`,
+            title: marco.texto_original || marco.rotulo,
+          },
+          criar('span', { class: 'tl-marco-ec-linha', 'aria-hidden': 'true' }),
+          criar('span', { class: 'tl-marco-ec-texto', text: `${marco.rotulo} · ${detalhe}` }),
+          criar('span', { class: 'tl-marco-ec-linha', 'aria-hidden': 'true' }),
+        ),
+      );
+    }
+
+    const anosNumericos = grupos
+      .map(g => Number(g.ano))
+      .filter(n => Number.isFinite(n));
+    const minAnoVis = anosNumericos.length ? Math.min(...anosNumericos) : null;
+    const maxAnoVis = anosNumericos.length ? Math.max(...anosNumericos) : null;
+
+    for (let idxG = 0; idxG < grupos.length; idxG++) {
+      const grupo = grupos[idxG];
+      const anoAtual = Number(grupo.ano);
+      const anoAnterior = idxG > 0 ? Number(grupos[idxG - 1].ano) : null;
+
+      if (Number.isFinite(anoAtual) && Number.isFinite(anoAnterior)) {
+        for (const marco of marcosOrdenados) {
+          const separaDesc = estado.ordem === 'desc' && anoAnterior >= marco.ano && anoAtual < marco.ano;
+          const separaAsc = estado.ordem === 'asc' && anoAnterior < marco.ano && anoAtual >= marco.ano;
+          if (separaDesc || separaAsc) inserirMarcoEC(marco);
+        }
+      } else if (
+        idxG === 0 &&
+        Number.isFinite(anoAtual) &&
+        minAnoVis !== null &&
+        maxAnoVis !== null &&
+        estado.ordem === 'asc'
+      ) {
+        for (const marco of marcosOrdenados) {
+          if (marco.ano <= minAnoVis) inserirMarcoEC(marco);
+        }
+      }
+
       const li = criar('li', {
         class: `tl-grupo-ano${grupo.temVinculante ? ' tem-vinculante' : ''}`,
       });
@@ -400,13 +459,14 @@
         if (j.links && j.links.length) {
           const fontes = criar('div', { class: 'tl-fontes' });
           for (const lk of j.links) {
+            const avisoQuebrado = lk.status_link === 'quebrado' ? ' · link em verificação' : '';
             fontes.append(
               criar('a', {
-                class: 'tl-fonte-link',
+                class: `tl-fonte-link${lk.status_link === 'quebrado' ? ' link-quebrado' : ''}`,
                 href: lk.url,
                 target: '_blank',
                 rel: 'noopener noreferrer',
-                text: `${lk.rotulo} (${lk.texto}) ↗`,
+                text: `${lk.rotulo} (${lk.texto})${avisoQuebrado} ↗`,
               }),
             );
           }
@@ -450,6 +510,12 @@
 
       li.append(colCards);
       listaEixo.append(li);
+    }
+
+    if (estado.ordem === 'desc' && minAnoVis !== null) {
+      for (const marco of marcosOrdenados) {
+        if (marco.ano <= minAnoVis) inserirMarcoEC(marco);
+      }
     }
 
     corpoEl.append(listaEixo);
@@ -496,6 +562,7 @@
 
   function aplicarDadosTimeline(bloco, dados, { anexar = false } = {}) {
     estado.categoriasAtuais = dados.categorias || [];
+    estado.marcosEmendaAtuais = dados.marcos_emenda || [];
     estado.totalDispositivo = dados.total_dispositivo || 0;
     estado.totalFiltrado = dados.total_filtrado || 0;
     estado.restantes = dados.restantes || 0;
