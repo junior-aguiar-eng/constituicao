@@ -18,7 +18,7 @@ Ao mesmo tempo, estudantes, concurseiros e operadores do Direito demandam explic
 
 2. **Modelo e faturamento oficiais:**
    - Uso oficial da **Vertex AI (`google-genai`, `vertexai=True`, `location="global"`)** autenticada pela Service Account do Cloud Run (`constituicao-run`, zero chaves de API expostas em produção), consumindo os créditos mensais Google Cloud.
-   - Modelo padrão: **`gemini-4-hydrogen`** (`IA_MODELO_GEMINI`, com fallback configurável via env var para `gemini-3.8-flash` / `gemini-3.5-flash-lite`), `temperature=0.0`, *thinking* mínimo e *Structured Outputs* (`response_schema` Pydantic).
+   - O modelo padrão `gemini-4-hydrogen` usa `thinking_level=LOW`, saída estruturada por schema Pydantic e até 6.144 tokens de saída, incluindo raciocínio. O [guia do Hydrogen](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-4-hydrogen) documenta a incompatibilidade de `thinking_budget`. A variável `IA_MODELO_GEMINI` permite selecionar outro modelo.
 
 3. **Separação entre fatos determinísticos (SQLite) e síntese didática (IA):**
    - A **Ficha Técnica** (Tribunal STF, Classe/Processo, Tema RG, Órgão julgador, Relatoria, Datas oficiais, Força do Precedente e Dispositivo da CF/88) é montada **100% deterministicamente pelo backend** a partir do SQLite (`0` tokens, `0%` chance de alucinação).
@@ -46,5 +46,5 @@ Ao mesmo tempo, estudantes, concurseiros e operadores do Direito demandam explic
 ## Consequências
 
 - Preserva integralmente a confiabilidade jurídica do SQLite oficial e da ADR-0002.
-- Garante previsibilidade financeira dentro dos créditos mensais de US$ 10/mês mesmo com crescimento orgânico da base de usuários.
+- O teto limita a quantidade de gerações. O consumo depende dos tokens de entrada, resposta e raciocínio e deve ser conferido no faturamento.
 - Mantém testes de CI 100% determinísticos e offline via `ClienteGeminiMemoria`.

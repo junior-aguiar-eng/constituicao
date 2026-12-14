@@ -250,6 +250,25 @@ class ExplicacaoIAS5Test(unittest.TestCase):
         with self.assertRaises(ValueError):
             validar_e_montar_explicacao(ctx, saida, modelo=self.gemini_fake.modelo)
 
+    def test_hydrogen_usa_nivel_low_e_contabiliza_raciocinio(self):
+        ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
+        resposta = self.gemini_fake.gerar_explicacao(ctx).saida.model_dump_json()
+        with patch('google.genai.Client') as sdk:
+            gerar = sdk.return_value.models.generate_content
+            gerar.return_value = SimpleNamespace(
+                text=resposta,
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=120, candidates_token_count=90, thoughts_token_count=22
+                ),
+            )
+            resultado = ClienteGeminiVertex(project='demo-local').gerar_explicacao(ctx)
+            config = gerar.call_args.kwargs['config']
+            self.assertIsNone(config.thinking_config.thinking_budget)
+            self.assertEqual(config.thinking_config.thinking_level, 'LOW')
+            # A resposta de homologação usou 1.572 tokens, incluindo o raciocínio.
+            self.assertGreaterEqual(config.max_output_tokens, 1572)
+            self.assertEqual(resultado.tokens_saida, 112)
+
     def test_resposta_invalida_com_tokens_preserva_teto_global_e_estorna_usuario(self):
         ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
         with patch('google.genai.Client') as sdk:
