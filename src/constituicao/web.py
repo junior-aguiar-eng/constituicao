@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import time
+import unicodedata
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,46 @@ RE_LEAD_DISPOSITIVO = re.compile(
 )
 
 SECAO_PADRAO = 'titulo-1'
+
+
+def _normalizar_ssr(texto: str) -> str:
+    return (
+        unicodedata.normalize('NFKD', texto)
+        .encode('ascii', 'ignore')
+        .decode('ascii')
+        .lower()
+        .strip()
+    )
+
+
+def _agrupar_timeline_ssr(
+    timeline: dict[str, Any] | None,
+    julgado_destaque: str | None,
+) -> list[dict[str, Any]]:
+    if not timeline:
+        return []
+    destaque_norm = _normalizar_ssr(julgado_destaque) if julgado_destaque else ''
+    grupos: list[dict[str, Any]] = []
+    por_ano: dict[str, dict[str, Any]] = {}
+    for j in timeline.get('julgados') or []:
+        chave_ano = str(j['ano']) if j.get('ano') else 'S/ data'
+        if chave_ano not in por_ano:
+            g = {'ano': chave_ano, 'itens': [], 'tem_vinculante': False}
+            por_ano[chave_ano] = g
+            grupos.append(g)
+        item = dict(j)
+        item['eh_destaque'] = bool(
+            destaque_norm
+            and (
+                _normalizar_ssr(str(j.get('julgado_id') or '')) == destaque_norm
+                or _normalizar_ssr(str(j.get('titulo') or '')) == destaque_norm
+            )
+        )
+        g = por_ano[chave_ano]
+        g['itens'].append(item)
+        if j.get('vinculante'):
+            g['tem_vinculante'] = True
+    return grupos
 
 
 def _partir_texto_dispositivo(texto: str, tipo_no: str) -> tuple[str, str]:
@@ -307,6 +348,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
         estado_inicial = {
             'secaoId': dados_titulo['secao']['id'],
+            'secaoRotulo': dados_titulo['secao']['rotulo'],
             'secaoRotuloCurto': dados_titulo['secao']['rotulo_curto'],
             'abertoId': (
                 dispositivo_alvo['id']
@@ -318,6 +360,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'destaqueJulgado': julgado_destaque,
             'timelineInicial': timeline_inicial,
         }
+        timeline_grupos_ssr = _agrupar_timeline_ssr(timeline_inicial, julgado_destaque)
 
         base = base_url_publica()
         og_image_url = f'{base}{asset_url("img/og-card.png")}'
@@ -415,6 +458,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             dispositivos=dados_titulo['dispositivos'],
             sumario_itens=dados_titulo['sumario_itens'],
             dispositivo_alvo=dispositivo_alvo,
+            timeline_inicial=timeline_inicial,
+            timeline_grupos_ssr=timeline_grupos_ssr,
             estado_inicial=estado_inicial,
             canonical_url=canonical_url,
             seo_titulo=seo_titulo,

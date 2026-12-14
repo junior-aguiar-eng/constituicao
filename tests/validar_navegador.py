@@ -170,10 +170,13 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     )
                     _checar_sem_overflow(page, f'{nome_vp}/proximo-titulo')
 
-                    # 4. Paginação progressiva 6 + 10 em dispositivo denso
+                    # 4. Paginação progressiva 6 + 10 em dispositivo denso (SSR hidratado sem duplicar)
                     alvo_denso = '/cf/art-5-inc-lv' if usando_base_completa else '/cf/art-1'
                     page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
                     page.locator('.cf-bloco.aberto .tl-card').first.wait_for(state='visible')
+                    assert page.locator('.cf-bloco.aberto .inline-tl').count() == 1, (
+                        'Hidratação SSR não pode duplicar .inline-tl.'
+                    )
                     cards_iniciais = page.locator('.cf-bloco.aberto .tl-card').count()
                     assert cards_iniciais == 6, (
                         f'Esperava 6 cards iniciais em {alvo_denso}, veio {cards_iniciais}'

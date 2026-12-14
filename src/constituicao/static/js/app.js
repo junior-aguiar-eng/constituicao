@@ -27,6 +27,8 @@
 
   const estado = {
     secaoId: INICIAL.secaoId || 'titulo-1',
+    secaoRotulo: INICIAL.secaoRotulo || '',
+    secaoRotuloCurto: INICIAL.secaoRotuloCurto || '',
     abertoId: null,
     filtroCategoria: 'todas',
     buscaLocal: '',
@@ -139,14 +141,27 @@
     }
   }
 
-  function recolherTimeline(id, { rolar = true } = {}) {
+  function atualizarTituloDocumento(rotuloDispositivo = null) {
+    if (rotuloDispositivo) {
+      const sufixoSecao = estado.secaoRotuloCurto ? ` · ${estado.secaoRotuloCurto}` : '';
+      document.title = `${rotuloDispositivo}${sufixoSecao} · Constituição e o Supremo`;
+    } else if (estado.secaoRotulo) {
+      document.title = `${estado.secaoRotulo} · Constituição e o Supremo`;
+    }
+  }
+
+  function recolherTimeline(id, { rolar = true, registrarHistorico = true } = {}) {
     limparBlocoAberto();
     estado.abertoId = null;
     estado.destaqueJulgado = null;
     estado.julgadosCarregados = [];
     marcarArtigoAtivoNoSumario(null);
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, '', `/titulo/${encodeURIComponent(estado.secaoId)}`);
+    atualizarTituloDocumento(null);
+    if (registrarHistorico && window.history && window.history.pushState) {
+      const destino = `/titulo/${encodeURIComponent(estado.secaoId)}`;
+      if (window.location.pathname !== destino) {
+        window.history.pushState({ abertoId: null, destaqueJulgado: null }, '', destino);
+      }
     }
     if (rolar && id) {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -638,6 +653,7 @@
     }
 
     limparBlocoAberto();
+    bloco.querySelector('.inline-tl')?.remove();
 
     estado.abertoId = dispositivoId;
     estado.filtroCategoria = 'todas';
@@ -650,13 +666,17 @@
     atualizarBotaoDispositivo(bloco, true);
     bloco.append(construirEstruturaInline(bloco));
     marcarArtigoAtivoNoSumario(dispositivoId);
+    atualizarTituloDocumento(bloco.dataset.rotuloCompleto || null);
 
     const slug = bloco.dataset.dispositivoSlug;
-    if (atualizarUrl && slug && window.history && window.history.replaceState) {
+    if (atualizarUrl && slug && window.history && window.history.pushState) {
       const destino = destaqueJulgado
         ? `/cf/${encodeURIComponent(slug)}?julgado=${encodeURIComponent(destaqueJulgado)}`
         : `/cf/${encodeURIComponent(slug)}`;
-      window.history.replaceState({}, '', destino);
+      const atual = window.location.pathname + window.location.search;
+      if (atual !== destino) {
+        window.history.pushState({ abertoId: dispositivoId, destaqueJulgado }, '', destino);
+      }
     }
 
     if (dadosIniciais) {
@@ -912,9 +932,40 @@
     }
   });
 
+  window.addEventListener('popstate', (ev) => {
+    const st = ev.state;
+    if (st && st.abertoId && document.getElementById(st.abertoId)) {
+      abrirDispositivo(st.abertoId, {
+        rolar: true,
+        destaqueJulgado: st.destaqueJulgado || null,
+        atualizarUrl: false,
+      });
+    } else if (window.location.pathname.startsWith('/cf/')) {
+      const slug = decodeURIComponent(window.location.pathname.slice(4));
+      const alvo = document.querySelector(`[data-dispositivo-slug="${CSS.escape(slug)}"]`);
+      if (alvo) {
+        const params = new URLSearchParams(window.location.search);
+        abrirDispositivo(alvo.id, {
+          rolar: true,
+          destaqueJulgado: params.get('julgado'),
+          atualizarUrl: false,
+        });
+      }
+    } else if (estado.abertoId) {
+      recolherTimeline(estado.abertoId, { rolar: false, registrarHistorico: false });
+    }
+  });
+
   // Inicialização
   try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
   atualizarLayoutSumario();
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(
+      { abertoId: INICIAL.abertoId || null, destaqueJulgado: INICIAL.destaqueJulgado || null },
+      '',
+      window.location.pathname + window.location.search,
+    );
+  }
   if (INICIAL.abertoId) {
     abrirDispositivo(INICIAL.abertoId, {
       rolar: true,
@@ -927,5 +978,12 @@
       behavior: 'smooth',
       block: 'center',
     });
+  }
+
+  // Suporte ao parâmetro ?q= (SearchAction do Google)
+  const termoUrl = new URLSearchParams(window.location.search).get('q');
+  if (termoUrl && elBuscaGlobal) {
+    elBuscaGlobal.value = termoUrl;
+    executarBuscaGlobal(termoUrl);
   }
 })();

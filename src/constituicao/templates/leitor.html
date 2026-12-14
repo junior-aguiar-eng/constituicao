@@ -155,8 +155,9 @@
         {% for no in dispositivos %}
           {% if no.tipo_no not in ['titulo', 'adct'] %}
           {% set lead, resto = partir_texto_dispositivo(no.texto, no.tipo_no) %}
+          {% set eh_aberto_ssr = (dispositivo_alvo and dispositivo_alvo.id == no.id and timeline_inicial) %}
           <div
-            class="cf-bloco tipo-{{ no.tipo_no }}"
+            class="cf-bloco tipo-{{ no.tipo_no }}{{ ' aberto' if eh_aberto_ssr else '' }}"
             id="{{ no.id }}"
             data-dispositivo-id="{{ no.id }}"
             data-dispositivo-slug="{{ no.slug }}"
@@ -177,15 +178,18 @@
                 class="btn-timeline{{ ' vinculante' if no.total_vinculantes > 0 else '' }}"
                 data-acao="alternar-timeline"
                 data-id="{{ no.id }}"
-                aria-expanded="false"
-                aria-label="Abrir linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
+                aria-expanded="{{ 'true' if eh_aberto_ssr else 'false' }}"
+                aria-label="{{ 'Recolher' if eh_aberto_ssr else 'Abrir' }} linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
               >
                 <span>{{ no.total_julgados }}</span>
                 {% if periodo %}<span class="periodo">· {{ periodo }}</span>{% endif %}
-                <span class="seta" aria-hidden="true">▾</span>
+                <span class="seta" aria-hidden="true">{{ '▴' if eh_aberto_ssr else '▾' }}</span>
               </button>
               {% endif %}
             </div>
+            {% if eh_aberto_ssr %}
+            {% include '_timeline_ssr.html' %}
+            {% endif %}
           </div>
           {% endif %}
         {% endfor %}

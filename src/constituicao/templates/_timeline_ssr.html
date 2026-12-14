@@ -1,0 +1,97 @@
+{% set tl = timeline_inicial %}
+{% set disp = tl.dispositivo %}
+{% set periodo_tl = (disp.ano_min|string if disp.ano_min == disp.ano_max else (disp.ano_min|string ~ ' a ' ~ disp.ano_max|string)) if (disp.ano_min and disp.ano_max) else 'sem data identificada' %}
+<div class="inline-tl" data-ssr="true" aria-label="Linha do tempo de {{ disp.rotulo_completo }}">
+  <div class="inline-tl-topo">
+    <div class="inline-tl-info">
+      <span class="inline-tl-kicker">Linha do tempo · STF · {{ disp.rotulo_completo }}</span>
+      <span class="inline-tl-stats">
+        <strong>{{ tl.total_dispositivo }}</strong> julgado{{ 's' if tl.total_dispositivo > 1 else '' }}{% if disp.total_vinculantes > 0 %} · {{ disp.total_vinculantes }} vinculante{{ 's' if disp.total_vinculantes > 1 else '' }}{% endif %} · {{ periodo_tl }}
+      </span>
+    </div>
+    <button type="button" class="btn-recolher">Recolher ↑</button>
+  </div>
+
+  <div class="inline-tl-controles">
+    <div class="tl-filtros" role="group" aria-label="Filtrar por categoria">
+      {% for op in tl.categorias %}
+      <button type="button" class="chip-filtro{{ ' vinc' if op.vinculante else '' }}" aria-pressed="{{ 'true' if op.chave == 'todas' else 'false' }}">{{ op.rotulo }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="inline-tl-corpo">
+    <ol class="tl-eixo">
+      {% for grupo in timeline_grupos_ssr %}
+      <li class="tl-grupo-ano{{ ' tem-vinculante' if grupo.tem_vinculante else '' }}">
+        <div class="tl-ano-col">
+          <span class="tl-ano-label{{ ' sem-data' if grupo.ano == 'S/ data' else '' }}">{{ grupo.ano }}</span>
+        </div>
+        <div class="tl-cards-ano">
+          {% for j in grupo.itens %}
+          {% set rotulo_badge = (j.cat_curto ~ ' · ' ~ j.tema.split(' (')[0]) if j.tema else j.cat_curto %}
+          <details class="tl-card{{ ' destaque-salto' if j.eh_destaque else '' }}"{% if j.eh_destaque %} open{% endif %}>
+            <summary>
+              <div class="tl-card-topo">
+                <span class="badge-cat{{ ' vinc' if j.vinculante else '' }}">{{ rotulo_badge }}</span>
+                {% if j.julgamento or j.orgao %}
+                <span class="tl-card-data">{{ [j.julgamento, j.orgao] | select | join(' · ') }}</span>
+                {% endif %}
+              </div>
+              <span class="tl-card-titulo">{{ j.titulo }}</span>
+              <span class="tl-card-preview">{{ j.sintese }}</span>
+              <span class="tl-expandir" aria-hidden="true">+</span>
+            </summary>
+            <div class="tl-ficha">
+              <p class="tl-sintese">{{ j.sintese }}</p>
+              <dl class="tl-meta-grid">
+                <div><dt>Julgamento</dt><dd>{{ j.julgamento or 'Não informada na captura' }}</dd></div>
+                <div><dt>Publicação</dt><dd>{{ j.publicacao or '—' }}</dd></div>
+                <div><dt>Órgão julgador</dt><dd>{{ j.orgao or 'STF' }}</dd></div>
+                <div><dt>Relatoria</dt><dd>{{ j.relator or '—' }}</dd></div>
+                {% if j.tema %}
+                <div><dt>Repercussão geral</dt><dd>{{ j.tema }}</dd></div>
+                {% endif %}
+              </dl>
+              {% if j.mesmo_sentido %}
+              <div class="tl-mesmo-sentido"><strong>No mesmo sentido: </strong>{{ j.mesmo_sentido }}</div>
+              {% endif %}
+              {% if j.links %}
+              <div class="tl-fontes">
+                {% for lk in j.links %}
+                <a class="tl-fonte-link{{ ' link-quebrado' if lk.status_link == 'quebrado' else '' }}" href="{{ lk.url }}" target="_blank" rel="noopener noreferrer">{{ lk.rotulo }} ({{ lk.texto }}){% if lk.status_link == 'quebrado' %} · link em verificação{% endif %} ↗</a>
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% if j.outros_dispositivos %}
+              <div class="tl-cruzados">
+                <span class="tl-cruzados-rotulo">Este precedente também incide em</span>
+                <div class="tl-cruzados-lista">
+                  {% for outro in j.outros_dispositivos %}
+                  <a class="btn-cruzado" href="/cf/{{ outro.slug }}?julgado={{ j.julgado_id }}">{{ outro.rotulo }}{% if outro.secao_id != secao.id %} ({{ outro.secao_rotulo }}){% endif %} →</a>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  {% if tl.restantes > 0 or tl.julgados|length >= 4 %}
+  <div class="inline-tl-rodape">
+    <span>Mostrando {{ tl.julgados|length }} de {{ tl.total_filtrado }} julgado{{ 's' if tl.total_filtrado > 1 else '' }}</span>
+    <div class="inline-tl-rodape-acoes">
+      {% if tl.restantes > 0 %}
+      {% set prox = tl.restantes if tl.restantes < 10 else 10 %}
+      <button type="button" class="btn-ver-mais">Mostrar mais {{ prox }} (restam {{ tl.restantes }})</button>
+      {% endif %}
+      <button type="button" class="btn-recolher">Recolher ↑</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
