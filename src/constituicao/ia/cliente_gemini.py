@@ -52,7 +52,7 @@ class ClienteGeminiVertex:
         modelo: str = MODELO_GEMINI_PADRAO,
         api_key: str | None = None,
         thinking_budget: int = 256,
-        max_output_tokens: int = 1200,
+        max_output_tokens: int = 6144,
     ) -> None:
         from google import genai
 
@@ -84,12 +84,13 @@ class ClienteGeminiVertex:
         prompt = montar_prompt_usuario(ctx)
         kwargs_cfg: dict[str, object] = {
             'system_instruction': SYSTEM_INSTRUCTION,
-            'temperature': 0.0,
             'max_output_tokens': self._max_output_tokens,
             'response_mime_type': 'application/json',
             'response_schema': SaidaDidaticaModelo,
         }
-        if hasattr(types, 'ThinkingConfig'):
+        if self._modelo.startswith(('gemini-3', 'gemini-4')):
+            kwargs_cfg['thinking_config'] = types.ThinkingConfig(thinking_level='LOW')
+        elif self._modelo.startswith('gemini-2.5'):
             kwargs_cfg['thinking_config'] = types.ThinkingConfig(
                 thinking_budget=self._thinking_budget
             )
@@ -108,6 +109,7 @@ class ClienteGeminiVertex:
         usage = getattr(response, 'usage_metadata', None)
         tok_in = int(getattr(usage, 'prompt_token_count', 0) or 0)
         tok_out = int(getattr(usage, 'candidates_token_count', 0) or 0)
+        tok_out += int(getattr(usage, 'thoughts_token_count', 0) or 0)
 
         try:
             saida = SaidaDidaticaModelo.model_validate_json(response.text or '')

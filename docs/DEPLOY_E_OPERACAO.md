@@ -164,11 +164,15 @@ Como o bucket GCS é criado com **versionamento de objetos** (`--versioning`), q
 
 ## 8. Operação SaaS Pro (Firebase Auth, Firestore, Stripe e `/admin`)
 
-1. **Provisionar APIs, Firestore e permissões IAM SaaS:**
+> **Antes de publicar** — O script `publicar_gcp.ps1` atualiza as variáveis e os segredos editoriais com `--update-env-vars` e `--update-secrets`, preservando os demais parâmetros do serviço. Configure as variáveis SaaS no Cloud Run antes de habilitar cada integração. A homologação local não verifica as permissões da conta de serviço do Cloud Run.
+
+1. **Provisionar APIs e permissões IAM SaaS:**
    ```powershell
    .\scripts\setup_gcp.ps1 -ProjectId constituicao-e-o-supremo -HabilitarSaaS
    ```
-   Em seguida publique `firestore.rules` e `firestore.indexes.json` via Firebase CLI:
+   O script não cria o banco. Confirmar que `(default)` existe em modo Native em `southamerica-east1`. Conferir o app web, os provedores de autenticação e o domínio autorizado no console do Firebase. Usar os valores do app em `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN` e `FIREBASE_PROJECT_ID`. Para a Vertex AI, definir `IA_VERTEX_PROJECT` e `IA_VERTEX_LOCATION=global`.
+
+   Publicar `firestore.rules` e `firestore.indexes.json` via Firebase CLI e aguardar os índices ficarem prontos:
    ```powershell
    firebase deploy --only firestore --project constituicao-e-o-supremo
    ```
@@ -186,3 +190,20 @@ Como o bucket GCS é criado com **versionamento de objetos** (`--versioning`), q
    - Acesse `/admin` com a conta `owner` para acompanhar KPIs (MRR estimado, assinantes por plano, carência, candidatos pendentes em `/revisao`, saúde e *circuit breaker* de IA).
    - Toda ação administrativa (cortesia Pro, revogação manual, cota extra de IA, alteração `leitor` ↔ `editor`, gestão B2B, reconciliação Stripe e invalidação de cache IA) exige `motivo` obrigatório e grava registro imutável em `admin_auditoria`.
    - Para delegar curadoria em `/revisao` sem compartilhar token fixo, atribua o papel `editor` em `/admin/usuarios/<uid>`.
+
+### 8.1. Homologar webhooks da Stripe sem publicar o site
+
+Use a [Stripe CLI](https://docs.stripe.com/cli/listen) autenticada na área restrita do projeto. Confira a conta e o ambiente com `stripe whoami --format json`. O vínculo do plugin e o login da CLI são independentes.
+
+1. Execute a aplicação em loopback com repositório de contas descartável. Use apenas os preços da sandbox, identificados por `cf_pro_mensal`, `cf_pro_anual` e `cf_pro_pix_anual`. Para iniciar o Checkout pela aplicação, forneça uma chave restrita de teste em `STRIPE_SECRET_KEY`.
+2. Use o segredo de assinatura do listener local em `STRIPE_WEBHOOK_SECRET` somente no processo de teste. Para obter o valor sem imprimi-lo no PowerShell, use `$env:STRIPE_WEBHOOK_SECRET = (stripe listen --print-secret).Trim()` antes de iniciar o Flask. Use o mesmo perfil da CLI nos dois terminais. Mantenha o segredo do endpoint publicado separado. Não registre chaves, assinaturas ou o corpo dos eventos nos logs.
+3. Encaminhe os eventos para a porta local da aplicação. Exemplo para a porta 5000 no PowerShell:
+
+   ```powershell
+   $eventos = 'checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.payment_succeeded,invoice.payment_failed'
+   stripe listen --events-from '@self' --events $eventos --forward-to http://127.0.0.1:5000/api/billing/webhook
+   ```
+
+4. Gere os eventos na mesma sandbox, com uma conta de teste vinculada ao cliente Stripe. Verifique o HTTP 200, o status de processamento e o plano persistido. Um evento ignorado também pode retornar 200. O Pix confirmado deve acrescentar 365 dias uma única vez. A reentrega de uma confirmação deve retornar `duplicado`. Alterar o corpo mantendo a assinatura deve produzir HTTP 400.
+5. Confira no Firestore as mudanças de plano, a vigência, a carência e o total de eventos. Uma falha de fatura pode ser gerada com `stripe trigger invoice.payment_failed` na sandbox. Vincule a fatura de teste ao usuário de homologação para conferir a carência de três dias. O Pix pode ser confirmado pelo botão **Simular digitalização** no Checkout da área restrita.
+6. Interrompa o listener, remova a variável da sessão de teste com `Remove-Item Env:STRIPE_WEBHOOK_SECRET` e descarte somente os dados de homologação. O teste local não configura um destino permanente na Stripe. Antes do lançamento, valide separadamente a entrega HTTPS ao endpoint publicado com o segredo daquele destino.

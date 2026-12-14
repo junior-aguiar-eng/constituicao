@@ -67,7 +67,11 @@
         </p>
       </header>
 
+      {% if billing_habilitado %}
       <p class="revisao-alerta erro" id="planos-erro" role="alert" hidden></p>
+      {% else %}
+      <p class="editorial-sub">As assinaturas Pro ainda não estão disponíveis. Você já pode criar sua conta gratuita.</p>
+      {% endif %}
 
       <div class="planos-grade">
         <article class="plano-card">
@@ -97,9 +101,11 @@
             <li>Filtros avançados (Relator, Órgão, período e pré/pós-EC)</li>
             <li>Exportação de dossiê jurisprudencial em Markdown e PDF</li>
           </ul>
+          {% if billing_habilitado %}
           <div class="plano-cta">
             <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_mensal">Assinar Pro Mensal →</button>
           </div>
+          {% endif %}
         </article>
 
         <article class="plano-card">
@@ -112,10 +118,12 @@
             <li>Opção de assinatura recorrente no cartão ou <strong>passe pré-pago de 365 dias via Pix</strong></li>
             <li>Portal Stripe para recibos, faturas e cancelamento em 1 clique</li>
           </ul>
+          {% if billing_habilitado %}
           <div class="plano-cta plano-cta-duplo">
             <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_anual">Assinar Anual (Cartão) →</button>
             <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_pix_anual">Pagar Anual no Pix →</button>
           </div>
+          {% endif %}
         </article>
 
         <article class="plano-card">

@@ -92,7 +92,7 @@ Regra de segurança: **toda escrita em faturamento, plano, papéis e auditoria o
    - `tipo` (`dispositivo` | `secao` | `termo`), `alvo` (slug ou termo normalizado), `rotulo`, `ativo` (`bool`), `ultimo_envio_em` (`timestamp | null`), `criado_em`
 5. **`organizacoes_b2b/{org_id}`**
    - `nome`, `cnpj`, `dominio_email`, `limite_assentos` (`int`), `assentos_usados` (`int`), `status` (`ativo` | `suspenso` | `encerrado`), `stripe_customer_id`, `stripe_subscription_id`, `vigencia_ate`, `criado_em`
-6. **`stripe_eventos/{event_id}`** *(garantia de idempotência de webhooks)*
+6. **`stripe_eventos/{chave}`** — usar o ID da sessão para confirmações de pagamento avulso e o ID do evento nos demais casos. Preservar `event_id` no documento para auditoria.
    - `event_id`, `tipo`, `status` (`processando` | `ok` | `ignorado` | `erro`), `uid_afetado`, `recebido_em`, `processado_em`, `erro`
 7. **`admin_auditoria/{log_id}`** *(trilha imutável de ações do proprietário)*
    - `ator_uid`, `ator_email`, `acao`, `alvo_uid`, `motivo`, `antes`, `depois`, `realizada_em`
@@ -122,7 +122,7 @@ Regra de segurança: **toda escrita em faturamento, plano, papéis e auditoria o
 | **Pro Anual (Pix)** | `mode="payment"` (`payment_method_types=["pix"]`) | Pix (pagamento único pré-pago) | Acesso de 365 dias (`pro_ate = now + 365d`), com lembrete de renovação por e-mail 15 dias antes do vencimento |
 | **Institucional / B2B** | Sob proposta ou Stripe Invoice/Checkout dedicado | Cartão, Pix ou faturamento | Gerenciado em `/admin/b2b` |
 
-> **Nota técnica importante sobre Pix no Stripe Brasil:** no Stripe, assinaturas recorrentes (`mode="subscription"`) operam nativamente com cartão de crédito, enquanto o **Pix** opera em `mode="payment"` (cobrança avulsa). Modelar o **Pro Anual via Pix** como passe pré-pago de 365 dias entregue pelo mesmo webhook `checkout.session.completed` permite oferecer Pix sem fricção e sem depender de outro gateway.
+> O Pix anual usa `mode="payment"` e concede um passe pré-pago de 365 dias. O processamento aceita confirmação imediata ou assíncrona. O retorno do navegador não libera o plano.
 
 ### 4.2. Rotas de Faturamento
 
@@ -133,14 +133,14 @@ Regra de segurança: **toda escrita em faturamento, plano, papéis e auditoria o
 | `/planos/cancelado` | `GET` | Pública (`no-store`) | Retorno amigável caso o usuário desista no Checkout |
 | `/api/billing/checkout` | `POST` | Sessão + CSRF | Cria/reutiliza `stripe_customer_id`, cria `stripe.checkout.Session` (`allow_promotion_codes=True`, `tax_id_collection={"enabled": True}`, `client_reference_id=uid`, `metadata={"uid": uid, "plano": plano}`) e devolve `{ "checkout_url": "..." }` |
 | `/api/billing/portal` | `POST` | Sessão + CSRF | Cria `stripe.billing_portal.Session` apontando de volta para `/conta` (troca de cartão, histórico de faturas/recibos e cancelamento autônomo) |
-| `/api/billing/webhook` | `POST` | Assinatura HMAC `Stripe-Signature` (`STRIPE_WEBHOOK_SECRET`), sem CSRF, `no-store` | Verifica assinatura sobre o payload bruto (`request.get_data()`), aplica lock/idempotência em `stripe_eventos/{event_id}` via transação Firestore e atualiza `usuarios/{uid}` |
+| `/api/billing/webhook` | `POST` | Assinatura HMAC `Stripe-Signature` (`STRIPE_WEBHOOK_SECRET`), sem CSRF, `no-store` | Verifica a assinatura sobre o corpo bruto, reserva a chave em `stripe_eventos` via transação Firestore e atualiza `usuarios/{uid}` |
 
 ### 4.3. Matriz de Webhooks Stripe (100% Idempotentes)
 
 | Evento Stripe | Ação transacional no Firestore |
 |---|---|
-| `checkout.session.completed` | Vincula `stripe_customer_id`; se `mode == 'payment'` (Pix anual), ativa `plano='pro_pix_anual'`, `status_assinatura='ativo'`, `pro_ate = max(pro_ate_atual, agora) + 365 dias`; se `mode == 'subscription'`, vincula `stripe_subscription_id` e ativa o plano |
-| `customer.subscription.created` / `updated` | Sincroniza `plano`, `status_assinatura` (`active`/`trialing` → `ativo`; `past_due` → `em_atraso`; `canceled`/`unpaid` → `cancelado`) e `pro_ate = current_period_end` |
+| `checkout.session.completed` / `checkout.session.async_payment_succeeded` | Exige `payment_status` igual a `paid` ou `no_payment_required` e plano compatível. O Pix confirmado acrescenta 365 dias uma vez por sessão. A assinatura vincula `stripe_subscription_id` e ativa o plano. |
+| `customer.subscription.created` / `updated` | Sincroniza plano, status e vigência. Usa `current_period_end` do item com o preço contratado e aceita o campo na raiz para eventos antigos. |
 | `customer.subscription.deleted` | Marca `status_assinatura='cancelado'`; mantém acesso até `pro_ate` se ainda futuro, depois retorna a `gratuito` |
 | `invoice.payment_succeeded` | Atualiza `status_assinatura='ativo'`, limpa `carencia_ate` e estende `pro_ate` |
 | `invoice.payment_failed` | Marca `status_assinatura='em_atraso'`, define `carencia_ate = agora + 3 dias` e sinaliza alerta discreto no `/conta` para atualizar cartão no Portal Stripe |
@@ -181,11 +181,11 @@ Todas as rotas `/conta*` e `/api/conta/*` retornam `Cache-Control: private, no-s
 ### 6.1. Licenciamento, Faturamento e Uso Correto dos Créditos Google AI Pro
 
 > [!IMPORTANT]
-> A assinatura pessoal **Google AI Pro** (chat consumidor) **não** permite reutilizar credenciais pessoais de chat para servir terceiros em um SaaS comercial. O caminho 100% oficial, escalável e já coberto pelo seu benefício é usar a **Vertex AI (Gemini API no Google Cloud)** autenticada pela própria Service Account do Cloud Run (`constituicao-run`, sem chaves de API expostas), consumindo os **US$ 10/mês de créditos Google Cloud do Google Developer Program** já vinculados ao projeto `constituicao-e-o-supremo`.
+> Em produção, autenticar a Vertex AI pela conta de serviço `constituicao-run`. Confirmar a disponibilidade e a elegibilidade dos créditos no faturamento antes de contar com o benefício mensal.
 
 - **Modelo padrão adotado:** **`gemini-4-hydrogen`** na Vertex AI (`google-genai`, `genai.Client(vertexai=True, project=..., location="global")`), modelo geral recomendado da geração Gemini 4 (1M de contexto, alta precisão jurídica em português e obediência estrita a *Structured Outputs* em JSON Schema):
-  - **Custo unitário estimado (`gemini-4-hydrogen`, endpoint `global`):** ~US$ 1,50 / 1M tokens de entrada e ~US$ 15,00 / 1M tokens de saída (~800 tokens de entrada + ~650 de saída enxuta ≈ **US$ 0,011 por explicação inédita**).
-  - **Capacidade dentro dos US$ 10/mês de créditos Google Cloud:** ~**800 a 900 julgados inéditos/mês** (e, com o cache compartilhado no Firestore, todos os acessos subsequentes ao mesmo julgado custam **US$ 0,00**).
+  - Na homologação de 14/12/2026, a resposta válida usou 1.318 tokens de entrada e 1.572 de saída, incluindo raciocínio. A amostra é insuficiente para prever o custo mensal. Conferir as [tarifas globais do modelo](https://cloud.google.com/model-garden/pricing) e medir uma amostra representativa antes de dimensionar o limite.
+  - Uma reabertura com cache válido evita nova inferência. As operações do Firestore continuam sujeitas às condições do projeto.
   - **Fallback configurável por variável de ambiente (`IA_MODELO_GEMINI`):** `gemini-3.8-flash` ou `gemini-3.5-flash-lite` para cenários de altíssimo volume, permitindo alternar sem alterar código.
 - **Conformidade estrita com a [ADR-0002](adr/0002-vigilancia-deterministica-sem-triagem-ia.md):**
   - A coleta, ingestão e publicação oficial na linha do tempo continuam **0% IA e 100% determinísticas**.
@@ -194,7 +194,7 @@ Todas as rotas `/conta*` e `/api/conta/*` retornam `Cache-Control: private, no-s
 
 ### 6.2. Padrão Visual e Estrutural da Explicação ("Entenda melhor com IA")
 
-Toda geração segue um **esqueleto pedagógico fixo de 6 seções visíveis + 1 rodapé de transparência**, imposto via **Structured Outputs** (`response_mime_type="application/json"`, `response_schema=ExplicacaoDidaticaSchema`, `temperature=0.1`, `top_p=0.8`, `seed=42`, `max_output_tokens=1200`). O leitor sempre encontra exatamente a mesma ordem de leitura em qualquer julgado da CF/88:
+O backend valida seis seções com o schema `SaidaDidaticaModelo` e acrescenta o rodapé de transparência. Para Hydrogen, a configuração usa `response_mime_type="application/json"`, `thinking_level="LOW"` e `max_output_tokens=6144`.
 
 | Ordem | Rótulo exibido na interface | Campo JSON | Regra de conteúdo e tamanho |
 |---|---|---|---|
@@ -234,7 +234,7 @@ Toda geração segue um **esqueleto pedagógico fixo de 6 seções visíveis + 1
   - **Pro:** **150 explicações/mês** (`IA_COTA_PRO=150`).
   - **B2B:** **300 explicações/mês por assento** (`IA_COTA_B2B=300`).
   - Transação Firestore garante atomicidade do débito de cota (sem *race condition* por cliques simultâneos) e devolve o crédito se a chamada à Vertex AI falhar.
-- **Circuit Breaker de Orçamento (`ia_metricas_mensais/{YYYY-MM}`):** teto configurável de gerações *inéditas* por mês (`IA_LIMITE_GLOBAL_GERACOES_MES=800`, mantendo o gasto confortavelmente dentro dos US$ 10/mês de crédito com `gemini-4-hydrogen`). Ao atingir o teto, explicações já cacheadas continuam funcionando normalmente e novas gerações retornam `503` amigável + alerta no `/admin/ia`.
+- **Limite mensal de gerações** em `ia_metricas_mensais/{YYYY-MM}`. A configuração `IA_LIMITE_GLOBAL_GERACOES_MES=800` limita a quantidade de gerações, sem garantir um valor máximo de faturamento. Ao atingir o teto, o cache permanece disponível e novas gerações retornam `503`.
 
 ### 6.4. Fluxo de UX, Visibilidade de Saldo/Reset e Rotas da Camada de IA
 
@@ -378,7 +378,7 @@ Cada etapa é entregue em branch própria a partir de `main`, com TDD (`unittest
 
 1. Habilitar **Firebase Authentication** (E-mail/Senha + Google Sign-In) e cadastrar `constituicaoeosupremo.com.br` em *Authorized Domains*.
 2. Criar banco **Cloud Firestore (Native)** em `southamerica-east1` e publicar `firestore.rules` + `firestore.indexes.json`.
-3. Habilitar **Vertex AI (`aiplatform.googleapis.com`)** no projeto `constituicao-e-o-supremo` (coberto pelos créditos mensais de US$ 10/mês) e confirmar alertas de orçamento em US$ 5 e US$ 9.
+3. Conferir a Vertex AI, os créditos e a moeda dos alertas no projeto `constituicao-e-o-supremo`. O orçamento observado na homologação estava em reais.
 4. Criar produtos e preços no **Stripe** (primeiro em **Test Mode**, depois em **Live Mode**), habilitar **Customer Portal** e **Pix** (Brasil), e registrar o endpoint `https://constituicaoeosupremo.com.br/api/billing/webhook`.
 5. Gravar `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` no **Google Secret Manager** e publicar via `publicar_gcp.ps1`.
 6. Executar `python -m constituicao.contas promover-owner <seu-email>` para habilitar sua conta como proprietário em `/admin` e `/revisao`.

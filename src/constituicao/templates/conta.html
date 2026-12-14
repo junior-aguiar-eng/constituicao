@@ -83,7 +83,7 @@
           <div class="conta-card-acoes">
             {% if direitos.eh_pro and tem_portal_stripe %}
             <button type="button" class="btn-proximo-titulo" id="btn-portal-stripe">Gerenciar assinatura e faturas →</button>
-            {% elif not direitos.eh_pro %}
+            {% elif not direitos.eh_pro and billing_habilitado %}
             <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Assinar Plano Pro →</a>
             {% else %}
             <a href="{{ url_for('pagina_planos') }}" class="btn-titulo-anterior">Ver detalhes dos planos</a>
@@ -248,7 +248,7 @@
         <div class="conta-upgrade-box">
           <h3>Recurso exclusivo do Plano Pro</h3>
           <p>Crie até 50 alertas personalizados por dispositivo da CF/88, Título ou termo jurídico e receba aviso quando novas decisões oficiais do STF forem aprovadas na revisão editorial.</p>
-          <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Assinar Plano Pro →</a>
+          <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">{{ 'Assinar Plano Pro' if billing_habilitado else 'Ver detalhes dos planos' }} →</a>
         </div>
         {% else %}
         <form class="conta-form-inline" id="form-novo-alerta">

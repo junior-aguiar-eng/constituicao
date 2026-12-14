@@ -113,7 +113,9 @@ class RepositorioContas(Protocol):
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]: ...
     def obter_metricas_ia_mensal(self, competencia: str) -> dict[str, Any]: ...
 
-    def reservar_evento_stripe(self, event_id: str, tipo: str) -> bool: ...
+    def reservar_evento_stripe(
+        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+    ) -> bool: ...
     def concluir_evento_stripe(
         self,
         event_id: str,
@@ -121,6 +123,8 @@ class RepositorioContas(Protocol):
         status: str,
         uid_afetado: str | None = None,
         erro: str | None = None,
+        checkout_id: str | None = None,
+        usuario: Usuario | None = None,
     ) -> None: ...
     def listar_eventos_stripe(
         self, *, status: str | None = None, limite: int = 50
@@ -396,12 +400,15 @@ class RepositorioMemoria:
         with self._lock:
             return copy.deepcopy(self._garantir_metrica_ia(competencia))
 
-    def reservar_evento_stripe(self, event_id: str, tipo: str) -> bool:
+    def reservar_evento_stripe(
+        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+    ) -> bool:
         with self._lock:
-            existente = self._eventos_stripe.get(event_id)
+            chave = checkout_id or event_id
+            existente = self._eventos_stripe.get(chave)
             if existente and existente.status in {'ok', 'processando'}:
                 return False
-            self._eventos_stripe[event_id] = EventoStripe(
+            self._eventos_stripe[chave] = EventoStripe(
                 event_id=event_id,
                 tipo=tipo,
                 status='processando',
@@ -415,12 +422,21 @@ class RepositorioMemoria:
         status: str,
         uid_afetado: str | None = None,
         erro: str | None = None,
+        checkout_id: str | None = None,
+        usuario: Usuario | None = None,
     ) -> None:
         with self._lock:
-            ev = self._eventos_stripe.get(event_id)
+            chave = checkout_id or event_id
+            ev = self._eventos_stripe.get(chave)
+            if ev and ev.status == 'ok':
+                return
+            if usuario is not None and status == 'ok':
+                copia = copy.deepcopy(usuario)
+                copia.atualizado_em = agora_utc_iso()
+                self._usuarios[copia.uid] = copia
             if ev is None:
                 ev = EventoStripe(event_id=event_id, tipo='desconhecido')
-                self._eventos_stripe[event_id] = ev
+                self._eventos_stripe[chave] = ev
             ev.status = status
             ev.uid_afetado = uid_afetado
             ev.erro = erro

@@ -170,6 +170,7 @@ def registrar_rotas_painel_conta(
                 ),
                 pro_ate_br=_formatar_data_iso_br(usuario.pro_ate),
                 carencia_ate_br=_formatar_data_iso_br(usuario.carencia_ate),
+                billing_habilitado=gerenciador_billing.billing_habilitado(),
                 tem_portal_stripe=bool(
                     usuario.stripe_customer_id and gerenciador_billing.billing_habilitado()
                 ),
