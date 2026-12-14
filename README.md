@@ -19,6 +19,7 @@ Aplicação independente para estudar a **Constituição Federal de 1988** por *
 | [docs/PLANO.md](docs/PLANO.md) | Plano de execução por etapas (`E0`–`E5`) e critérios de conclusão |
 | [docs/PROGRESSO.md](docs/PROGRESSO.md) | Estado atual do projeto e próximo passo |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Arquitetura de dados, leitura e vigilância |
+| [docs/DEPLOY_E_OPERACAO.md](docs/DEPLOY_E_OPERACAO.md) | Deploy WSGI, backup/restauração, rotinas e homologação |
 | [docs/GOVERNANCA.md](docs/GOVERNANCA.md) | Regras de branches, CI, schema, segurança e integridade jurídica |
 | [docs/adr/README.md](docs/adr/README.md) | Registro de decisões arquiteturais (ADRs) |
 | [docs/prototipo/constituicao-timeline.html](docs/prototipo/constituicao-timeline.html) | Protótipo navegável aprovado (Preâmbulo e Arts. 1º a 5º, XX) |
@@ -54,5 +55,5 @@ uv run --with playwright python -X utf8 tests/validar_navegador.py
 - **E1 (Normalizador CF/88 + SQLite + FTS5):** concluída.
 - **E2 (Aplicação Web: leitor por Título + linha do tempo inline + FTS5):** concluída.
 - **E3 (Camada 1 da Vigilância — Sentinela determinística do STF):** concluída (`uv run --locked python -X utf8 -m constituicao.vigilancia`).
-- **E4 (Camada 2 da Vigilância — Painel `/revisao` + Conector MCP):** implementada em `feat/e4-revisao-editorial-mcp` (requer `CONSTITUICAO_REVISAO_TOKEN` para `/revisao`; conector MCP via `uv run --locked python -X utf8 -m constituicao.vigilancia.mcp_revisao`).
-- **Próxima etapa:** **E5** — Enriquecimento jurídico (marcos de EC, verificador de links) e homologação para publicação (ver [docs/PLANO.md](docs/PLANO.md)).
+- **E4 (Camada 2 da Vigilância — Painel `/revisao` + Conector MCP):** concluída.
+- **E5 (Enriquecimento Jurídico e Publicação):** marcos de EC na linha do tempo (`SCHEMA_VERSION = 2`), verificador periódico de links (`python -m constituicao.verificador_links`), backup/restauração (`python -m constituicao.backup`), WSGI (`constituicao.wsgi:app`), workflow semanal e [docs/DEPLOY_E_OPERACAO.md](docs/DEPLOY_E_OPERACAO.md).

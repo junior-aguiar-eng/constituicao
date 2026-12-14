@@ -163,11 +163,11 @@ constituicao-e-o-supremo/
 ### E5 — Enriquecimento Jurídico e Publicação
 **Objetivo:** elevar o rigor histórico-constitucional e preparar operação pública estável.
 
-- [ ] **E5.1 — Marcos de Emendas Constitucionais (EC) na linha do tempo:**
+- [x] **E5.1 — Marcos de Emendas Constitucionais (EC) na linha do tempo:**
   - Identificar dispositivos alterados por EC e inserir divisores visuais discretos (`── EC 103/2019 ──`) na espinha cronológica, separando julgados proferidos sob redação anterior dos posteriores.
-- [ ] **E5.2 — Verificador periódico de links oficiais (*link rot*):**
+- [x] **E5.2 — Verificador periódico de links oficiais (*link rot*):**
   - Rotina separada que testa periodicamente (com rate-limit respeitoso) os endereços do STF e marca links quebrados para saneamento sem remover a referência histórica.
-- [ ] **E5.3 — Prontidão de produção:**
+- [x] **E5.3 — Prontidão de produção:**
   - Decidir hospedagem e banco (SQLite read-only com deploy atômico por build ou PostgreSQL gerenciado), configurar backups/restauração, agendamento persistente da Camada 1, observabilidade básica e revisão final de acessibilidade e performance.
 
 ---

@@ -28,3 +28,4 @@ O sistema separa rigidamente **ingestão offline**, **leitura web somente leitur
 
 - [ADR-0001 — SQLite + FTS5, leitura por Título e linha do tempo inline](adr/0001-sqlite-fts5-e-leitura-por-titulo.md)
 - [ADR-0002 — Vigilância determinística sem triagem intermediária por IA](adr/0002-vigilancia-deterministica-sem-triagem-ia.md)
+- [ADR-0003 — Estratégia de produção: SQLite somente leitura com deploy atômico e backup verificado](adr/0003-estrategia-producao-sqlite-readonly.md)

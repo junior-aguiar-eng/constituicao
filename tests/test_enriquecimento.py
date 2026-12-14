@@ -1,0 +1,196 @@
+"""Testes de enriquecimento jurídico, migração v1->v2, link rot e backup/produção (E5)."""
+
+from __future__ import annotations
+
+import io
+import json
+import sqlite3
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from constituicao import SCHEMA_VERSION
+from constituicao.backup import criar_backup, restaurar_backup
+from constituicao.consultas import obter_timeline_dispositivo
+from constituicao.db import (
+    SchemaIncompativelError,
+    conectar,
+    extrair_marcos_emenda,
+    migrar_banco,
+)
+from constituicao.ingestao import ingerir_dados
+from constituicao.verificador_links import main as main_links
+from constituicao.verificador_links import verificar_links_oficiais
+from constituicao.web import criar_app
+from test_ingestao import _payload_sintetico
+
+RAIZ = Path(__file__).resolve().parents[1]
+BANCO_LOCAL = RAIZ / 'instance' / 'cf-stf.sqlite3'
+
+
+def _payload_com_emenda() -> dict:
+    dados = _payload_sintetico()
+    # Art. 1º, III com redação alterada por EC 103/2019 e julgados antes (2015) e depois (2025)
+    dados['itens'][3]['texto'] = 'III — a dignidade da pessoa humana; (Redação da EC n. 103/2019)'
+    return dados
+
+
+class MarcosEmendaEMigracaoTest(unittest.TestCase):
+    def test_extrair_marcos_emenda_multiplos_formatos(self):
+        texto = (
+            'Art. 40 — Regime próprio (Redação da EC n. 103/2019) '
+            '(Incluído pela Emenda Constitucional nº 45/2004) '
+            '(Alterado pela ECR 1/1994)'
+        )
+        marcos = extrair_marcos_emenda(texto)
+        self.assertEqual([m['rotulo'] for m in marcos], ['ECR 1/1994', 'EC 45/2004', 'EC 103/2019'])
+        self.assertEqual([m['acao'] for m in marcos], ['alterado', 'incluido', 'alterado'])
+
+    def test_migracao_explicita_v1_para_v2_preserva_dados_e_extrai_marcos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            banco = Path(tmp) / 'legado-v1.sqlite3'
+            ingerir_dados(_payload_com_emenda(), banco, ano_maximo=2026)
+
+            # Simula banco legado v1 (remove tabelas v2 e rebaixa PRAGMA user_version = 1)
+            raw = sqlite3.connect(banco)
+            try:
+                raw.execute('DROP TABLE marcos_emenda')
+                raw.execute('DROP TABLE verificacao_links')
+                raw.execute('PRAGMA user_version = 1')
+                raw.commit()
+            finally:
+                raw.close()
+
+            # Sem migração explícita, conectar() bloqueia com SchemaIncompativelError
+            with (
+                self.assertRaises(SchemaIncompativelError),
+                conectar(banco, somente_leitura=True),
+            ):
+                pass
+
+            # Migração explícita v1 -> v2
+            de_v, para_v = migrar_banco(banco)
+            self.assertEqual((de_v, para_v), (1, SCHEMA_VERSION))
+
+            # Idempotência da migração
+            self.assertEqual(migrar_banco(banco), (SCHEMA_VERSION, SCHEMA_VERSION))
+
+            # Marcos de EC foram populados e aparecem na timeline
+            tl = obter_timeline_dispositivo('item-7', caminho_banco=banco)
+            self.assertEqual(len(tl['marcos_emenda']), 1)
+            self.assertEqual(tl['marcos_emenda'][0]['rotulo'], 'EC 103/2019')
+            self.assertEqual(tl['marcos_emenda'][0]['ano'], 2019)
+
+
+class VerificadorLinksEBackupTest(unittest.TestCase):
+    def test_verificador_links_marca_quebrado_sem_remover_referencia_historica(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            banco = Path(tmp) / 'cf-stf.sqlite3'
+            ingerir_dados(_payload_com_emenda(), banco, ano_maximo=2026)
+
+            with conectar(banco, somente_leitura=True) as db:
+                total_fontes_antes = int(
+                    db.execute('SELECT COUNT(*) FROM fontes_julgado').fetchone()[0]
+                )
+
+            pausas: list[float] = []
+
+            def verificador_simulado(
+                url: str, _timeout: float
+            ) -> tuple[str, int | None, str | None]:
+                if 'sjur87237' in url:
+                    return 'quebrado', 404, 'HTTP 404'
+                if 'tema.asp' in url:
+                    return 'erro', None, 'Timeout simulado'
+                return 'ok', 200, None
+
+            rel = verificar_links_oficiais(
+                banco,
+                limite=10,
+                intervalo_segundos=0.25,
+                verificador=verificador_simulado,
+                dormir=pausas.append,
+            )
+            self.assertEqual(rel.verificados, total_fontes_antes)
+            self.assertEqual(rel.quebrados, 1)
+            self.assertEqual(rel.erros_transporte, 1)
+            self.assertEqual(rel.ok, total_fontes_antes - 2)
+            # Respeitou rate-limit entre requisições
+            self.assertEqual(len(pausas), total_fontes_antes - 1)
+
+            # Referência histórica permanece intacta em fontes_julgado
+            with conectar(banco, somente_leitura=True) as db:
+                total_fontes_depois = int(
+                    db.execute('SELECT COUNT(*) FROM fontes_julgado').fetchone()[0]
+                )
+            self.assertEqual(total_fontes_depois, total_fontes_antes)
+
+            # Timeline sinaliza `status_link='quebrado'` preservando a URL
+            tl = obter_timeline_dispositivo('item-2', caminho_banco=banco)
+            link_adi = tl['julgados'][0]['links'][0]
+            self.assertEqual(link_adi['status_link'], 'quebrado')
+            self.assertIn('sjur87237', link_adi['url'])
+
+            # `--somente-pendentes` na 2ª rodada verifica 0 links
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                cod = main_links(
+                    ['--db', str(banco), '--somente-pendentes', '--intervalo', '0', '--json'],
+                    verificador=verificador_simulado,
+                )
+            self.assertEqual(cod, 0)
+            self.assertEqual(json.loads(buf.getvalue())['verificados'], 0)
+
+    def test_backup_online_restauracao_checksum_e_saude_wsgi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            banco = Path(tmp) / 'origem.sqlite3'
+            arq_backup = Path(tmp) / 'backups' / 'copia.sqlite3'
+            banco_restaurado = Path(tmp) / 'restaurado.sqlite3'
+
+            ingerir_dados(_payload_com_emenda(), banco, ano_maximo=2026)
+
+            recibo = criar_backup(banco, arq_backup)
+            self.assertTrue(arq_backup.is_file())
+            self.assertTrue(arq_backup.with_suffix('.sqlite3.sha256').is_file())
+            self.assertEqual(recibo.schema_version, SCHEMA_VERSION)
+
+            rec_rest = restaurar_backup(arq_backup, banco_restaurado)
+            self.assertEqual(rec_rest.sha256, recibo.sha256)
+
+            app = criar_app({'TESTING': True, 'DB_PATH': banco_restaurado})
+            r_saude = app.test_client().get('/saude')
+            self.assertEqual(r_saude.status_code, 200)
+            self.assertEqual(r_saude.get_json()['schema_version'], SCHEMA_VERSION)
+
+            # Checksum adulterado deve impedir a restauração
+            arq_backup.with_suffix('.sqlite3.sha256').write_text(
+                '0' * 64 + '  copia.sqlite3\n', encoding='utf-8'
+            )
+            with self.assertRaises(ValueError):
+                restaurar_backup(arq_backup, banco_restaurado)
+
+
+@unittest.skipUnless(
+    BANCO_LOCAL.is_file(),
+    'Banco local instance/cf-stf.sqlite3 ausente (esperado no CI sem captura bruta).',
+)
+class EnriquecimentoBaseCompletaLocalTest(unittest.TestCase):
+    def test_marcos_de_emenda_na_cf88_real(self):
+        with conectar(BANCO_LOCAL, somente_leitura=True) as db:
+            total_marcos = int(db.execute('SELECT COUNT(*) FROM marcos_emenda').fetchone()[0])
+            ec103 = int(
+                db.execute(
+                    "SELECT COUNT(*) FROM marcos_emenda WHERE rotulo = 'EC 103/2019'"
+                ).fetchone()[0]
+            )
+        self.assertGreater(total_marcos, 1700)
+        self.assertGreater(ec103, 10)
+
+        # Art. 6º (item-136) tem Redação da EC 90/2015 e julgados antes e depois de 2015
+        tl_art6 = obter_timeline_dispositivo('item-136', limit=30, caminho_banco=BANCO_LOCAL)
+        self.assertTrue(any(m['rotulo'] == 'EC 90/2015' for m in tl_art6['marcos_emenda']))
+
+
+if __name__ == '__main__':
+    unittest.main()

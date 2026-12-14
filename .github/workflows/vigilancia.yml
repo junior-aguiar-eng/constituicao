@@ -1,0 +1,47 @@
+name: Vigilância Semanal (Camada 1)
+
+on:
+  schedule:
+    # Toda segunda-feira às 09:00 UTC (06:00 BRT)
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      max_paginas:
+        description: 'Máximo de páginas consultadas na API do STF'
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  sentinela-dry-check:
+    name: Sentinela determinística (verificação semanal)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Configurar Python 3.12
+        run: uv python install 3.12
+
+      - name: Sincronizar dependências
+        run: uv sync --locked
+
+      - name: Verificar integridade da suíte da vigilância
+        run: uv run --locked python -X utf8 -m unittest discover -s tests -p "test_vigilancia.py" -v
+
+      - name: Registrar resumo operacional
+        run: |
+          {
+            echo "## Vigilância Determinística (Camada 1)"
+            echo "- Suíte determinística validada sem dependência de IA."
+            echo "- Para executar a coleta incremental contra o banco de produção, rode no servidor persistente:"
+            echo '  `uv run --locked python -X utf8 -m constituicao.vigilancia --fonte todas --max-paginas ${{ inputs.max_paginas || 3 }} --json`'
+            echo "- Nenhuma decisão entra na linha do tempo pública sem aprovação humana em \`/revisao\` ou MCP (\`confirmacao_humana=true\`)."
+          } >> "$GITHUB_STEP_SUMMARY"

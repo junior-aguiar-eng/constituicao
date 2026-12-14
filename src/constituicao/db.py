@@ -1,8 +1,9 @@
-"""Schema SQLite + FTS5, versionamento e conexões do projeto Constituição e o Supremo."""
+"""Schema SQLite + FTS5, versionamento, migração e conexões do projeto Constituição e o Supremo."""
 
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,12 +14,46 @@ from . import SCHEMA_VERSION
 
 RAIZ_PADRAO = Path(__file__).resolve().parents[2]
 
+RE_BLOCO_EC = re.compile(
+    r'\(([^)]*(?:ECR|EC|Emenda\s+Constitucional)[^)]*)\)',
+    re.IGNORECASE,
+)
+RE_NUM_EC = re.compile(
+    r'(ECR|EC|Emenda\s+Constitucional(?:\s+de\s+Revisão)?)\s*(?:n[º°.]?\s*)?(\d+)\s*/\s*(\d{4})',
+    re.IGNORECASE,
+)
+
 
 class SchemaIncompativelError(RuntimeError):
     """Lançada quando o banco SQLite pertence a outra versão de schema."""
 
 
-SCHEMA_SQL = """
+SCHEMA_V2_EXTRA_SQL = """
+CREATE TABLE IF NOT EXISTS marcos_emenda (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dispositivo_id TEXT NOT NULL REFERENCES dispositivos(id),
+    numero INTEGER NOT NULL,
+    ano INTEGER NOT NULL,
+    rotulo TEXT NOT NULL,
+    acao TEXT NOT NULL,
+    texto_original TEXT NOT NULL,
+    UNIQUE(dispositivo_id, rotulo)
+);
+
+CREATE TABLE IF NOT EXISTS verificacao_links (
+    fonte_id INTEGER PRIMARY KEY REFERENCES fontes_julgado(id) ON DELETE CASCADE,
+    estado TEXT NOT NULL,
+    status_http INTEGER,
+    verificado_em TEXT NOT NULL,
+    erro TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_marcos_emenda_disp ON marcos_emenda(dispositivo_id, ano, numero);
+CREATE INDEX IF NOT EXISTS idx_verificacao_links_estado ON verificacao_links(estado, verificado_em);
+"""
+
+SCHEMA_SQL = (
+    """
 CREATE TABLE IF NOT EXISTS secoes (
     id TEXT PRIMARY KEY,
     item_id TEXT UNIQUE NOT NULL,
@@ -171,6 +206,47 @@ CREATE INDEX IF NOT EXISTS idx_fontes_julgado ON fontes_julgado(julgado_id);
 CREATE INDEX IF NOT EXISTS idx_vigilancia_candidatos_estado
     ON vigilancia_candidatos(estado, prioridade);
 """
+    + SCHEMA_V2_EXTRA_SQL
+)
+
+
+def extrair_marcos_emenda(texto: str) -> list[dict[str, object]]:
+    """Extrai marcos históricos de Emendas Constitucionais (`EC 103/2019`, `ECR 1/1994`)."""
+    encontrados: list[dict[str, object]] = []
+    vistos: set[str] = set()
+
+    for trecho in RE_BLOCO_EC.findall(texto):
+        trecho_limpo = re.sub(r'\s+', ' ', trecho).strip()
+        trecho_low = trecho_limpo.lower()
+        if 'incluíd' in trecho_low or 'acrescid' in trecho_low:
+            acao = 'incluido'
+        elif 'revogad' in trecho_low:
+            acao = 'revogado'
+        elif 'redação' in trecho_low or 'alterad' in trecho_low or 'renumerad' in trecho_low:
+            acao = 'alterado'
+        else:
+            acao = 'referencia'
+
+        for prefixo_raw, num_s, ano_s in RE_NUM_EC.findall(trecho_limpo):
+            eh_revisao = 'revisão' in prefixo_raw.lower() or prefixo_raw.upper() == 'ECR'
+            sigla = 'ECR' if eh_revisao else 'EC'
+            numero = int(num_s)
+            ano = int(ano_s)
+            rotulo = f'{sigla} {numero}/{ano}'
+            if rotulo in vistos:
+                continue
+            vistos.add(rotulo)
+            encontrados.append(
+                {
+                    'numero': numero,
+                    'ano': ano,
+                    'rotulo': rotulo,
+                    'acao': acao,
+                    'texto_original': trecho_limpo,
+                }
+            )
+    encontrados.sort(key=lambda m: (int(m['ano']), int(m['numero'])))
+    return encontrados
 
 
 def caminho_banco_padrao() -> Path:
@@ -215,6 +291,63 @@ def inicializar_banco(caminho: Path) -> None:
                 f'Versão de schema incompatível: banco em v{versao}, '
                 f'aplicação espera v{SCHEMA_VERSION}.'
             )
+    finally:
+        db.close()
+
+
+def migrar_banco(caminho: Path) -> tuple[int, int]:
+    """Migra explicitamente um banco SQLite de versão anterior suportada (`v1 -> v2`).
+
+    Retorna `(versao_anterior, versao_atual)`. Falha com `SchemaIncompativelError` para
+    versões desconhecidas ou futuras.
+    """
+    alvo = Path(caminho)
+    if not alvo.is_file():
+        raise FileNotFoundError(f'Banco SQLite não encontrado para migração: {alvo}')
+    db = sqlite3.connect(alvo, timeout=15, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute('PRAGMA foreign_keys=ON')
+        versao_origem = int(db.execute('PRAGMA user_version').fetchone()[0])
+        if versao_origem == SCHEMA_VERSION:
+            return versao_origem, SCHEMA_VERSION
+        if versao_origem == 1:
+            db.execute('BEGIN IMMEDIATE')
+            try:
+                db.executescript(SCHEMA_V2_EXTRA_SQL)
+                rows = db.execute('SELECT id, texto FROM dispositivos').fetchall()
+                marcos: list[tuple[str, int, int, str, str, str]] = []
+                for r in rows:
+                    for m in extrair_marcos_emenda(str(r['texto'])):
+                        marcos.append(
+                            (
+                                str(r['id']),
+                                int(m['numero']),
+                                int(m['ano']),
+                                str(m['rotulo']),
+                                str(m['acao']),
+                                str(m['texto_original']),
+                            )
+                        )
+                db.executemany(
+                    """
+                    INSERT OR IGNORE INTO marcos_emenda (
+                        dispositivo_id, numero, ano, rotulo, acao, texto_original
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    marcos,
+                )
+                db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
+                db.commit()
+            except BaseException:
+                if db.in_transaction:
+                    db.rollback()
+                raise
+            return versao_origem, SCHEMA_VERSION
+        raise SchemaIncompativelError(
+            f'Não há migração automática disponível de v{versao_origem} para v{SCHEMA_VERSION}.'
+        )
     finally:
         db.close()
 
