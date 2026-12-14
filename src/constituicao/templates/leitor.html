@@ -12,8 +12,20 @@
   <meta property="og:title" content="{{ seo_titulo }}">
   <meta property="og:description" content="{{ seo_descricao }}">
   <meta property="og:url" content="{{ canonical_url }}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
 </head>
 <body>
   <a class="pular" href="#leitor-cf">Ir para o texto da Constituição</a>
@@ -209,6 +221,6 @@
   </div>
 
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
-  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ asset_url('js/app.js') }}" defer></script>
 </body>
 </html>

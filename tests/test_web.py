@@ -221,6 +221,61 @@ class WebAppSinteticoTest(unittest.TestCase):
         self.assertEqual(r_bloq.status_code, 429)
         self.assertIn('tentativas', r_bloq.get_data(as_text=True).lower())
 
+    def test_seo_assets_cache_busting_favicon_og_e_jsonld(self):
+        app_pub = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'PUBLIC_BASE_URL': 'https://constituicaoeosupremo.com.br',
+            }
+        )
+        c = app_pub.test_client()
+
+        with c.get('/favicon.ico') as r_fav:
+            self.assertEqual(r_fav.status_code, 200)
+            self.assertNotIn('Set-Cookie', r_fav.headers)
+            self.assertIn('public', r_fav.headers.get('Cache-Control', ''))
+            self.assertGreater(len(r_fav.data), 64)
+
+        for img_path in ('/static/img/og-card.png', '/static/img/apple-touch-icon.png'):
+            with c.get(img_path) as r_img:
+                self.assertEqual(r_img.status_code, 200, img_path)
+                self.assertTrue(r_img.data.startswith(b'\x89PNG\r\n\x1a\n'), img_path)
+
+        r_tit = c.get('/titulo/titulo-1')
+        html = r_tit.get_data(as_text=True)
+        self.assertRegex(html, r'/static/css/app\.css\?v=[0-9a-f]{10}')
+        self.assertRegex(html, r'/static/js/app\.js\?v=[0-9a-f]{10}')
+        self.assertIn('href="/favicon.ico"', html)
+        self.assertIn('rel="apple-touch-icon"', html)
+        self.assertIn(
+            '<meta property="og:image" content="https://constituicaoeosupremo.com.br/static/img/og-card.png',
+            html,
+        )
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+
+        blocos_ld = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL
+        )
+        self.assertGreaterEqual(len(blocos_ld), 1)
+        grafo = [json.loads(b) for b in blocos_ld]
+        tipos = {item.get('@type') for item in grafo}
+        self.assertIn('WebSite', tipos)
+        self.assertIn('BreadcrumbList', tipos)
+
+        r_cf = c.get('/cf/art-1-inc-iii')
+        blocos_cf = [
+            json.loads(b)
+            for b in re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>',
+                r_cf.get_data(as_text=True),
+                re.DOTALL,
+            )
+        ]
+        leg = next((item for item in blocos_cf if item.get('@type') == 'Legislation'), None)
+        self.assertIsNotNone(leg)
+        self.assertIn('Art. 1º · Inciso III', leg['name'])
+
 
 @unittest.skipUnless(
     BANCO_LOCAL.is_file(),

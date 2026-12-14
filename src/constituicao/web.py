@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import hmac
 import os
 import re
@@ -22,6 +23,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -128,6 +130,26 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
+    static_dir = Path(app.static_folder or (Path(__file__).resolve().parent / 'static'))
+    cache_hashes_static: dict[str, str] = {}
+
+    def _hash_asset(filename: str) -> str:
+        if filename in cache_hashes_static:
+            return cache_hashes_static[filename]
+        alvo = static_dir / filename
+        if alvo.is_file():
+            digest = hashlib.sha256(alvo.read_bytes()).hexdigest()[:10]
+            cache_hashes_static[filename] = digest
+            return digest
+        return ''
+
+    def asset_url(filename: str) -> str:
+        base_static = url_for('static', filename=filename)
+        v = _hash_asset(filename)
+        return f'{base_static}?v={v}' if v else base_static
+
+    app.jinja_env.globals['asset_url'] = asset_url
+
     # Rate-limit em memória para tentativas falhas de login editorial (por IP)
     max_tentativas_login = 10
     janela_login_seg = 15 * 60
@@ -208,7 +230,9 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             resp.headers['Cache-Control'] = 'private, no-store'
         elif request.path == '/saude':
             resp.headers['Cache-Control'] = 'no-store'
-        elif request.path.startswith('/static/') and resp.status_code == 200:
+        elif (
+            request.path.startswith('/static/') or request.path == '/favicon.ico'
+        ) and resp.status_code == 200:
             resp.headers['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
         elif request.method == 'GET' and resp.status_code == 200:
             resp.headers.setdefault('Cache-Control', 'public, max-age=300, s-maxage=3600')
@@ -296,6 +320,34 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         }
 
         base = base_url_publica()
+        og_image_url = f'{base}{asset_url("img/og-card.png")}'
+        website_ld: dict[str, Any] = {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': 'Constituição e o Supremo',
+            'url': f'{base}/',
+            'inLanguage': 'pt-BR',
+            'potentialAction': {
+                '@type': 'SearchAction',
+                'target': f'{base}/titulo/titulo-1?q={{search_term_string}}',
+                'query-input': 'required name=search_term_string',
+            },
+        }
+        breadcrumb_itens: list[dict[str, Any]] = [
+            {
+                '@type': 'ListItem',
+                'position': 1,
+                'name': 'Constituição e o Supremo',
+                'item': f'{base}/',
+            },
+            {
+                '@type': 'ListItem',
+                'position': 2,
+                'name': dados_titulo['secao']['rotulo'],
+                'item': f'{base}/titulo/{dados_titulo["secao"]["id"]}',
+            },
+        ]
+
         if dispositivo_alvo:
             canonical_url = f'{base}/cf/{dispositivo_alvo["slug"]}'
             seo_titulo = (
@@ -307,6 +359,28 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 f'{dispositivo_alvo["rotulo_completo"]} da CF/88 com '
                 f'{dispositivo_alvo["total_julgados"]} decisões oficiais do STF: {trecho_desc}.'
             )
+            breadcrumb_itens.append(
+                {
+                    '@type': 'ListItem',
+                    'position': 3,
+                    'name': dispositivo_alvo['rotulo_completo'],
+                    'item': canonical_url,
+                }
+            )
+            legislation_ld: dict[str, Any] = {
+                '@context': 'https://schema.org',
+                '@type': 'Legislation',
+                'name': f'{dispositivo_alvo["rotulo_completo"]} — Constituição Federal de 1988',
+                'legislationIdentifier': dispositivo_alvo['slug'],
+                'inLanguage': 'pt-BR',
+                'url': canonical_url,
+                'description': seo_descricao,
+                'isPartOf': {
+                    '@type': 'Legislation',
+                    'name': 'Constituição da República Federativa do Brasil de 1988',
+                    'url': f'{base}/titulo/{dados_titulo["secao"]["id"]}',
+                },
+            }
         else:
             canonical_url = f'{base}/titulo/{dados_titulo["secao"]["id"]}'
             seo_titulo = f'{dados_titulo["secao"]["rotulo"]} · Constituição e o Supremo'
@@ -315,6 +389,22 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 f'com {dados_titulo["secao"]["total_julgados"]} decisões oficiais do STF '
                 'organizadas em linha do tempo por dispositivo.'
             )
+            legislation_ld = {
+                '@context': 'https://schema.org',
+                '@type': 'Legislation',
+                'name': f'{dados_titulo["secao"]["rotulo"]} — Constituição Federal de 1988',
+                'legislationIdentifier': dados_titulo['secao']['id'],
+                'inLanguage': 'pt-BR',
+                'url': canonical_url,
+                'description': seo_descricao,
+            }
+
+        breadcrumb_ld: dict[str, Any] = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            'itemListElement': breadcrumb_itens,
+        }
+        seo_jsonld = [website_ld, breadcrumb_ld, legislation_ld]
 
         html = render_template(
             'leitor.html',
@@ -329,10 +419,20 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             canonical_url=canonical_url,
             seo_titulo=seo_titulo,
             seo_descricao=seo_descricao,
+            og_image_url=og_image_url,
+            seo_jsonld=seo_jsonld,
         )
         return make_response(html)
 
     # --- Rotas públicas de leitura (100% read-only) ---
+
+    @app.get('/favicon.ico')
+    def favicon_ico() -> Response:
+        return send_from_directory(
+            static_dir / 'img',
+            'favicon.ico',
+            mimetype='image/x-icon',
+        )
 
     @app.get('/')
     def inicio() -> Response:
