@@ -39,7 +39,7 @@ from ..contas.rotas_conta import (
 )
 from ..vigilancia.editorial import listar_candidatos
 
-LIMITE_GLOBAL_IA_PADRAO = 4000
+LIMITE_GLOBAL_IA_PADRAO = 800
 STATUS_ORG_VALIDOS: frozenset[str] = frozenset({'ativo', 'suspenso', 'encerrado'})
 
 

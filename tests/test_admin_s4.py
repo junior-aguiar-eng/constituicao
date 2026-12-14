@@ -74,7 +74,7 @@ class PainelProprietarioAdminS4Test(unittest.TestCase):
                 'STRIPE_PRICE_PRO_MENSAL': 'price_m',
                 'STRIPE_PRICE_PRO_ANUAL': 'price_a',
                 'STRIPE_PRICE_PRO_PIX_ANUAL': 'price_p',
-                'IA_LIMITE_GLOBAL_GERACOES_MES': 4000,
+                'IA_LIMITE_GLOBAL_GERACOES_MES': 800,
             }
         )
         self.client = self.app.test_client()
@@ -285,7 +285,7 @@ class PainelProprietarioAdminS4Test(unittest.TestCase):
                 dispositivo_id='item-7',
                 julgado_id='sv-11',
                 versao_template='v1',
-                modelo='gemini-2.5-flash',
+                modelo='gemini-4-hydrogen',
                 hash_fonte='abc123',
                 conteudo={'resumo_executivo': 'Teste'},
                 tokens_entrada=800,
@@ -293,7 +293,7 @@ class PainelProprietarioAdminS4Test(unittest.TestCase):
             )
         )
         self.repo.registrar_geracao_ia_global(
-            comp, limite_global=4000, tokens_entrada=800, tokens_saida=600
+            comp, limite_global=800, tokens_entrada=800, tokens_saida=600
         )
         self.repo.registrar_cache_hit_ia_global(comp)
 
