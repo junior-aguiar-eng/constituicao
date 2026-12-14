@@ -1,0 +1,144 @@
+rules_version = '2';
+
+// ============================================================================
+// Constituição e o Supremo — Cloud Firestore Security Rules
+// Arquitetura backend-first (default-deny):
+// Todas as mutações (contas, faturamento Stripe, papéis, B2B, favoritos,
+// notas, alertas, cache/cotas de IA e auditoria) ocorrem exclusivamente no
+// backend Flask autenticado via Firebase Admin SDK (`firebase-admin`), que
+// ignora estas regras e impõe limites de plano, integridade de schema e
+// transações atômicas.
+// ============================================================================
+//
+// Modelo de dados assumido (ver docs/PLANO_SAAS_PRO.md):
+//
+// - usuarios/{uid}
+//     uid (string), email (string), nome (string),
+//     papel ('leitor' | 'editor' | 'owner'),
+//     plano ('gratuito' | 'pro_mensal' | 'pro_anual' | 'pro_pix_anual' | 'b2b'),
+//     status_assinatura ('inativo' | 'ativo' | 'em_atraso' | 'cancelado' | 'cortesia'),
+//     pro_ate (timestamp | null), carencia_ate (timestamp | null),
+//     stripe_customer_id (string | null), stripe_subscription_id (string | null),
+//     org_id (string | null), termos_aceitos_em (timestamp),
+//     lgpd_radar_optin (bool), criado_em (timestamp), atualizado_em (timestamp)
+// - usuarios/{uid}/favoritos/{slug}
+//     dispositivo_slug, dispositivo_id, rotulo_completo, secao_id,
+//     etiquetas (list<string>, máx. 5), criado_em (timestamp)
+// - usuarios/{uid}/notas/{slug}
+//     dispositivo_slug, rotulo_completo, conteudo_md (string, máx. 10.000 chars),
+//     atualizado_em (timestamp)
+// - usuarios/{uid}/alertas/{alertaId}
+//     tipo ('dispositivo' | 'secao' | 'termo'), alvo, rotulo, ativo (bool),
+//     ultimo_envio_em (timestamp | null), criado_em (timestamp)
+// - usuarios/{uid}/uso_ia/{competencia}
+//     competencia (YYYY-MM), consumidos (int), limite (int),
+//     desbloqueados (list<string>), atualizado_em (timestamp)
+// - organizacoes_b2b/{orgId}
+//     nome, cnpj, dominio_email, limite_assentos (int), assentos_usados (int),
+//     status ('ativo' | 'suspenso' | 'encerrado'), stripe_customer_id,
+//     stripe_subscription_id, vigencia_ate (timestamp), criado_em (timestamp)
+// - stripe_eventos/{eventId}
+//     event_id, tipo, status ('processando' | 'ok' | 'ignorado' | 'erro'),
+//     uid_afetado, recebido_em, processado_em, erro
+// - admin_auditoria/{logId}
+//     ator_uid, ator_email, acao, alvo_uid, motivo, antes, depois, realizada_em
+// - explicacoes_ia/{cacheId}
+//     dispositivo_id, julgado_id, versao_template, modelo, hash_fonte,
+//     conteudo (map), tokens_entrada (int), tokens_saida (int), gerado_em
+// - ia_metricas_mensais/{competencia}
+//     geracoes_novas (int), cache_hits (int), tokens_entrada_total (int),
+//     tokens_saida_total (int), erros (int), atualizado_em
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Funções auxiliares de autenticação e titularidade
+    // ------------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // ------------------------------------------------------------------------
+    // Contas de usuário e subcoleções privadas (somente leitura pelo titular)
+    // ------------------------------------------------------------------------
+    match /usuarios/{uid} {
+      // Leitura restrita ao próprio titular (contém PII e dados de assinatura).
+      // Escrita bloqueada no cliente para impedir adulteração de plano, papel,
+      // status_assinatura, pro_ate e vínculos Stripe/B2B; o backend Admin SDK
+      // centraliza todas as mutações.
+      allow read: if isOwner(uid);
+      allow write: if false;
+
+      match /favoritos/{slug} {
+        // Escrita via backend Admin SDK para aplicar o limite de 10 favoritos
+        // no plano gratuito e validar o esquema.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /notas/{slug} {
+        // Escrita via backend Admin SDK para verificar direito Pro e impor o
+        // limite de tamanho do conteúdo Markdown.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /alertas/{alertaId} {
+        // Escrita via backend Admin SDK para verificar direito Pro e impor o
+        // teto de 50 alertas por conta.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /uso_ia/{competencia} {
+        // Escrita via backend Admin SDK para impedir que o cliente zere ou
+        // manipule sua própria cota mensal de explicações por IA.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Coleções internas exclusivas do backend (nenhum acesso direto do cliente)
+    // ------------------------------------------------------------------------
+
+    // Idempotência de webhooks Stripe: uso interno do backend Admin SDK.
+    match /stripe_eventos/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Trilha imutável de auditoria administrativa (/admin): somente backend.
+    match /admin_auditoria/{logId} {
+      allow read, write: if false;
+    }
+
+    // Organizações B2B, CNPJ, assentos e faturamento corporativo: somente backend.
+    match /organizacoes_b2b/{orgId} {
+      allow read, write: if false;
+    }
+
+    // Cache compartilhado de explicações por IA: servido exclusivamente pela API
+    // do backend para garantir o débito atômico da cota mensal de cada conta.
+    match /explicacoes_ia/{cacheId} {
+      allow read, write: if false;
+    }
+
+    // Métricas e circuit breaker mensal de orçamento da Vertex AI: somente backend.
+    match /ia_metricas_mensais/{competencia} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Negação padrão explícita (default-deny) para qualquer outro caminho
+    // ------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

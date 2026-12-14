@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/c1-c3-prontidao-comercial`
+**Branch de referência:** `feat/s0-fundacao-saas-firebase-stripe`
 
 ## Concluído
 
@@ -24,13 +24,17 @@
   - **C1 (SEO Técnico, SSR e Hardening):** renderização SSR da linha do tempo inline em `/cf/<slug>` (com marcos de EC e divergências de data) hidratada sem duplicação, `history.pushState`/`popstate`, `document.title` dinâmico, *cache busting* SHA-256 para assets estáticos, `/favicon.ico` + ícones PNG + `og-card.png` (1200×630), JSON-LD (`WebSite`, `BreadcrumbList`, `Legislation`), HSTS em produção, proteção contra força bruta (`429`) em `/revisao/entrar`, trava/isolamento de temporários GCS e aviso explícito na UI/API em caso de falha de sync GCS.
   - **C2 (Institucional LGPD, Índices Orgânicos e Viralidade):** páginas institucionais (`/sobre`, `/privacidade`, `/termos`, `/contato`), hubs de busca orgânica (`/sumulas-vinculantes`, `/repercussao-geral`, `/atualizacoes`) integrados ao `sitemap.xml`, botões "Copiar citação" (padrão forense) e "Copiar link", além de `@media print` para impressão/PDF limpa.
   - **C3 (Vigilância Viva, Capa Editorial e Base Comercial):** `scripts/executar_vigilancia_cloud.sh` + suporte a Cloud Run Job (`-AtualizarJobVigilancia`), capa editorial na raiz `/` com busca FTS5, atalho *"Continuar de onde parou"*, grade dos 11 Títulos, dispositivos mais consultados, suporte opcional via env vars para o *Radar Semanal do Supremo* e telemetria *privacy-first* (com CSP dinâmico estrito), e [ADR-0004](adr/0004-arquitetura-comercial-plano-pro-e-monetizacao.md).
+- **S0 — Fundação SaaS Pro (`Firebase Auth + Firestore + Stripe + Vertex AI`, ver [PLANO_SAAS_PRO.md](PLANO_SAAS_PRO.md)):**
+  - Dependências congeladas em `pyproject.toml`/`uv.lock` (`firebase-admin`, `stripe`, `google-genai`).
+  - Modelos de domínio e regras de negócio em `src/constituicao/contas/modelos.py` (`Usuario`, `DireitosPlano`, `ResumoUsoIA` com saldo/%/reset, `Favorito`, `Nota`, `Alerta`, `OrgB2B`, `EventoStripe`, `RegistroAuditoriaAdmin`, `ExplicacaoIACache`).
+  - Repositório desacoplado (`RepositorioContas`) com `RepositorioMemoria` (testes CI determinísticos) e `RepositorioFirestore` (transações atômicas de cota IA, idempotência Stripe e *circuit breaker* mensal).
+  - `firestore.rules` (autoria `firestore-rules-author`, default-deny + bloqueio total de escrita direta do cliente), `firestore.indexes.json`, bloco `firestore` no `firebase.json`, CLI `python -m constituicao.contas promover-owner` e suporte `-HabilitarSaaS` em `scripts/setup_gcp.ps1`.
 
 ## Próximo passo
 
-- Integrar `feat/c1-c3-prontidao-comercial` na `main` via PR e republicar a revisão no Cloud Run (`.\scripts\publicar_gcp.ps1 -ProjectId constituicao-e-o-supremo -AtualizarJobVigilancia`).
-- **P4 (conclusão):** validar HTTPS e SSL automático em `https://constituicaoeosupremo.com.br` após propagação do Registro.br.
-- **P5:** verificar propriedade no Google Search Console e enviar `https://constituicaoeosupremo.com.br/sitemap.xml`.
-- Opcionalmente configurar `CONSTITUICAO_NEWSLETTER_ACTION` (provedor de newsletter) e `CONSTITUICAO_ANALYTICS_SCRIPT` (Plausible/Cloudflare) nas env vars do Cloud Run.
+- Integrar PR #11 (`docs/plano-saas-pro`) e PR da Etapa **S0** (`feat/s0-fundacao-saas-firebase-stripe`) na `main`.
+- **Etapa S1:** Autenticação Firebase Auth (E-mail/Senha + Google), Session Cookie `__session`, `/entrar`, `/criar-conta`, `/api/conta/me` e unificação de `/revisao` com Custom Claims (`editor`/`owner`).
+- **P4 (conclusão):** validar HTTPS e SSL automático em `https://constituicaoeosupremo.com.br` após propagação do Registro.br e submeter `sitemap.xml` ao Google Search Console (**P5**).
 
 ## Bloqueios ou decisões pendentes
 

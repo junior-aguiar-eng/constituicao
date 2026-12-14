@@ -113,6 +113,32 @@ class DeployConfigTest(unittest.TestCase):
         publicar = (RAIZ / 'scripts/publicar_gcp.ps1').read_text(encoding='utf-8-sig')
         self.assertIn('AtualizarJobVigilancia', publicar)
 
+    def test_fundacao_firestore_rules_indexes_e_setup_saas_s0(self):
+        rules = (RAIZ / 'firestore.rules').read_text(encoding='utf-8')
+        self.assertIn("rules_version = '2';", rules)
+        self.assertIn('allow write: if false;', rules)
+        self.assertIn('match /stripe_eventos/{eventId}', rules)
+        self.assertIn('match /explicacoes_ia/{cacheId}', rules)
+        self.assertIn('match /{document=**}', rules)
+
+        indexes = json.loads((RAIZ / 'firestore.indexes.json').read_text(encoding='utf-8'))
+        colecoes_idx = {idx['collectionGroup'] for idx in indexes['indexes']}
+        self.assertTrue({'usuarios', 'stripe_eventos', 'explicacoes_ia'}.issubset(colecoes_idx))
+
+        fb = json.loads((RAIZ / 'firebase.json').read_text(encoding='utf-8'))
+        self.assertEqual(
+            fb.get('firestore'),
+            {'rules': 'firestore.rules', 'indexes': 'firestore.indexes.json'},
+        )
+
+        setup = (RAIZ / 'scripts/setup_gcp.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('HabilitarSaaS', setup)
+        self.assertIn('aiplatform.googleapis.com', setup)
+        self.assertIn('firestore.googleapis.com', setup)
+        self.assertIn('roles/datastore.user', setup)
+        self.assertIn('roles/firebaseauth.admin', setup)
+        self.assertIn('roles/aiplatform.user', setup)
+
 
 if __name__ == '__main__':
     unittest.main()
