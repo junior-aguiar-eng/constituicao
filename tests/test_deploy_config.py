@@ -92,6 +92,27 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('/sitemap.xml', publicar)
         self.assertIn('/revisao/entrar', publicar)
 
+    def test_script_vigilancia_cloud_tem_lf_e_fluxo_completo(self):
+        alvo = RAIZ / 'scripts/executar_vigilancia_cloud.sh'
+        self.assertTrue(alvo.is_file(), 'scripts/executar_vigilancia_cloud.sh ausente')
+        bruto = alvo.read_bytes()
+        self.assertNotIn(b'\r\n', bruto, 'executar_vigilancia_cloud.sh deve usar finais LF')
+        texto = bruto.decode('utf-8')
+        self.assertTrue(texto.startswith('#!/usr/bin/env sh\n'))
+        self.assertIn('set -eu', texto)
+        self.assertIn('constituicao.persistencia_gcs baixar', texto)
+        self.assertIn('constituicao.vigilancia', texto)
+        self.assertIn('constituicao.persistencia_gcs enviar', texto)
+
+        dockerfile = (RAIZ / 'Dockerfile').read_text(encoding='utf-8')
+        self.assertIn('executar_vigilancia_cloud.sh', dockerfile)
+
+        setup = (RAIZ / 'scripts/setup_gcp.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('cloudscheduler.googleapis.com', setup)
+
+        publicar = (RAIZ / 'scripts/publicar_gcp.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('AtualizarJobVigilancia', publicar)
+
 
 if __name__ == '__main__':
     unittest.main()

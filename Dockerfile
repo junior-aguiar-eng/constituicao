@@ -18,8 +18,9 @@ RUN uv pip install --system --no-cache .
 
 # Diretório gravável para o snapshot SQLite (restaurado do GCS no Cloud Run ou montado via volume)
 COPY scripts/entrypoint_cloudrun.sh /app/entrypoint_cloudrun.sh
+COPY scripts/executar_vigilancia_cloud.sh /app/executar_vigilancia_cloud.sh
 RUN mkdir -p /app/instance \
-    && chmod +x /app/entrypoint_cloudrun.sh \
+    && chmod +x /app/entrypoint_cloudrun.sh /app/executar_vigilancia_cloud.sh \
     && useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app
 

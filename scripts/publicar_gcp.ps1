@@ -24,7 +24,8 @@ param(
     [string]$ObjetoGcs = 'producao/cf-stf.sqlite3',
     [switch]$EnviarBanco,
     [switch]$PularTestes,
-    [switch]$PularFirebase
+    [switch]$PularFirebase,
+    [switch]$AtualizarJobVigilancia
 )
 
 Set-StrictMode -Version Latest
@@ -184,6 +185,26 @@ Invoke-Checked -Comando 'gcloud' -Argumentos @(
 $runUrl = (& gcloud run services describe $ServiceName --project $ProjectId --region $Region --format="value(status.url)") -join ''
 $runUrl = $runUrl.Trim().TrimEnd('/')
 Write-Host "URL Cloud Run: $runUrl"
+
+if ($AtualizarJobVigilancia) {
+    $jobName = "$ServiceName-vigilancia"
+    $jobEnvVars = "CONSTITUICAO_ENV=production,CONSTITUICAO_GCS_BUCKET=$BucketName,CONSTITUICAO_GCS_OBJECT=$ObjetoGcs,VIGILANCIA_MAX_PAGINAS=3"
+    Write-Host "4b/6 Atualizando Cloud Run Job de vigilância semanal ($jobName em $Region)..."
+    Invoke-Checked -Comando 'gcloud' -Argumentos @(
+        'run', 'jobs', 'deploy', $jobName,
+        '--project', $ProjectId,
+        '--region', $Region,
+        '--image', $imageUri,
+        '--service-account', $saEmail,
+        '--command', '/app/executar_vigilancia_cloud.sh',
+        '--memory', '1Gi',
+        '--cpu', '1',
+        '--max-retries', '1',
+        '--task-timeout', '600',
+        '--set-env-vars', $jobEnvVars,
+        '--quiet'
+    )
+}
 
 if (-not $PularFirebase) {
     Write-Host "5/6 Publicando Firebase Hosting (CDN + rewrite para Cloud Run)..."
