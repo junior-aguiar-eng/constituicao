@@ -47,6 +47,7 @@ from .consultas import (
     obter_timeline_dispositivo,
     obter_titulo,
 )
+from .contas.rotas_conta import GerenciadorSessaoFirebase, registrar_rotas_auth
 from .db import SchemaIncompativelError, caminho_banco_padrao
 from .ingestao import CATEGORIAS_MAPA
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
@@ -105,10 +106,20 @@ def _origem_https_segura(url: str) -> str | None:
     return f'https://{parsed.netloc}'
 
 
-def _montar_csp(*, newsletter_action: str = '', analytics_script_src: str = '') -> str:
+ROTAS_AUTH_FIREBASE: frozenset[str] = frozenset({'/entrar', '/criar-conta', '/recuperar-senha'})
+
+
+def _montar_csp(
+    *,
+    newsletter_action: str = '',
+    analytics_script_src: str = '',
+    incluir_firebase_auth: bool = False,
+    firebase_auth_domain: str = '',
+) -> str:
     form_actions = ["'self'"]
     script_srcs = ["'self'"]
     connect_srcs = ["'self'"]
+    frame_srcs: list[str] = []
 
     origem_news = _origem_https_segura(newsletter_action)
     if origem_news:
@@ -119,16 +130,33 @@ def _montar_csp(*, newsletter_action: str = '', analytics_script_src: str = '') 
         script_srcs.append(origem_analytics)
         connect_srcs.append(origem_analytics)
 
-    return (
-        "default-src 'self'; "
-        "img-src 'self' data:; "
-        "style-src 'self'; "
-        f'script-src {" ".join(script_srcs)}; '
-        f'connect-src {" ".join(connect_srcs)}; '
-        "base-uri 'self'; "
-        "frame-ancestors 'none'; "
-        f'form-action {" ".join(form_actions)}'
-    )
+    if incluir_firebase_auth:
+        script_srcs.extend(['https://www.gstatic.com', 'https://apis.google.com'])
+        connect_srcs.extend(
+            [
+                'https://identitytoolkit.googleapis.com',
+                'https://securetoken.googleapis.com',
+                'https://www.googleapis.com',
+            ]
+        )
+        frame_srcs.extend(['https://accounts.google.com', 'https://*.firebaseapp.com'])
+        dom_limpo = firebase_auth_domain.strip()
+        if dom_limpo and RE_HOST_SEGURO.match(dom_limpo):
+            frame_srcs.append(f'https://{dom_limpo}')
+
+    partes = [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "style-src 'self'",
+        f'script-src {" ".join(script_srcs)}',
+        f'connect-src {" ".join(connect_srcs)}',
+        "base-uri 'self'",
+        "frame-ancestors 'none'",
+        f'form-action {" ".join(form_actions)}',
+    ]
+    if frame_srcs:
+        partes.append(f'frame-src {" ".join(frame_srcs)}')
+    return '; '.join(partes)
 
 
 def _normalizar_ssr(texto: str) -> str:
@@ -278,6 +306,9 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     newsletter_env = (os.environ.get('CONSTITUICAO_NEWSLETTER_ACTION') or '').strip()
     analytics_src_env = (os.environ.get('CONSTITUICAO_ANALYTICS_SCRIPT') or '').strip()
     analytics_dom_env = (os.environ.get('CONSTITUICAO_ANALYTICS_DOMAIN') or '').strip()
+    fb_api_key_env = (os.environ.get('FIREBASE_WEB_API_KEY') or '').strip()
+    fb_auth_dom_env = (os.environ.get('FIREBASE_AUTH_DOMAIN') or '').strip()
+    fb_proj_env = (os.environ.get('FIREBASE_PROJECT_ID') or '').strip()
     app.config.update(
         SECRET_KEY=secret_env or secrets.token_hex(32),
         DB_PATH=caminho_banco_padrao(),
@@ -286,6 +317,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         NEWSLETTER_ACTION=newsletter_env,
         ANALYTICS_SCRIPT_SRC=analytics_src_env,
         ANALYTICS_DOMAIN=analytics_dom_env,
+        FIREBASE_WEB_API_KEY=fb_api_key_env,
+        FIREBASE_AUTH_DOMAIN=fb_auth_dom_env,
+        FIREBASE_PROJECT_ID=fb_proj_env,
+        IA_COTA_GRATUITO=int(os.environ.get('IA_COTA_GRATUITO') or 5),
+        IA_COTA_PRO=int(os.environ.get('IA_COTA_PRO') or 150),
+        IA_COTA_B2B=int(os.environ.get('IA_COTA_B2B') or 300),
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
         SESSION_COOKIE_NAME='__session',
@@ -297,6 +334,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         app.config.update(config)
 
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+    gerenciador_auth = GerenciadorSessaoFirebase(app)
+    app.extensions['auth_firebase'] = gerenciador_auth
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
@@ -379,14 +418,32 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         fornecido = auth.removeprefix('Bearer ').strip()
         return bool(fornecido and hmac.compare_digest(token_config, fornecido))
 
-    def _sessao_editorial_valida() -> bool:
-        return bool(session.get('revisao_autenticado') is True)
+    def _revisor_editorial_atual() -> tuple[str, str] | None:
+        """Retorna `(nome_revisor, origem)` para contas `editor`/`owner` ou sessão token."""
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is not None and ident.role in {'editor', 'owner'}:
+            return (ident.nome or ident.email, f'firebase:{ident.role}')
+        if session.get('revisao_autenticado') is True:
+            return (str(session.get('revisor') or 'Editor'), 'token')
+        return None
 
     def _eh_rota_api() -> bool:
         return request.path.startswith('/api/')
 
-    def _eh_rota_revisao() -> bool:
-        return request.path.startswith('/revisao') or request.path.startswith('/api/revisao')
+    def _eh_rota_privada() -> bool:
+        exatas = (*ROTAS_AUTH_FIREBASE, '/revisao', '/conta', '/admin')
+        prefixos = (
+            '/revisao/',
+            '/api/revisao',
+            '/conta/',
+            '/admin/',
+            '/api/auth/',
+            '/api/conta/',
+            '/api/billing/',
+            '/api/admin/',
+            '/api/ia/',
+        )
+        return request.path in exatas or request.path.startswith(prefixos)
 
     def base_url_publica() -> str:
         configurada = str(app.config.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
@@ -396,9 +453,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.after_request
     def aplicar_headers_seguranca(resp: Response) -> Response:
+        incluir_fb = request.path in ROTAS_AUTH_FIREBASE
         csp_dinamica = _montar_csp(
             newsletter_action=str(app.config.get('NEWSLETTER_ACTION') or ''),
             analytics_script_src=str(app.config.get('ANALYTICS_SCRIPT_SRC') or ''),
+            incluir_firebase_auth=incluir_fb,
+            firebase_auth_domain=str(app.config.get('FIREBASE_AUTH_DOMAIN') or ''),
         )
         resp.headers.setdefault('Content-Security-Policy', csp_dinamica)
         resp.headers.setdefault('X-Frame-Options', 'DENY')
@@ -408,7 +468,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             resp.headers.setdefault(
                 'Strict-Transport-Security', 'max-age=31536000; includeSubDomains'
             )
-        if _eh_rota_revisao():
+        if _eh_rota_privada():
             resp.headers['Cache-Control'] = 'private, no-store'
         elif request.path == '/saude':
             resp.headers['Cache-Control'] = 'no-store'
@@ -672,6 +732,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'User-agent: *\n'
             'Allow: /\n'
             'Disallow: /revisao\n'
+            'Disallow: /conta/\n'
+            'Disallow: /admin/\n'
+            'Disallow: /entrar\n'
+            'Disallow: /criar-conta\n'
+            'Disallow: /recuperar-senha\n'
             'Disallow: /api/\n'
             'Disallow: /saude\n'
             f'Sitemap: {base}/sitemap.xml\n'
@@ -737,6 +802,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'og_image_url': og_image_url,
             'seo_jsonld': [breadcrumb_ld],
         }
+
+    registrar_rotas_auth(app, gerenciador_auth, _seo_pagina_simples)
 
     @app.get('/sumulas-vinculantes')
     def indice_sumulas_vinculantes() -> Response:
@@ -1119,20 +1186,29 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     # --- Camada 2: Painel Editorial Protegido (/revisao e /api/revisao/*) ---
 
+    def _painel_editorial_habilitado() -> bool:
+        return bool(token_revisao_configurado() or gerenciador_auth.auth_habilitado())
+
     def _exigir_api_revisao() -> tuple[Response, int] | None:
         token_cfg = token_revisao_configurado()
-        if not token_cfg:
+        if not _painel_editorial_habilitado():
             return jsonify(
                 {
                     'erro': (
                         'Painel editorial bloqueado: defina CONSTITUICAO_REVISAO_TOKEN '
-                        'no ambiente antes de habilitar a revisão.'
+                        'ou habilite o Firebase Auth antes de acessar a revisão.'
                     ),
                     'codigo': 503,
                 }
             ), 503
-        if _bearer_valido(token_cfg) or _sessao_editorial_valida():
+        if token_cfg and _bearer_valido(token_cfg):
             return None
+        if _revisor_editorial_atual() is not None:
+            return None
+        if gerenciador_auth.obter_identidade_atual() is not None:
+            return jsonify(
+                {'erro': 'Permissão editorial (editor ou owner) obrigatória.', 'codigo': 403}
+            ), 403
         return jsonify({'erro': 'Autenticação editorial obrigatória.', 'codigo': 401}), 401
 
     @app.route('/revisao/entrar', methods=['GET', 'POST'])
@@ -1177,11 +1253,15 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.get('/revisao')
     def revisao_painel() -> Response | str:
-        token_cfg = token_revisao_configurado()
-        if not token_cfg:
+        if not _painel_editorial_habilitado():
             abort(503)
-        if not _sessao_editorial_valida():
-            return redirect(url_for('revisao_entrar'), code=302)
+        revisor_info = _revisor_editorial_atual()
+        if revisor_info is None:
+            if gerenciador_auth.obter_identidade_atual() is not None:
+                abort(403)
+            if token_revisao_configurado():
+                return redirect(url_for('revisao_entrar'), code=302)
+            return redirect(url_for('pagina_entrar', proximo='/revisao'), code=302)
 
         estado_filtro = (request.args.get('estado') or 'pendente').strip()
         prioridade_filtro = (request.args.get('prioridade') or 'todas').strip()
@@ -1200,7 +1280,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
         return render_template(
             'revisao.html',
-            revisor=session.get('revisor', 'Editor'),
+            revisor=revisor_info[0],
             csrf_token=_garantir_csrf(),
             estado_filtro=estado_filtro,
             prioridade_filtro=prioridade_filtro,
@@ -1215,10 +1295,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.post('/revisao/decidir')
     def revisao_decidir_form() -> Response:
-        token_cfg = token_revisao_configurado()
-        if not token_cfg:
+        if not _painel_editorial_habilitado():
             abort(503)
-        if not _sessao_editorial_valida():
+        revisor_info = _revisor_editorial_atual()
+        if revisor_info is None:
+            if gerenciador_auth.obter_identidade_atual() is not None:
+                abort(403)
             return redirect(url_for('revisao_entrar'), code=302)
         if not _validar_csrf(request.form.get('csrf_token')):
             abort(403)
@@ -1230,7 +1312,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         disp_final = disp_manual or disp_select or None
         motivo = (request.form.get('motivo') or '').strip() or None
         categoria_stf = (request.form.get('categoria_stf') or '').strip() or None
-        revisor = str(session.get('revisor') or 'Editor')
+        revisor = revisor_info[0]
 
         try:
             res = decidir_candidato(
@@ -1311,7 +1393,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             return bloqueio
 
         token_cfg = token_revisao_configurado()
-        usou_bearer = _bearer_valido(token_cfg)
+        usou_bearer = bool(token_cfg and _bearer_valido(token_cfg))
         if not usou_bearer and not _validar_csrf(request.headers.get('X-CSRF-Token')):
             return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
 
@@ -1319,7 +1401,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         if not isinstance(corpo, dict):
             return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
 
-        revisor = str(corpo.get('revisor') or session.get('revisor') or '').strip()
+        revisor_sessao = (_revisor_editorial_atual() or ('', ''))[0]
+        revisor = str(corpo.get('revisor') or revisor_sessao or '').strip()
         try:
             res = decidir_candidato(
                 chave,
