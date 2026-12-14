@@ -1,8 +1,9 @@
-"""Aplicação Web Flask (rotas GET somente leitura + API JSON) — Constituição e o Supremo."""
+"""Aplicação Web Flask (leitura read-only + painel editorial protegido /revisao)."""
 
 from __future__ import annotations
 
 import argparse
+import hmac
 import os
 import re
 import secrets
@@ -18,6 +19,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 from werkzeug.exceptions import HTTPException
@@ -32,6 +34,16 @@ from .consultas import (
     obter_titulo,
 )
 from .db import SchemaIncompativelError, caminho_banco_padrao
+from .ingestao import CATEGORIAS_MAPA
+from .vigilancia.editorial import (
+    CandidatoNaoEncontradoError,
+    ConflitoEditorialError,
+    EditorialError,
+    decidir_candidato,
+    detalhar_candidato,
+    listar_candidatos,
+    resumo_execucoes_vigilancia,
+)
 
 CSP_PADRAO = (
     "default-src 'self'; "
@@ -81,17 +93,22 @@ def _parse_int_param(nome: str, padrao: int, *, minimo: int, maximo: int) -> int
 
 
 def criar_app(config: dict[str, Any] | None = None) -> Flask:
-    """Factory principal da aplicação Flask com rotas GET estritamente read-only."""
+    """Factory principal da aplicação Flask (rotas GET estritamente read-only)."""
     app = Flask(
         __name__,
         template_folder='templates',
         static_folder='static',
     )
+    secret_env = os.environ.get('CONSTITUICAO_SECRET_KEY') or os.environ.get('SECRET_KEY')
+    revisao_token_env = (os.environ.get('CONSTITUICAO_REVISAO_TOKEN') or '').strip()
     app.config.update(
-        SECRET_KEY=os.environ.get('SECRET_KEY') or secrets.token_hex(32),
+        SECRET_KEY=secret_env or secrets.token_hex(32),
         DB_PATH=caminho_banco_padrao(),
+        REVISAO_TOKEN=revisao_token_env,
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE='Lax',
     )
     if config:
         app.config.update(config)
@@ -101,28 +118,65 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def db_path() -> Path:
         return Path(app.config['DB_PATH'])
 
+    def token_revisao_configurado() -> str:
+        return str(app.config.get('REVISAO_TOKEN') or '').strip()
+
+    def _garantir_csrf() -> str:
+        tok = session.get('csrf_token')
+        if not tok:
+            tok = secrets.token_urlsafe(32)
+            session['csrf_token'] = tok
+        return str(tok)
+
+    def _validar_csrf(recebido: str | None) -> bool:
+        esperado = str(session.get('csrf_token') or '')
+        return bool(esperado and recebido and hmac.compare_digest(esperado, recebido))
+
+    def _bearer_valido(token_config: str) -> bool:
+        auth = request.headers.get('Authorization', '')
+        if not auth.startswith('Bearer '):
+            return False
+        fornecido = auth.removeprefix('Bearer ').strip()
+        return bool(fornecido and hmac.compare_digest(token_config, fornecido))
+
+    def _sessao_editorial_valida() -> bool:
+        return bool(session.get('revisao_autenticado') is True)
+
+    def _eh_rota_api() -> bool:
+        return request.path.startswith('/api/')
+
+    def _eh_rota_revisao() -> bool:
+        return request.path.startswith('/revisao') or request.path.startswith('/api/revisao')
+
     @app.after_request
     def aplicar_headers_seguranca(resp: Response) -> Response:
         resp.headers.setdefault('Content-Security-Policy', CSP_PADRAO)
         resp.headers.setdefault('X-Frame-Options', 'DENY')
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        if _eh_rota_revisao():
+            resp.headers['Cache-Control'] = 'no-store'
         return resp
 
-    def _eh_rota_api() -> bool:
-        return request.path.startswith('/api/')
-
     @app.errorhandler(400)
+    @app.errorhandler(401)
+    @app.errorhandler(403)
     @app.errorhandler(404)
     @app.errorhandler(405)
+    @app.errorhandler(409)
     @app.errorhandler(413)
+    @app.errorhandler(503)
     def erro_cliente(exc: HTTPException) -> tuple[Response | str, int]:
         codigo = exc.code or 400
         mensagens = {
             400: 'Parâmetros inválidos na requisição.',
+            401: 'Autenticação editorial obrigatória.',
+            403: 'Acesso ou token CSRF inválido.',
             404: 'Recurso não encontrado.',
             405: 'Método HTTP não permitido para esta rota.',
+            409: 'Conflito: operação já executada anteriormente.',
             413: 'Corpo da requisição excede o limite permitido.',
+            503: 'Serviço editorial indisponível: configure CONSTITUICAO_REVISAO_TOKEN.',
         }
         mensagem = (
             exc.description
@@ -172,9 +226,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         estado_inicial = {
             'secaoId': dados_titulo['secao']['id'],
             'secaoRotuloCurto': dados_titulo['secao']['rotulo_curto'],
-            'abertoId': dispositivo_alvo['id']
-            if (dispositivo_alvo and dispositivo_alvo['total_julgados'] > 0)
-            else None,
+            'abertoId': (
+                dispositivo_alvo['id']
+                if (dispositivo_alvo and dispositivo_alvo['total_julgados'] > 0)
+                else None
+            ),
             'abertoSlug': dispositivo_alvo['slug'] if dispositivo_alvo else None,
             'rolarParaId': dispositivo_alvo['id'] if dispositivo_alvo else None,
             'destaqueJulgado': julgado_destaque,
@@ -201,6 +257,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             httponly=True,
         )
         return resp
+
+    # --- Rotas públicas de leitura (100% read-only) ---
 
     @app.get('/')
     def inicio() -> Response:
@@ -293,6 +351,200 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             caminho_banco=db_path(),
         )
         return jsonify(resultado)
+
+    # --- Camada 2: Painel Editorial Protegido (/revisao e /api/revisao/*) ---
+
+    def _exigir_api_revisao() -> tuple[Response, int] | None:
+        token_cfg = token_revisao_configurado()
+        if not token_cfg:
+            return jsonify(
+                {
+                    'erro': (
+                        'Painel editorial bloqueado: defina CONSTITUICAO_REVISAO_TOKEN '
+                        'no ambiente antes de habilitar a revisão.'
+                    ),
+                    'codigo': 503,
+                }
+            ), 503
+        if _bearer_valido(token_cfg) or _sessao_editorial_valida():
+            return None
+        return jsonify({'erro': 'Autenticação editorial obrigatória.', 'codigo': 401}), 401
+
+    @app.route('/revisao/entrar', methods=['GET', 'POST'])
+    def revisao_entrar() -> Response | tuple[str, int] | str:
+        token_cfg = token_revisao_configurado()
+        if not token_cfg:
+            abort(503)
+
+        erro_login: str | None = None
+        if request.method == 'POST':
+            token_enviado = (request.form.get('token') or '').strip()
+            revisor = (request.form.get('revisor') or '').strip() or 'Editor'
+            if token_enviado and hmac.compare_digest(token_cfg, token_enviado):
+                session['revisao_autenticado'] = True
+                session['revisor'] = revisor[:80]
+                session['csrf_token'] = secrets.token_urlsafe(32)
+                return redirect(url_for('revisao_painel'), code=302)
+            erro_login = 'Token editorial inválido.'
+
+        return render_template('revisao_login.html', erro=erro_login), (401 if erro_login else 200)
+
+    @app.post('/revisao/sair')
+    def revisao_sair() -> Response:
+        if not _validar_csrf(request.form.get('csrf_token')):
+            abort(403)
+        session.pop('revisao_autenticado', None)
+        session.pop('revisor', None)
+        session.pop('csrf_token', None)
+        return redirect(url_for('revisao_entrar'), code=302)
+
+    @app.get('/revisao')
+    def revisao_painel() -> Response | str:
+        token_cfg = token_revisao_configurado()
+        if not token_cfg:
+            abort(503)
+        if not _sessao_editorial_valida():
+            return redirect(url_for('revisao_entrar'), code=302)
+
+        estado_filtro = (request.args.get('estado') or 'pendente').strip()
+        prioridade_filtro = (request.args.get('prioridade') or 'todas').strip()
+        fonte_filtro = (request.args.get('fonte') or 'todas').strip()
+        aviso = (request.args.get('aviso') or '').strip() or None
+        erro = (request.args.get('erro') or '').strip() or None
+
+        lista = listar_candidatos(
+            estado=estado_filtro,
+            prioridade=prioridade_filtro,
+            fonte=fonte_filtro,
+            limite=60,
+            caminho_banco=db_path(),
+        )
+        resumo_exec = resumo_execucoes_vigilancia(limite=8, caminho_banco=db_path())
+
+        return render_template(
+            'revisao.html',
+            revisor=session.get('revisor', 'Editor'),
+            csrf_token=_garantir_csrf(),
+            estado_filtro=estado_filtro,
+            prioridade_filtro=prioridade_filtro,
+            fonte_filtro=fonte_filtro,
+            contagens=lista['contagens'],
+            candidatos=lista['candidatos'],
+            execucoes=resumo_exec['execucoes'],
+            categorias_stf=list(CATEGORIAS_MAPA.keys()),
+            aviso=aviso,
+            erro=erro,
+        )
+
+    @app.post('/revisao/decidir')
+    def revisao_decidir_form() -> Response:
+        token_cfg = token_revisao_configurado()
+        if not token_cfg:
+            abort(503)
+        if not _sessao_editorial_valida():
+            return redirect(url_for('revisao_entrar'), code=302)
+        if not _validar_csrf(request.form.get('csrf_token')):
+            abort(403)
+
+        chave = (request.form.get('chave') or '').strip()
+        decisao = (request.form.get('decisao') or '').strip()
+        disp_select = (request.form.get('dispositivo_id_select') or '').strip()
+        disp_manual = (request.form.get('dispositivo_id_final') or '').strip()
+        disp_final = disp_manual or disp_select or None
+        motivo = (request.form.get('motivo') or '').strip() or None
+        categoria_stf = (request.form.get('categoria_stf') or '').strip() or None
+        revisor = str(session.get('revisor') or 'Editor')
+
+        try:
+            res = decidir_candidato(
+                chave,
+                decisao=decisao,
+                revisor=revisor,
+                dispositivo_id_final=disp_final,
+                motivo=motivo,
+                categoria_stf=categoria_stf,
+                caminho_banco=db_path(),
+            )
+            msg = f'Decisão registrada ({res.decisao}) para {res.candidato_chave}' + (
+                f' em /cf/{res.dispositivo_slug}.' if res.dispositivo_slug else '.'
+            )
+            return redirect(url_for('revisao_painel', aviso=msg), code=302)
+        except EditorialError as exc:
+            return redirect(url_for('revisao_painel', erro=str(exc)), code=302)
+
+    @app.get('/api/revisao/candidatos')
+    def api_revisao_listar() -> tuple[Response, int] | Response:
+        bloqueio = _exigir_api_revisao()
+        if bloqueio is not None:
+            return bloqueio
+        try:
+            limite = _parse_int_param('limite', 50, minimo=1, maximo=200)
+            dados = listar_candidatos(
+                estado=(request.args.get('estado') or 'pendente').strip(),
+                prioridade=(request.args.get('prioridade') or 'todas').strip(),
+                fonte=(request.args.get('fonte') or 'todas').strip(),
+                limite=limite,
+                caminho_banco=db_path(),
+            )
+        except (ValueError, EditorialError) as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify(dados)
+
+    @app.get('/api/revisao/candidatos/<path:chave>')
+    def api_revisao_detalhar(chave: str) -> tuple[Response, int] | Response:
+        bloqueio = _exigir_api_revisao()
+        if bloqueio is not None:
+            return bloqueio
+        det = detalhar_candidato(chave, caminho_banco=db_path())
+        if det is None:
+            return jsonify({'erro': 'Candidato não encontrado.', 'codigo': 404}), 404
+        return jsonify(det)
+
+    @app.get('/api/revisao/execucoes')
+    def api_revisao_execucoes() -> tuple[Response, int] | Response:
+        bloqueio = _exigir_api_revisao()
+        if bloqueio is not None:
+            return bloqueio
+        try:
+            limite = _parse_int_param('limite', 15, minimo=1, maximo=50)
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify(resumo_execucoes_vigilancia(limite=limite, caminho_banco=db_path()))
+
+    @app.post('/api/revisao/candidatos/<path:chave>/decisao')
+    def api_revisao_decidir(chave: str) -> tuple[Response, int] | Response:
+        bloqueio = _exigir_api_revisao()
+        if bloqueio is not None:
+            return bloqueio
+
+        token_cfg = token_revisao_configurado()
+        usou_bearer = _bearer_valido(token_cfg)
+        if not usou_bearer and not _validar_csrf(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        revisor = str(corpo.get('revisor') or session.get('revisor') or '').strip()
+        try:
+            res = decidir_candidato(
+                chave,
+                decisao=str(corpo.get('decisao') or ''),
+                revisor=revisor,
+                dispositivo_id_final=corpo.get('dispositivo_id_final'),
+                motivo=corpo.get('motivo'),
+                categoria_stf=corpo.get('categoria_stf'),
+                caminho_banco=db_path(),
+            )
+        except CandidatoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ConflitoEditorialError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 409}), 409
+        except EditorialError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+
+        return jsonify(res.como_dict()), 200
 
     return app
 

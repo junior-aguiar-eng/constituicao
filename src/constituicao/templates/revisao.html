@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisão editorial · Constituição e o Supremo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 9h6v14H9z' fill='%23f6f7f3'/><path d='M17 15h6v8h-6z' fill='%23c4623c'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('inicio') }}">CF/88</a>
+          <a href="{{ url_for('revisao_painel') }}" aria-current="page">Revisão editorial</a>
+        </nav>
+        <div class="revisao-sessao">
+          <span class="revisao-usuario">Revisor: <strong>{{ revisor }}</strong></span>
+          <form method="post" action="{{ url_for('revisao_sair') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn-vista">Sair</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="revisao-main">
+    <header class="revisao-topo">
+      <div>
+        <p class="leitor-kicker">Camada 2 · Vigilância Jurisprudencial</p>
+        <h1>Fila de revisão editorial</h1>
+      </div>
+      <div class="revisao-kpis" aria-label="Contadores da fila">
+        <a href="{{ url_for('revisao_painel', estado='pendente') }}" class="revisao-kpi{{ ' ativo' if estado_filtro == 'pendente' else '' }}">
+          <strong>{{ contagens.pendente }}</strong>
+          <span>Pendentes</span>
+        </a>
+        <a href="{{ url_for('revisao_painel', estado='aprovado') }}" class="revisao-kpi{{ ' ativo' if estado_filtro == 'aprovado' else '' }}">
+          <strong>{{ contagens.aprovado }}</strong>
+          <span>Aprovados</span>
+        </a>
+        <a href="{{ url_for('revisao_painel', estado='rejeitado') }}" class="revisao-kpi{{ ' ativo' if estado_filtro == 'rejeitado' else '' }}">
+          <strong>{{ contagens.rejeitado }}</strong>
+          <span>Rejeitados</span>
+        </a>
+      </div>
+    </header>
+
+    {% if aviso %}
+    <p class="revisao-alerta ok" role="status">{{ aviso }}</p>
+    {% endif %}
+    {% if erro %}
+    <p class="revisao-alerta erro" role="alert">{{ erro }}</p>
+    {% endif %}
+
+    <form method="get" action="{{ url_for('revisao_painel') }}" class="revisao-filtros" aria-label="Filtrar fila">
+      <input type="hidden" name="estado" value="{{ estado_filtro }}">
+      <label>
+        <span>Prioridade:</span>
+        <select name="prioridade">
+          <option value="todas" {% if prioridade_filtro == 'todas' %}selected{% endif %}>Todas</option>
+          <option value="alta" {% if prioridade_filtro == 'alta' %}selected{% endif %}>Alta</option>
+          <option value="media" {% if prioridade_filtro == 'media' %}selected{% endif %}>Média</option>
+          <option value="baixa" {% if prioridade_filtro == 'baixa' %}selected{% endif %}>Baixa</option>
+        </select>
+      </label>
+      <label>
+        <span>Fonte:</span>
+        <select name="fonte">
+          <option value="todas" {% if fonte_filtro == 'todas' %}selected{% endif %}>Todas</option>
+          <option value="sentinela_stf" {% if fonte_filtro == 'sentinela_stf' %}selected{% endif %}>Sentinela STF</option>
+          <option value="diff_oficial" {% if fonte_filtro == 'diff_oficial' %}selected{% endif %}>Diff oficial</option>
+          <option value="radar_processos" {% if fonte_filtro == 'radar_processos' %}selected{% endif %}>Radar de processos</option>
+        </select>
+      </label>
+      <button type="submit" class="btn-vista">Aplicar filtros</button>
+    </form>
+
+    {% if not candidatos %}
+    <section class="revisao-vazia">
+      <p>Nenhum candidato encontrado com os filtros atuais.</p>
+    </section>
+    {% else %}
+    <section class="revisao-lista" aria-label="Candidatos da vigilância">
+      {% for c in candidatos %}
+      <article class="revisao-item prioridade-{{ c.prioridade }}">
+        <header class="revisao-item-topo">
+          <div class="revisao-badges">
+            <span class="badge-cat{{ ' vinc' if c.prioridade == 'alta' else '' }}">Prioridade {{ c.prioridade }}</span>
+            <span class="badge-cat">{{ c.fonte }}</span>
+            <span class="badge-cat">{{ c.resumo.categoria_stf }}</span>
+            {% if c.precisa_granularidade %}
+            <span class="badge-cat alerta">Definir inciso/alínea</span>
+            {% endif %}
+          </div>
+          <span class="tl-card-data">{{ c.coletado_em }}</span>
+        </header>
+
+        <h2 class="revisao-item-titulo">{{ c.resumo.titulo }}</h2>
+        <p class="revisao-item-disp">
+          Dispositivo sugerido:
+          {% if c.dispositivo_slug %}
+          <a href="{{ url_for('ver_dispositivo', slug_dispositivo=c.dispositivo_slug) }}" target="_blank" rel="noopener noreferrer">
+            <strong>{{ c.dispositivo_rotulo }}</strong> ({{ c.secao_rotulo }}) ↗
+          </a>
+          {% else %}
+          <strong>Não mapeado automaticamente</strong>
+          {% endif %}
+          {% if c.resumo.referencia_cf %} · Ref. STF: <code>{{ c.resumo.referencia_cf }}</code>{% endif %}
+        </p>
+
+        <p class="tl-sintese">{{ c.resumo.sintese }}</p>
+
+        <dl class="tl-meta-grid">
+          <div><dt>Julgamento</dt><dd>{{ c.resumo.data_julgamento or '—' }}</dd></div>
+          <div><dt>Publicação</dt><dd>{{ c.resumo.data_publicacao or '—' }}</dd></div>
+          <div><dt>Órgão</dt><dd>{{ c.resumo.orgao or 'STF' }}</dd></div>
+          <div><dt>Relatoria</dt><dd>{{ c.resumo.relator or '—' }}</dd></div>
+          {% if c.resumo.tema_rg %}
+          <div><dt>Tema RG</dt><dd>{{ c.resumo.tema_rg }}</dd></div>
+          {% endif %}
+        </dl>
+
+        {% if c.resumo.links %}
+        <div class="tl-fontes">
+          {% for lk in c.resumo.links %}
+          <a class="tl-fonte-link" href="{{ lk.url }}" target="_blank" rel="noopener noreferrer">{{ lk.rotulo }} ({{ lk.texto }}) ↗</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if c.estado == 'pendente' %}
+        <form method="post" action="{{ url_for('revisao_decidir_form') }}" class="revisao-acoes">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="chave" value="{{ c.chave }}">
+
+          <div class="revisao-ajuste-grid">
+            {% if c.subdispositivos_sugeridos %}
+            <label class="revisao-campo">
+              <span>Ajustar para inciso / parágrafo / alínea</span>
+              <select name="dispositivo_id_select">
+                <option value="">Manter {{ c.dispositivo_rotulo }}</option>
+                {% for sub in c.subdispositivos_sugeridos %}
+                <option value="{{ sub.id }}">{{ sub.rotulo_completo }} ({{ sub.slug }})</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% endif %}
+
+            <label class="revisao-campo">
+              <span>Slug ou ID de dispositivo (opcional)</span>
+              <input type="text" name="dispositivo_id_final" placeholder="Ex.: art-5-inc-lv ou item-104">
+            </label>
+
+            <label class="revisao-campo">
+              <span>Categoria oficial STF</span>
+              <select name="categoria_stf">
+                {% for cat in categorias_stf %}
+                <option value="{{ cat }}" {% if cat == c.resumo.categoria_stf %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label class="revisao-campo">
+              <span>Motivo / nota editorial (obrigatório ao rejeitar)</span>
+              <input type="text" name="motivo" placeholder="Ex.: Mérito confirmado / Fora de escopo">
+            </label>
+          </div>
+
+          <div class="revisao-botoes">
+            <button type="submit" name="decisao" value="aprovar" class="btn-proximo-titulo">Aprovar na linha do tempo</button>
+            <button type="submit" name="decisao" value="rejeitar" class="btn-titulo-anterior">Rejeitar candidato</button>
+          </div>
+        </form>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if execucoes %}
+    <section class="revisao-execucoes" aria-label="Últimas execuções da Camada 1">
+      <h2>Últimas execuções da sentinela</h2>
+      <div class="revisao-tabela-wrap">
+        <table class="revisao-tabela">
+          <thead>
+            <tr>
+              <th>Fonte</th>
+              <th>Estado</th>
+              <th>Coletados</th>
+              <th>Novos</th>
+              <th>Cursor</th>
+              <th>Iniciada em</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ex in execucoes %}
+            <tr>
+              <td>{{ ex.fonte }}</td>
+              <td><span class="badge-cat{{ ' alerta' if ex.estado != 'ok' else '' }}">{{ ex.estado }}</span></td>
+              <td>{{ ex.coletados }}</td>
+              <td>{{ ex.novos }}</td>
+              <td><code>{{ ex.cursor or '—' }}</code></td>
+              <td>{{ ex.iniciada_em }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
