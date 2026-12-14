@@ -634,3 +634,23 @@ def buscar_global(
         'dispositivos': dispositivos,
         'julgados': julgados,
     }
+
+
+def listar_slugs_para_sitemap(caminho_banco: Path | None = None) -> dict[str, list[str]]:
+    """Retorna slugs públicos (11 seções + dispositivos com julgados) para sitemap.xml."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        secoes = [
+            str(r['id']) for r in db.execute('SELECT id FROM secoes ORDER BY ordem').fetchall()
+        ]
+        dispositivos = [
+            str(r['slug'])
+            for r in db.execute(
+                """
+                SELECT slug
+                FROM dispositivos
+                WHERE total_julgados > 0
+                ORDER BY ordem
+                """
+            ).fetchall()
+        ]
+    return {'secoes': secoes, 'dispositivos': dispositivos}

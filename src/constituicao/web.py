@@ -9,6 +9,7 @@ import re
 import secrets
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 from flask import (
     Flask,
@@ -23,11 +24,13 @@ from flask import (
     url_for,
 )
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import SCHEMA_VERSION
 from .consultas import (
     buscar_global,
     listar_secoes,
+    listar_slugs_para_sitemap,
     obter_dispositivo_por_slug,
     obter_estatisticas_gerais,
     obter_timeline_dispositivo,
@@ -35,6 +38,7 @@ from .consultas import (
 )
 from .db import SchemaIncompativelError, caminho_banco_padrao
 from .ingestao import CATEGORIAS_MAPA
+from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
 from .vigilancia.editorial import (
     CandidatoNaoEncontradoError,
     ConflitoEditorialError,
@@ -65,7 +69,6 @@ RE_LEAD_DISPOSITIVO = re.compile(
     re.IGNORECASE,
 )
 
-COOKIE_ULTIMO_TITULO = 'cf_ultimo_titulo'
 SECAO_PADRAO = 'titulo-1'
 
 
@@ -101,17 +104,25 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     )
     secret_env = os.environ.get('CONSTITUICAO_SECRET_KEY') or os.environ.get('SECRET_KEY')
     revisao_token_env = (os.environ.get('CONSTITUICAO_REVISAO_TOKEN') or '').strip()
+    env_atual = (os.environ.get('CONSTITUICAO_ENV') or 'development').strip().lower()
+    eh_producao = env_atual == 'production'
+    public_url_env = (os.environ.get('CONSTITUICAO_PUBLIC_URL') or '').strip().rstrip('/')
     app.config.update(
         SECRET_KEY=secret_env or secrets.token_hex(32),
         DB_PATH=caminho_banco_padrao(),
         REVISAO_TOKEN=revisao_token_env,
+        PUBLIC_BASE_URL=public_url_env,
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
+        SESSION_COOKIE_NAME='__session',
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_SECURE=eh_producao,
     )
     if config:
         app.config.update(config)
+
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
@@ -148,6 +159,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def _eh_rota_revisao() -> bool:
         return request.path.startswith('/revisao') or request.path.startswith('/api/revisao')
 
+    def base_url_publica() -> str:
+        configurada = str(app.config.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
+        if configurada:
+            return configurada
+        return request.url_root.rstrip('/')
+
     @app.after_request
     def aplicar_headers_seguranca(resp: Response) -> Response:
         resp.headers.setdefault('Content-Security-Policy', CSP_PADRAO)
@@ -155,7 +172,13 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
         if _eh_rota_revisao():
+            resp.headers['Cache-Control'] = 'private, no-store'
+        elif request.path == '/saude':
             resp.headers['Cache-Control'] = 'no-store'
+        elif request.path.startswith('/static/') and resp.status_code == 200:
+            resp.headers['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
+        elif request.method == 'GET' and resp.status_code == 200:
+            resp.headers.setdefault('Cache-Control', 'public, max-age=300, s-maxage=3600')
         return resp
 
     @app.errorhandler(400)
@@ -237,6 +260,27 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'timelineInicial': timeline_inicial,
         }
 
+        base = base_url_publica()
+        if dispositivo_alvo:
+            canonical_url = f'{base}/cf/{dispositivo_alvo["slug"]}'
+            seo_titulo = (
+                f'{dispositivo_alvo["rotulo_completo"]} · '
+                f'{dados_titulo["secao"]["rotulo_curto"]} · Constituição e o Supremo'
+            )
+            trecho_desc = dispositivo_alvo['texto'][:155].rstrip(' ,;:')
+            seo_descricao = (
+                f'{dispositivo_alvo["rotulo_completo"]} da CF/88 com '
+                f'{dispositivo_alvo["total_julgados"]} decisões oficiais do STF: {trecho_desc}.'
+            )
+        else:
+            canonical_url = f'{base}/titulo/{dados_titulo["secao"]["id"]}'
+            seo_titulo = f'{dados_titulo["secao"]["rotulo"]} · Constituição e o Supremo'
+            seo_descricao = (
+                f'{dados_titulo["secao"]["rotulo"]} da Constituição Federal de 1988 '
+                f'com {dados_titulo["secao"]["total_julgados"]} decisões oficiais do STF '
+                'organizadas em linha do tempo por dispositivo.'
+            )
+
         html = render_template(
             'leitor.html',
             secoes=dados_titulo['secoes'],
@@ -247,16 +291,11 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             sumario_itens=dados_titulo['sumario_itens'],
             dispositivo_alvo=dispositivo_alvo,
             estado_inicial=estado_inicial,
+            canonical_url=canonical_url,
+            seo_titulo=seo_titulo,
+            seo_descricao=seo_descricao,
         )
-        resp = make_response(html)
-        resp.set_cookie(
-            COOKIE_ULTIMO_TITULO,
-            dados_titulo['secao']['id'],
-            max_age=60 * 60 * 24 * 90,
-            samesite='Lax',
-            httponly=True,
-        )
-        return resp
+        return make_response(html)
 
     # --- Rotas públicas de leitura (100% read-only) ---
 
@@ -264,13 +303,38 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def inicio() -> Response:
         secoes = listar_secoes(caminho_banco=db_path())
         ids_validos = {s['id'] for s in secoes}
-        preferido = request.cookies.get(COOKIE_ULTIMO_TITULO)
-        destino = (
-            preferido
-            if preferido in ids_validos
-            else (SECAO_PADRAO if SECAO_PADRAO in ids_validos else secoes[0]['id'])
-        )
+        destino = SECAO_PADRAO if SECAO_PADRAO in ids_validos else secoes[0]['id']
         return redirect(url_for('ver_titulo', slug=destino), code=302)
+
+    @app.get('/robots.txt')
+    def robots_txt() -> Response:
+        base = base_url_publica()
+        conteudo = (
+            'User-agent: *\n'
+            'Allow: /\n'
+            'Disallow: /revisao\n'
+            'Disallow: /api/\n'
+            'Disallow: /saude\n'
+            f'Sitemap: {base}/sitemap.xml\n'
+        )
+        return Response(conteudo, mimetype='text/plain; charset=utf-8')
+
+    @app.get('/sitemap.xml')
+    def sitemap_xml() -> Response:
+        base = base_url_publica()
+        slugs = listar_slugs_para_sitemap(caminho_banco=db_path())
+        linhas = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ]
+        for sec_id in slugs['secoes']:
+            loc = xml_escape(f'{base}/titulo/{sec_id}')
+            linhas.append(f'  <url><loc>{loc}</loc><priority>0.9</priority></url>')
+        for disp_slug in slugs['dispositivos']:
+            loc = xml_escape(f'{base}/cf/{disp_slug}')
+            linhas.append(f'  <url><loc>{loc}</loc><priority>0.8</priority></url>')
+        linhas.append('</urlset>')
+        return Response('\n'.join(linhas) + '\n', mimetype='application/xml; charset=utf-8')
 
     @app.get('/titulo/<slug>')
     def ver_titulo(slug: str) -> Response:
@@ -465,6 +529,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 categoria_stf=categoria_stf,
                 caminho_banco=db_path(),
             )
+            try:
+                sincronizar_se_configurado(db_path())
+            except PersistenciaGCSError as exc_gcs:
+                app.logger.warning('Falha ao sincronizar snapshot GCS após revisão: %s', exc_gcs)
             msg = f'Decisão registrada ({res.decisao}) para {res.candidato_chave}' + (
                 f' em /cf/{res.dispositivo_slug}.' if res.dispositivo_slug else '.'
             )
@@ -544,6 +612,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         except EditorialError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
+        try:
+            sincronizar_se_configurado(db_path())
+        except PersistenciaGCSError as exc_gcs:
+            app.logger.warning('Falha ao sincronizar snapshot GCS após revisão API: %s', exc_gcs)
         return jsonify(res.como_dict()), 200
 
     return app

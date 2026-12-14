@@ -78,7 +78,7 @@ class RevisaoEditorialE2ETest(unittest.TestCase):
         r_api = client.get('/api/revisao/candidatos')
         self.assertEqual(r_api.status_code, 503)
         self.assertEqual(r_api.get_json()['codigo'], 503)
-        self.assertEqual(r_api.headers.get('Cache-Control'), 'no-store')
+        self.assertEqual(r_api.headers.get('Cache-Control'), 'private, no-store')
 
     def test_ciclo_e2e_sentinela_revisao_web_timeline_fts_e_reingestao(self):
         # 1. Camada 1: sentinela descobre 2 candidatos (ADI 8.888 cai em art-1)
@@ -113,7 +113,7 @@ class RevisaoEditorialE2ETest(unittest.TestCase):
         self.assertEqual(r_login.status_code, 302)
         r_painel = client.get('/revisao')
         self.assertEqual(r_painel.status_code, 200)
-        self.assertEqual(r_painel.headers.get('Cache-Control'), 'no-store')
+        self.assertEqual(r_painel.headers.get('Cache-Control'), 'private, no-store')
         html_painel = r_painel.get_data(as_text=True)
         self.assertIn('ADI 8.888', html_painel)
         self.assertIn('Definir inciso/alínea', html_painel)

@@ -4,6 +4,7 @@
   const LOTE_INICIAL = 6;
   const LOTE_INCREMENTO = 10;
   const STORAGE_SUMARIO = 'cf_sumario_aberto';
+  const STORAGE_ULTIMO_TITULO = 'cf_ultimo_titulo';
 
   const elEstado = document.getElementById('estado-inicial');
   const INICIAL = elEstado ? JSON.parse(elEstado.textContent || '{}') : {};
@@ -912,6 +913,7 @@
   });
 
   // Inicialização
+  try { window.localStorage.setItem(STORAGE_ULTIMO_TITULO, estado.secaoId); } catch { /* noop */ }
   atualizarLayoutSumario();
   if (INICIAL.abertoId) {
     abrirDispositivo(INICIAL.abertoId, {
