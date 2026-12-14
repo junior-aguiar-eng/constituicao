@@ -1,0 +1,97 @@
+"""Testes de integridade dos artefatos de empacotamento e deploy Google Cloud / Firebase (P1)."""
+
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+class DeployConfigTest(unittest.TestCase):
+    def test_dockerfile_seguro_e_desacoplado_de_instance_local(self):
+        texto = (RAIZ / 'Dockerfile').read_text(encoding='utf-8')
+        self.assertIn('FROM python:3.12-slim', texto)
+        self.assertIn('CONSTITUICAO_ENV=production', texto)
+        self.assertIn('USER appuser', texto)
+        self.assertIn('ENTRYPOINT ["/app/entrypoint_cloudrun.sh"]', texto)
+        self.assertNotIn('COPY instance/', texto)
+
+    def test_entrypoint_cloudrun_tem_lf_e_fail_fast(self):
+        bruto = (RAIZ / 'scripts/entrypoint_cloudrun.sh').read_bytes()
+        self.assertNotIn(b'\r\n', bruto, 'entrypoint_cloudrun.sh deve usar finais de linha LF')
+        texto = bruto.decode('utf-8')
+        self.assertTrue(texto.startswith('#!/usr/bin/env sh\n'))
+        self.assertIn('set -eu', texto)
+        self.assertIn('constituicao.persistencia_gcs baixar', texto)
+        self.assertIn('constituicao.wsgi:app', texto)
+        self.assertIn('if [ ! -f "${DB_PATH}" ]', texto)
+
+    def test_dockerignore_e_gcloudignore_protegem_segredos_e_dados_brutos(self):
+        for nome in ('.dockerignore', '.gcloudignore'):
+            linhas = {
+                linha.strip()
+                for linha in (RAIZ / nome).read_text(encoding='utf-8').splitlines()
+                if linha.strip() and not linha.strip().startswith('#')
+            }
+            with self.subTest(arquivo=nome):
+                self.assertIn('.env', linhas)
+                self.assertIn('.env.*', linhas)
+                self.assertIn('data/', linhas)
+                self.assertIn('backups/', linhas)
+        gcloud_linhas = {
+            linha.strip()
+            for linha in (RAIZ / '.gcloudignore').read_text(encoding='utf-8').splitlines()
+        }
+        self.assertIn('instance/', gcloud_linhas)
+
+    def test_firebase_hosting_rewrites_para_cloud_run_sem_sobrescrever_cache(self):
+        config = json.loads((RAIZ / 'firebase.json').read_text(encoding='utf-8'))
+        hosting = config['hosting']
+        self.assertEqual(hosting['public'], 'firebase-public')
+        self.assertNotIn('headers', hosting)
+        rewrites = hosting['rewrites']
+        self.assertEqual(len(rewrites), 1)
+        self.assertEqual(rewrites[0]['source'], '**')
+        self.assertEqual(
+            rewrites[0]['run'],
+            {'serviceId': 'constituicao-e-o-supremo', 'region': 'southamerica-east1'},
+        )
+        # Nenhum arquivo estático público deve sombrear rotas dinâmicas do Flask
+        public_dir = RAIZ / 'firebase-public'
+        arquivos_publicos = [p.name for p in public_dir.iterdir() if not p.name.startswith('.')]
+        self.assertEqual(arquivos_publicos, [])
+
+    def test_firebaserc_example_valido_e_firebaserc_ignorado(self):
+        exemplo = json.loads((RAIZ / '.firebaserc.example').read_text(encoding='utf-8'))
+        self.assertIn('default', exemplo['projects'])
+        gitignore = (RAIZ / '.gitignore').read_text(encoding='utf-8')
+        self.assertIn('.firebaserc', gitignore)
+        self.assertIn('backups/', gitignore)
+
+    def test_scripts_gcp_presentes_com_controles_de_seguranca(self):
+        setup = (RAIZ / 'scripts/setup_gcp.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('constituicao-run', setup)
+        self.assertIn('--public-access-prevention', setup)
+        self.assertIn('--uniform-bucket-level-access', setup)
+        self.assertIn('--versioning', setup)
+        self.assertIn('CONSTITUICAO_SECRET_KEY', setup)
+        self.assertIn('CONSTITUICAO_REVISAO_TOKEN', setup)
+        self.assertIn('roles/storage.objectAdmin', setup)
+        self.assertIn('roles/secretmanager.secretAccessor', setup)
+
+        publicar = (RAIZ / 'scripts/publicar_gcp.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn("'--max-instances', '1'", publicar)
+        self.assertIn("'--memory', '1Gi'", publicar)
+        self.assertIn('CONSTITUICAO_ENV=production', publicar)
+        self.assertIn('CONSTITUICAO_GCS_BUCKET=', publicar)
+        self.assertIn('https://constituicaoeosupremo.com.br', publicar)
+        self.assertIn('/saude', publicar)
+        self.assertIn('/robots.txt', publicar)
+        self.assertIn('/sitemap.xml', publicar)
+        self.assertIn('/revisao/entrar', publicar)
+
+
+if __name__ == '__main__':
+    unittest.main()

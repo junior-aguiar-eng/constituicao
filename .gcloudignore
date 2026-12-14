@@ -1,0 +1,23 @@
+# Arquivos excluídos do contexto enviado ao Google Cloud Build
+.git/
+.github/
+.venv/
+.ruff_cache/
+.pytest_cache/
+.superpowers/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+!.env.example
+.firebaserc
+data/
+docs/
+tests/
+backups/
+instance/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*

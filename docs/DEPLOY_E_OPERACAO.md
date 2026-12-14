@@ -2,73 +2,156 @@
 
 Referência arquitetural: [ADR-0003](adr/0003-estrategia-producao-sqlite-readonly.md) e [ARQUITETURA.md](ARQUITETURA.md).
 
-## 1. Variáveis de ambiente obrigatórias em produção
+Domínio oficial: `https://constituicaoeosupremo.com.br` (Registro.br).
 
-Configure no servidor/provedor (nunca versione `.env` no Git):
+## 1. Arquitetura recomendada no Google Cloud (com benefícios Google AI Pro)
 
-| Variável | Obrigatória | Finalidade |
-|---|---|---|
-| `CONSTITUICAO_DB` | Recomendada | Caminho persistente do SQLite (ex.: `/var/lib/constituicao/cf-stf.sqlite3`) |
-| `CONSTITUICAO_SECRET_KEY` | **Sim** | Assinatura das sessões Flask (mínimo 32 bytes aleatórios) |
-| `CONSTITUICAO_REVISAO_TOKEN` | **Sim** (para `/revisao`) | Token longo e único que habilita `/revisao` e `/api/revisao/*` (*fail-closed* se ausente) |
-
-## 2. Geração e migração do banco SQLite
-
-```bash
-# 1. Ingestão completa (a partir da captura oficial local do STF)
-uv run --locked python -X utf8 -m constituicao.ingestao data/bruto/constituicao-stf.json
-
-# 2. Caso exista um banco anterior na v1, migrar explicitamente para v2:
-uv run --locked python -X utf8 -c "from pathlib import Path; from constituicao.db import migrar_banco; print(migrar_banco(Path('instance/cf-stf.sqlite3')))"
+```text
+Usuário / Googlebot
+  └── https://constituicaoeosupremo.com.br (Registro.br DNS: TXT + A)
+        └── Firebase Hosting (SSL gratuito + CDN global)
+              ├── Páginas públicas (/, /titulo/*, /cf/*, /robots.txt, /sitemap.xml)
+              │     └── Cache CDN s-maxage=3600 (zero Set-Cookie)
+              ├── /revisao* e /api/revisao/*
+              │     └── Cache-Control: private, no-store + cookie __session
+              └── Rewrite → Cloud Run (southamerica-east1 · São Paulo)
+                    ├── --max-instances 1 · --min-instances 0 · 1 GiB RAM · 1 vCPU
+                    ├── Gunicorn (constituicao.wsgi:app) + SQLite mode=ro em GET
+                    ├── Secret Manager (CONSTITUICAO_SECRET_KEY, CONSTITUICAO_REVISAO_TOKEN)
+                    └── Bucket GCS versionado privado (snapshots .sqlite3 + .sha256)
 ```
 
-## 3. Execução WSGI em produção
+**Por que Firebase Hosting na frente do Cloud Run em São Paulo:**
+- O mapeamento nativo de domínio customizado do Cloud Run não está disponível em `southamerica-east1`; um Load Balancer HTTP(S) externo custaria ~US$ 18+/mês fixos.
+- O Firebase Hosting oferece **SSL automático gratuito**, **CDN global**, suporte ao domínio raiz (`constituicaoeosupremo.com.br`) + `www` via registros `TXT`/`A` padrão no Registro.br e encaminha o cookie `__session` ao Cloud Run para manter `/revisao` funcionando pela internet.
+- **Benefício Google AI Pro:** ative o benefício do **Google Developer Program** em [developers.google.com/program/my-benefits](https://developers.google.com/program/my-benefits) para receber **US$ 10/mês recorrentes em créditos Google Cloud**, somados às cotas *Always Free* (Cloud Run, Cloud Build, Secret Manager e Firebase Hosting). Com a arquitetura acima, o custo líquido mensal esperado fica em **US$ 0,00**.
+
+## 2. Variáveis de ambiente e segredos de produção
+
+Nunca versione `.env` ou segredos no Git. Em produção, os segredos ficam no **Google Secret Manager**:
+
+| Variável | Origem | Obrigatória | Finalidade |
+|---|---|---|---|
+| `CONSTITUICAO_ENV` | Env Cloud Run | **Sim** | `production` (ativa `SESSION_COOKIE_SECURE=True` e hardening de produção) |
+| `CONSTITUICAO_PUBLIC_URL` | Env Cloud Run | **Sim** | `https://constituicaoeosupremo.com.br` (usada em `<link rel="canonical">`, `robots.txt` e `sitemap.xml`) |
+| `CONSTITUICAO_DB` | Env Dockerfile | Recomendada | `/app/instance/cf-stf.sqlite3` |
+| `CONSTITUICAO_GCS_BUCKET` | Env Cloud Run | **Sim** (para `/revisao` online) | Bucket GCS privado onde o snapshot validado `.sqlite3` + `.sha256` é salvo |
+| `CONSTITUICAO_GCS_OBJECT` | Env Cloud Run | Opcional | Chave do snapshot no bucket (padrão: `producao/cf-stf.sqlite3`) |
+| `CONSTITUICAO_SECRET_KEY` | Secret Manager | **Sim** | Assinatura das sessões Flask (mínimo 32 bytes aleatórios) |
+| `CONSTITUICAO_REVISAO_TOKEN` | Secret Manager | **Sim** (para `/revisao`) | Token longo e único para autenticar `/revisao` (*fail-closed* se ausente) |
+
+## 3. Passo a passo de publicação (P2 → P5)
+
+### Etapa P2 — Projeto GCP, créditos Google AI Pro e provisionamento
+
+1. Ative os créditos mensais do Google AI Pro em [developers.google.com/program/my-benefits](https://developers.google.com/program/my-benefits) e verifique qual Conta de Faturamento (`Billing Account`) recebeu o crédito.
+2. Crie um **Alerta de Orçamento** no Google Cloud Billing em **US$ 5** (50%) e **US$ 9** (90%) do crédito mensal.
+3. Execute o provisionamento idempotente (cria projeto, habilita APIs, cria conta de serviço de menor privilégio `constituicao-run`, repositório Artifact Registry, bucket GCS versionado privado e segredos no Secret Manager):
+
+```powershell
+.\scripts\setup_gcp.ps1 -ProjectId constituicao-e-o-supremo -CriarProjeto -BillingAccountId "<SEU_BILLING_ACCOUNT_ID>"
+```
+
+4. Vincule o projeto ao Firebase Hosting (uma única vez):
+
+```powershell
+npx --yes firebase-tools login
+npx --yes firebase-tools projects:addfirebase constituicao-e-o-supremo
+```
+
+### Etapa P3 — Build, envio inicial do banco e deploy (Cloud Run + Firebase Hosting)
+
+Antes da primeira publicação, confirme que `instance/cf-stf.sqlite3` foi gerado localmente com a base oficial do STF:
+
+```powershell
+# (Apenas se o banco local ainda não existir)
+uv run --locked python -X utf8 -m constituicao.ingestao data/bruto/constituicao-stf.json
+```
+
+Execute o script reproduzível de publicação (roda `ruff`, `unittest`, valida e envia o snapshot inicial ao GCS sem sobrescrever snapshots futuros, constrói a imagem no Cloud Build, publica no Cloud Run + Firebase Hosting e executa smoke checks HTTP):
+
+```powershell
+.\scripts\publicar_gcp.ps1 -ProjectId constituicao-e-o-supremo
+```
+
+> **Proteção contra sobrescrita:** após o primeiro deploy, `publicar_gcp.ps1` **preserva** o snapshot já existente no GCS (onde ficam as decisões aprovadas em `/revisao`). Passe `-EnviarBanco` **somente** quando quiser substituir explicitamente o snapshot de produção pelo banco local.
+
+### Etapa P4 — Domínio `constituicaoeosupremo.com.br` no Registro.br
+
+1. No Console do Firebase (**Hosting → Adicionar domínio personalizado**), cadastre:
+   - `constituicaoeosupremo.com.br` (domínio principal)
+   - `www.constituicaoeosupremo.com.br` (redirecionamento 301 para `constituicaoeosupremo.com.br`)
+2. No [Painel do Registro.br](https://registro.br/painel/dominios/?dominio=constituicaoeosupremo.com.br) (**DNS → Editar zona**), adicione exatamente os registros exibidos pelo Firebase Hosting:
+   - Registro `TXT` de verificação de propriedade na raiz (`@`);
+   - Registros `A` na raiz (`@`) e em `www` apontando para os IPs informados pelo Firebase Hosting (remova eventuais registros `A`/`AAAA` antigos conflitantes).
+3. Aguarde a propagação DNS e o provisionamento automático do certificado SSL/TLS (geralmente entre 15 minutos e 2 horas).
+4. Valide o domínio final em HTTPS:
+   - `https://constituicaoeosupremo.com.br/saude` (`200 OK`, `schema_version: 2`)
+   - `https://constituicaoeosupremo.com.br/robots.txt` (`200 OK`)
+   - `https://constituicaoeosupremo.com.br/sitemap.xml` (`200 OK`)
+   - `https://constituicaoeosupremo.com.br/revisao` (`302` para `/revisao/entrar`, cookie `__session` com `Secure; HttpOnly; SameSite=Lax`)
+
+### Etapa P5 — Indexação e operação contínua
+
+1. Cadastre `https://constituicaoeosupremo.com.br` no **Google Search Console** (validação via `TXT` no Registro.br) e envie o sitemap `https://constituicaoeosupremo.com.br/sitemap.xml`.
+2. Para acessar o painel editorial `/revisao` em produção, consulte o token no Secret Manager (sem gravar em disco):
+
+```powershell
+gcloud secrets versions access latest --secret=CONSTITUICAO_REVISAO_TOKEN --project=constituicao-e-o-supremo
+```
+
+## 4. Execução WSGI local / alternativa em VM Linux
 
 O entrypoint WSGI oficial é `constituicao.wsgi:app`:
 
 ```bash
-# Exemplo em Linux com Gunicorn (múltiplos workers seguros pois GET usa SQLite mode=ro)
 uv run --with gunicorn gunicorn -w 4 -b 127.0.0.1:8000 constituicao.wsgi:app
 ```
 
-A aplicação já envia em todas as respostas:
+A aplicação envia em todas as respostas:
 - `Content-Security-Policy` restritivo (sem JS/CSS inline)
 - `X-Frame-Options: DENY`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
-- `Cache-Control: no-store` em `/revisao*` e `/api/revisao/*`
+- `Cache-Control: private, no-store` em `/revisao*` e `/api/revisao/*`
+- `Cache-Control: public, max-age=300, s-maxage=3600` em páginas públicas `GET` (sem `Set-Cookie`)
 
-No proxy reverso (Nginx/Caddy), habilite HTTPS (TLS 1.2+), HSTS (`Strict-Transport-Security`) e verifique o healthcheck `GET /saude`.
+## 5. Backup online, sincronização GCS e restauração verificada
 
-## 4. Backup online e restauração verificada
-
-```bash
-# Criar backup consistente mesmo com WAL ativo (+ arquivo .sha256)
-uv run --locked python -X utf8 -m constituicao.backup criar backups/cf-stf-$(date +%F).sqlite3
+```powershell
+# Criar backup local consistente mesmo com WAL ativo (+ arquivo .sha256)
+uv run --locked python -X utf8 -m constituicao.backup criar backups/cf-stf-backup.sqlite3
 
 # Validar integridade, checksum e restaurar atomicamente
-uv run --locked python -X utf8 -m constituicao.backup restaurar backups/cf-stf-2026-12-14.sqlite3
+uv run --locked python -X utf8 -m constituicao.backup restaurar backups/cf-stf-backup.sqlite3
+
+# Baixar snapshot atual de produção do GCS para inspeção ou backup local
+gcloud storage cp gs://constituicao-e-o-supremo-backups/producao/cf-stf.sqlite3 backups/prod-cf-stf.sqlite3
+gcloud storage cp gs://constituicao-e-o-supremo-backups/producao/cf-stf.sqlite3.sha256 backups/prod-cf-stf.sqlite3.sha256
 ```
 
-## 5. Rotinas periódicas (Camada 1 + Link Rot)
+Como o bucket GCS é criado com **versionamento de objetos** (`--versioning`), qualquer decisão incorreta ou falha pode ser revertida restaurando uma geração anterior do objeto `producao/cf-stf.sqlite3` e reiniciando a revisão do Cloud Run.
+
+## 6. Rotinas periódicas (Camada 1 + Link Rot)
 
 - **Vigilância determinística semanal (Camada 1):**
-  ```bash
+  ```powershell
   uv run --locked python -X utf8 -m constituicao.vigilancia --fonte todas --json
   ```
   Códigos de saída: `0` (ok), `2` (parcial — parte válida preservada), `1` (falha). Também há workflow agendado em `.github/workflows/vigilancia.yml`.
 - **Verificador periódico de links oficiais (com rate-limit respeitoso):**
-  ```bash
+  ```powershell
   uv run --locked python -X utf8 -m constituicao.verificador_links --limite 100 --intervalo 0.5 --json
   ```
   Links quebrados são sinalizados discretamente sem jamais apagar a URL histórica oficial do STF.
-- **Revisão humana (Camada 2):** acesse `/revisao` no navegador ou conecte o servidor MCP local (`uv run --locked python -X utf8 -m constituicao.vigilancia.mcp_revisao`).
+- **Revisão humana (Camada 2):** acesse `https://constituicaoeosupremo.com.br/revisao` (cada decisão sincroniza automaticamente o snapshot verificado ao GCS) ou conecte o servidor MCP local (`uv run --locked python -X utf8 -m constituicao.vigilancia.mcp_revisao`).
 
-## 6. Checklist de homologação pré-deploy
+## 7. Checklist de homologação pré-deploy
 
 - [ ] `uv run --locked ruff check .` e `ruff format --check .` aprovados
 - [ ] `uv run --locked python -X utf8 -m unittest discover -s tests -v` aprovado
 - [ ] `uv run --with playwright python -X utf8 tests/validar_navegador.py` aprovado (`1440`, `768`, `360` px)
-- [ ] `GET /saude` respondendo `200 OK` com `schema_version` esperado
-- [ ] `CONSTITUICAO_SECRET_KEY` e `CONSTITUICAO_REVISAO_TOKEN` definidos no cofre do ambiente
+- [ ] `GET /saude` respondendo `200 OK` com `schema_version` esperado (`2`)
+- [ ] `CONSTITUICAO_SECRET_KEY` e `CONSTITUICAO_REVISAO_TOKEN` definidos no Google Secret Manager
+- [ ] Alerta de orçamento configurado no Google Cloud Billing (US$ 5 e US$ 9)
 - [ ] Rotina de backup + teste de restauração verificados

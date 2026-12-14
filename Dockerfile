@@ -16,11 +16,10 @@ COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 RUN uv pip install --system --no-cache .
 
-# Copia banco inicial compilado (caso presente no contexto de build) e entrypoint
-RUN mkdir -p /app/instance
-COPY instance/ /app/instance/
+# Diretório gravável para o snapshot SQLite (restaurado do GCS no Cloud Run ou montado via volume)
 COPY scripts/entrypoint_cloudrun.sh /app/entrypoint_cloudrun.sh
-RUN chmod +x /app/entrypoint_cloudrun.sh \
+RUN mkdir -p /app/instance \
+    && chmod +x /app/entrypoint_cloudrun.sh \
     && useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app
 

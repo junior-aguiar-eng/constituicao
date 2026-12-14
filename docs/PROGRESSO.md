@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/e5-enriquecimento-producao`
+**Branch de referência:** `feat/p1-deploy-google-cloud`
 
 ## Concluído
 
@@ -10,16 +10,22 @@
 - **E2 — Aplicação Web (leitor por Título + linha do tempo inline + FTS5):** integrada na `main` via PR #2 (`b453bf6`).
 - **E3 — Camada 1 da Vigilância (Sentinela determinística STF + diff oficial + radar):** integrada na `main` via PR #3 (`85ec3bd`).
 - **E4 — Camada 2 da Vigilância (Revisão Editorial `/revisao` + Conector MCP):** integrada na `main` via PR #4 (`add8783`).
-- **E5 — Enriquecimento Jurídico e Publicação:**
-  - **E5.1 — Marcos de Emendas Constitucionais (`SCHEMA_VERSION = 2`):** tabela `marcos_emenda`, migração explícita e idempotente `migrar_banco` (`v1 -> v2`) em `src/constituicao/db.py`, extração automática de >1.800 marcos de EC na CF/88 (`ingestao.py`) e divisores discretos (`── EC 90/2015 · Redação alterada ──`) na espinha cronológica inline (`consultas.py`, `app.js`, `app.css`).
-  - **E5.2 — Verificador periódico de links oficiais (*link rot*):** `src/constituicao/verificador_links.py` com rate-limit respeitoso, tabela `verificacao_links` preservando todas as URLs históricas em `fontes_julgado` e sinalização discreta na interface quando um link estiver quebrado.
-  - **E5.3 — Prontidão de produção:** `src/constituicao/wsgi.py` (`constituicao.wsgi:app`), `src/constituicao/backup.py` (backup online seguro com WAL + SHA-256 + restauração verificada), `.github/workflows/vigilancia.yml` (agendamento semanal da Camada 1), [ADR-0003](adr/0003-estrategia-producao-sqlite-readonly.md) e [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md).
-  - Cobertura automatizada em `tests/test_enriquecimento.py` + validação Playwright em `1440×920`, `768×1024` e `360×800` (incluindo divisores de EC em `Art. 6º`).
+- **E5 — Enriquecimento Jurídico e Publicação (Marcos de EC + Link Rot + Backup + WSGI):** integrada na `main` via PR #5 (`d960437`).
+- **Hardening pré-produção (SEO + CDN + ProxyFix + Persistência GCS):** integrada na `main` via PR #6 (`448e5b7`).
+- **P1 — Empacotamento e automação de deploy Google Cloud + Firebase Hosting:**
+  - `Dockerfile` desacoplado de `instance/` local (build limpo no Cloud Build via `.gcloudignore`) e `scripts/entrypoint_cloudrun.sh` com fail-fast caso o banco SQLite não esteja presente após sync com o GCS.
+  - `scripts/setup_gcp.ps1`: provisionamento idempotente (APIs, conta de serviço de menor privilégio `constituicao-run`, Artifact Registry `southamerica-east1`, bucket GCS privado com versionamento e Secret Manager sem exposição de segredos).
+  - `scripts/publicar_gcp.ps1`: pipeline reproduzível (validação `ruff`/`unittest`, envio seguro do snapshot inicial sem sobrescrever decisões de `/revisao`, Cloud Build, Cloud Run `--max-instances 1` + `1Gi`, Firebase Hosting e smoke checks HTTP pós-deploy).
+  - `.firebaserc.example`, `.gcloudignore`, atualização completa de [docs/DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md) e cobertura automatizada em `tests/test_deploy_config.py`.
 
 ## Próximo passo
 
-- Integrar `feat/e5-enriquecimento-producao` via PR #5 na `main` (concluindo todas as etapas `E0`–`E5` do plano aprovado) e provisionar o ambiente de produção escolhido conforme [docs/DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md).
+- Integrar `feat/p1-deploy-google-cloud` via PR #7 na `main`.
+- **P2:** Ativar benefícios Google AI Pro (US$ 10/mês), definir alertas de orçamento (US$ 5 e US$ 9) e executar `scripts/setup_gcp.ps1` + vinculação Firebase.
+- **P3:** Executar `scripts/publicar_gcp.ps1` para publicar Cloud Run (`southamerica-east1`) + Firebase Hosting e validar smoke checks.
+- **P4/P5:** Configurar DNS (`TXT` + `A`) de `constituicaoeosupremo.com.br` no Registro.br, aguardar SSL automático e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes
 
-- Nenhum bloqueio técnico. A decisão de infraestrutura (`SQLite mode=ro` com deploy atômico e backup verificado) foi registrada no [ADR-0003](adr/0003-estrategia-producao-sqlite-readonly.md).
+- Decisão confirmada pelo responsável: manter `/revisao` acessível pela internet (autenticado via `CONSTITUICAO_REVISAO_TOKEN` no Secret Manager, cookie `__session`, `Cache-Control: private, no-store` e sincronização atômica de snapshots SQLite com GCS versionado).
+- Nenhum bloqueio técnico no repositório; próximo passo depende apenas da criação/vinculação da conta de faturamento com os créditos Google AI Pro na etapa P2.

@@ -1,10 +1,17 @@
 #!/usr/bin/env sh
 set -eu
 
+DB_PATH="${CONSTITUICAO_DB:-/app/instance/cf-stf.sqlite3}"
+
 # Se CONSTITUICAO_GCS_BUCKET estiver configurado (Cloud Run com /revisao online),
 # restaura o snapshot mais recente validado antes de subir o servidor WSGI.
 if [ -n "${CONSTITUICAO_GCS_BUCKET:-}" ]; then
-  python -X utf8 -m constituicao.persistencia_gcs baixar
+  python -X utf8 -m constituicao.persistencia_gcs baixar --db "${DB_PATH}"
+fi
+
+if [ ! -f "${DB_PATH}" ]; then
+  echo "ERRO: banco SQLite ausente em ${DB_PATH}. Envie o snapshot inicial ao GCS ou monte /app/instance." >&2
+  exit 1
 fi
 
 exec gunicorn \

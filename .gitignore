@@ -28,3 +28,6 @@ data/bruto/
 .DS_Store
 Thumbs.db
 .superpowers/
+backups/
+.firebaserc
+.firebase/
