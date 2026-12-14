@@ -914,36 +914,80 @@ def listar_atualizacoes_editoriais(
             (limite,),
         ).fetchall()
 
-    saida: list[dict[str, Any]] = []
-    for r in rows:
-        snap: dict[str, Any] = {}
-        if r['snapshot_json']:
-            try:
-                snap = json.loads(r['snapshot_json'])
-            except json.JSONDecodeError:
-                snap = {}
-        doc = snap.get('documento') if isinstance(snap.get('documento'), dict) else {}
-        titulo = str(doc.get('titulo') or snap.get('titulo') or 'Decisão oficial do STF').strip()
-        sintese = str(doc.get('ementa') or snap.get('sintese') or '').strip()
-        categoria = str(snap.get('categoria_stf') or 'Atualização STF').strip()
-        julgado_id = str(snap.get('julgado_id') or '').strip() or None
-        data_iso = str(r['realizada_em'] or '')[:10]
-        saida.append(
-            {
-                'id': int(r['id']),
-                'decisao': r['decisao'],
-                'titulo': titulo,
-                'sintese': sintese,
-                'categoria': categoria,
-                'julgado_id': julgado_id,
-                'motivo': r['motivo'],
-                'realizada_em': r['realizada_em'],
-                'data_br': _formatar_data_br(data_iso) or data_iso,
-                'dispositivo_slug': r['dispositivo_slug'],
-                'dispositivo_rotulo': r['dispositivo_rotulo'],
-                'secao_rotulo': r['secao_rotulo'],
-            }
-        )
+        saida: list[dict[str, Any]] = []
+        for r in rows:
+            snap: dict[str, Any] = {}
+            if r['snapshot_json']:
+                try:
+                    snap = json.loads(r['snapshot_json'])
+                except json.JSONDecodeError:
+                    snap = {}
+
+            julgado_id = str(snap.get('julgado_id') or '').strip() or None
+            vinculo_id = snap.get('vinculo_id')
+            titulo = ''
+            sintese = ''
+            categoria = str(snap.get('categoria_stf') or '').strip()
+
+            if vinculo_id is not None:
+                vrow = db.execute(
+                    """
+                    SELECT j.titulo, v.sintese, v.categoria_stf, v.julgado_id
+                    FROM vinculos v
+                    JOIN julgados j ON j.id_canonico = v.julgado_id
+                    WHERE v.id = ?
+                    """,
+                    (vinculo_id,),
+                ).fetchone()
+                if vrow:
+                    titulo = str(vrow['titulo'] or '').strip()
+                    sintese = str(vrow['sintese'] or '').strip()
+                    categoria = categoria or str(vrow['categoria_stf'] or '').strip()
+                    julgado_id = julgado_id or str(vrow['julgado_id'] or '').strip() or None
+
+            if not titulo or not sintese:
+                cand_snap = snap.get('candidato') if isinstance(snap.get('candidato'), dict) else {}
+                dados_cand: dict[str, Any] = {}
+                if isinstance(cand_snap.get('dados_json'), str):
+                    try:
+                        dados_cand = json.loads(cand_snap['dados_json'])
+                    except json.JSONDecodeError:
+                        dados_cand = {}
+                doc = (
+                    dados_cand.get('documento')
+                    if isinstance(dados_cand.get('documento'), dict)
+                    else (snap.get('documento') if isinstance(snap.get('documento'), dict) else {})
+                )
+                titulo = (
+                    titulo
+                    or str(
+                        doc.get('titulo') or dados_cand.get('titulo') or snap.get('titulo') or ''
+                    ).strip()
+                )
+                sintese = (
+                    sintese
+                    or str(
+                        doc.get('ementa') or dados_cand.get('sintese') or snap.get('sintese') or ''
+                    ).strip()
+                )
+
+            data_iso = str(r['realizada_em'] or '')[:10]
+            saida.append(
+                {
+                    'id': int(r['id']),
+                    'decisao': r['decisao'],
+                    'titulo': titulo or 'Decisão oficial do STF',
+                    'sintese': sintese,
+                    'categoria': categoria or 'Atualização STF',
+                    'julgado_id': julgado_id,
+                    'motivo': r['motivo'],
+                    'realizada_em': r['realizada_em'],
+                    'data_br': _formatar_data_br(data_iso) or data_iso,
+                    'dispositivo_slug': r['dispositivo_slug'],
+                    'dispositivo_rotulo': r['dispositivo_rotulo'],
+                    'secao_rotulo': r['secao_rotulo'],
+                }
+            )
     return saida
 
 

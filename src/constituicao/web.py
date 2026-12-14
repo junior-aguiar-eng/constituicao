@@ -8,6 +8,7 @@ import hmac
 import os
 import re
 import secrets
+import sqlite3
 import time
 import unicodedata
 from collections import deque
@@ -59,15 +60,15 @@ from .vigilancia.editorial import (
     resumo_execucoes_vigilancia,
 )
 
-CSP_PADRAO = (
-    "default-src 'self'; "
-    "img-src 'self' data:; "
-    "style-src 'self'; "
-    "script-src 'self'; "
-    "base-uri 'self'; "
-    "frame-ancestors 'none'; "
-    "form-action 'self'"
-)
+RE_HOST_SEGURO = re.compile(r'^[A-Za-z0-9.-]+(?::\d{1,5})?$')
+RE_CARACTERES_PROIBIDOS_URL = re.compile(r'[\s;"\'<>\\]')
+
+ACAO_EC_ROTULO: dict[str, str] = {
+    'alterado': 'Redação alterada',
+    'incluido': 'Dispositivo incluído',
+    'revogado': 'Dispositivo revogado',
+    'referencia': 'Emenda Constitucional',
+}
 
 RE_LEAD_DISPOSITIVO = re.compile(
     r'^(Art\.\s*[0-9A-Z]+[º°]?(?:-[A-Z]+)?\s*[—\u2013-]|'
@@ -82,13 +83,25 @@ RE_LEAD_DISPOSITIVO = re.compile(
 SECAO_PADRAO = 'titulo-1'
 
 
+def _url_https_segura(url: str) -> str | None:
+    """Valida URL HTTPS segura (sem quebras de linha, espaços ou delimitadores CSP/HTML)."""
+    limpa = url.strip()
+    if not limpa or RE_CARACTERES_PROIBIDOS_URL.search(limpa):
+        return None
+    parsed = urlparse(limpa)
+    if parsed.scheme != 'https' or not parsed.netloc or '@' in parsed.netloc:
+        return None
+    if not RE_HOST_SEGURO.match(parsed.netloc):
+        return None
+    return limpa
+
+
 def _origem_https_segura(url: str) -> str | None:
-    """Extrai origem `https://host` validada para diretivas CSP (rejeita esquemas inseguros)."""
-    if not url:
+    """Extrai origem `https://host` validada para diretivas CSP (rejeita delimitadores)."""
+    limpa = _url_https_segura(url)
+    if not limpa:
         return None
-    parsed = urlparse(url.strip())
-    if parsed.scheme != 'https' or not parsed.netloc or any(c.isspace() for c in parsed.netloc):
-        return None
+    parsed = urlparse(limpa)
     return f'https://{parsed.netloc}'
 
 
@@ -128,10 +141,32 @@ def _normalizar_ssr(texto: str) -> str:
     )
 
 
+def _formatar_divergencia_ssr(div: Any) -> str | None:
+    if not isinstance(div, dict):
+        return None
+    partes: list[str] = []
+    if isinstance(div.get('julgamento'), dict):
+        j = div['julgamento']
+        partes.append(
+            f'Data de julgamento: captura {j.get("captura") or "—"} '
+            f'vs. índice STF {j.get("indice_stf") or "—"}'
+        )
+    if isinstance(div.get('publicacao'), dict):
+        p = div['publicacao']
+        partes.append(
+            f'Publicação: captura {p.get("captura") or "—"} '
+            f'vs. índice STF {p.get("indice_stf") or "—"}'
+        )
+    if not partes:
+        return None
+    return f'Divergência registrada na fonte oficial — {" · ".join(partes)}.'
+
+
 def _agrupar_timeline_ssr(
     timeline: dict[str, Any] | None,
     julgado_destaque: str | None,
 ) -> list[dict[str, Any]]:
+    """Monta itens ordenados (grupos por ano + marcos de EC) idênticos à espinha do front-end."""
     if not timeline:
         return []
     destaque_norm = _normalizar_ssr(julgado_destaque) if julgado_destaque else ''
@@ -140,7 +175,7 @@ def _agrupar_timeline_ssr(
     for j in timeline.get('julgados') or []:
         chave_ano = str(j['ano']) if j.get('ano') else 'S/ data'
         if chave_ano not in por_ano:
-            g = {'ano': chave_ano, 'itens': [], 'tem_vinculante': False}
+            g = {'tipo': 'grupo', 'ano': chave_ano, 'itens': [], 'tem_vinculante': False}
             por_ano[chave_ano] = g
             grupos.append(g)
         item = dict(j)
@@ -151,11 +186,58 @@ def _agrupar_timeline_ssr(
                 or _normalizar_ssr(str(j.get('titulo') or '')) == destaque_norm
             )
         )
+        item['divergencia_texto'] = _formatar_divergencia_ssr(j.get('divergencia_data'))
         g = por_ano[chave_ano]
         g['itens'].append(item)
         if j.get('vinculante'):
             g['tem_vinculante'] = True
-    return grupos
+
+    marcos_ordenados = sorted(
+        timeline.get('marcos_emenda') or [],
+        key=lambda m: int(m.get('ano') or 0),
+        reverse=True,
+    )
+    marcos_inseridos: set[str] = set()
+    itens_eixo: list[dict[str, Any]] = []
+
+    def _adicionar_marco(m: dict[str, Any]) -> None:
+        rot = str(m.get('rotulo') or '')
+        if not rot or rot in marcos_inseridos:
+            return
+        marcos_inseridos.add(rot)
+        acao = str(m.get('acao') or 'referencia')
+        itens_eixo.append(
+            {
+                'tipo': 'marco_ec',
+                'rotulo': rot,
+                'detalhe': ACAO_EC_ROTULO.get(acao, 'Emenda Constitucional'),
+                'texto_original': str(m.get('texto_original') or rot),
+            }
+        )
+
+    anos_num = [int(g['ano']) for g in grupos if g['ano'].isdigit()]
+    min_ano_vis = min(anos_num) if anos_num else None
+
+    for idx_g, grupo in enumerate(grupos):
+        ano_atual = int(grupo['ano']) if grupo['ano'].isdigit() else None
+        ano_ant = (
+            int(grupos[idx_g - 1]['ano'])
+            if idx_g > 0 and grupos[idx_g - 1]['ano'].isdigit()
+            else None
+        )
+        if ano_atual is not None and ano_ant is not None:
+            for m in marcos_ordenados:
+                ano_m = int(m.get('ano') or 0)
+                if ano_ant >= ano_m > ano_atual:
+                    _adicionar_marco(m)
+        itens_eixo.append(grupo)
+
+    if min_ano_vis is not None:
+        for m in marcos_ordenados:
+            if int(m.get('ano') or 0) <= min_ano_vis:
+                _adicionar_marco(m)
+
+    return itens_eixo
 
 
 def _partir_texto_dispositivo(texto: str, tipo_no: str) -> tuple[str, str]:
@@ -240,8 +322,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     @app.context_processor
     def injetar_telemetria_opcional() -> dict[str, str]:
-        src_cfg = str(app.config.get('ANALYTICS_SCRIPT_SRC') or '').strip()
-        src_seguro = src_cfg if _origem_https_segura(src_cfg) else ''
+        src_seguro = _url_https_segura(str(app.config.get('ANALYTICS_SCRIPT_SRC') or '')) or ''
         return {
             'analytics_script_src': src_seguro,
             'analytics_domain': str(app.config.get('ANALYTICS_DOMAIN') or '').strip(),
@@ -547,8 +628,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         base = base_url_publica()
         canonical_url = f'{base}/'
         og_image_url = f'{base}{asset_url("img/og-card.png")}'
-        newsletter_cfg = str(app.config.get('NEWSLETTER_ACTION') or '').strip()
-        newsletter_segura = newsletter_cfg if _origem_https_segura(newsletter_cfg) else ''
+        newsletter_segura = _url_https_segura(str(app.config.get('NEWSLETTER_ACTION') or '')) or ''
         website_ld = {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
@@ -1165,7 +1245,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             erro_gcs: str | None = None
             try:
                 sincronizar_se_configurado(db_path())
-            except PersistenciaGCSError as exc_gcs:
+            except (
+                PersistenciaGCSError,
+                OSError,
+                sqlite3.Error,
+                SchemaIncompativelError,
+            ) as exc_gcs:
                 app.logger.warning('Falha ao sincronizar snapshot GCS após revisão: %s', exc_gcs)
                 erro_gcs = (
                     'Decisão gravada localmente, mas a sincronização do snapshot com o GCS '
@@ -1258,7 +1343,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             payload['sincronizado_gcs'] = True
             if sha_gcs:
                 payload['sha256_gcs'] = sha_gcs
-        except PersistenciaGCSError as exc_gcs:
+        except (PersistenciaGCSError, OSError, sqlite3.Error, SchemaIncompativelError) as exc_gcs:
             app.logger.warning('Falha ao sincronizar snapshot GCS após revisão API: %s', exc_gcs)
             payload['sincronizado_gcs'] = False
             payload['aviso_gcs'] = f'Falha ao sincronizar snapshot com o GCS: {exc_gcs}'

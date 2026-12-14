@@ -405,6 +405,52 @@ class WebAppSinteticoTest(unittest.TestCase):
             sm,
         )
 
+    def test_ssr_marcos_ec_divergencia_e_protecao_injecao_csp(self):
+        from constituicao.db import conectar
+
+        div_json = json.dumps({'julgamento': {'captura': '2019-01-01', 'indice_stf': '2019-01-02'}})
+        with conectar(self.banco, escrita=True) as db:
+            db.execute(
+                """
+                INSERT INTO marcos_emenda (
+                    dispositivo_id, numero, ano, rotulo, acao, texto_original
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                ('item-7', 103, 2022, 'EC 103/2022', 'alterado', 'Redação pela EC 103/2022'),
+            )
+            db.execute(
+                """
+                UPDATE vinculos
+                SET divergencia_data = ?
+                WHERE dispositivo_id = 'item-7' AND julgado_id = 'adi-2649'
+                """,
+                (div_json,),
+            )
+
+        r_cf = self.client.get('/cf/art-1-inc-iii?julgado=adi-2649')
+        self.assertEqual(r_cf.status_code, 200)
+        html_sem_script = re.sub(
+            r'<script\b[^>]*>.*?</script>', '', r_cf.get_data(as_text=True), flags=re.DOTALL
+        )
+        self.assertIn('tl-marco-ec', html_sem_script)
+        self.assertIn('EC 103/2022', html_sem_script)
+        self.assertIn('tl-divergencia', html_sem_script)
+        self.assertIn('Divergência registrada na fonte oficial', html_sem_script)
+
+        # Env vars malformadas não podem injetar diretivas na CSP nem no HTML
+        app_mal = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'NEWSLETTER_ACTION': 'https://evil.com;script-src-elem *',
+                'ANALYTICS_SCRIPT_SRC': 'https://evil.com/x.js\nX-Injected: 1',
+            }
+        )
+        r_mal = app_mal.test_client().get('/')
+        self.assertEqual(r_mal.status_code, 200)
+        self.assertNotIn('evil.com', r_mal.headers['Content-Security-Policy'])
+        self.assertNotIn('evil.com', r_mal.get_data(as_text=True))
+
 
 @unittest.skipUnless(
     BANCO_LOCAL.is_file(),

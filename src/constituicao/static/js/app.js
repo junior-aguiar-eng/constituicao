@@ -178,22 +178,23 @@
         btn.classList.remove('copiado');
       }, 1800);
     };
+    const copiarViaTextarea = () => {
+      const area = document.createElement('textarea');
+      area.value = texto;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      try { document.execCommand('copy'); } catch { /* noop */ }
+      area.remove();
+      finalizar();
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(texto).then(finalizar).catch(() => {
-        const area = document.createElement('textarea');
-        area.value = texto;
-        area.setAttribute('readonly', '');
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.append(area);
-        area.select();
-        try { document.execCommand('copy'); } catch { /* noop */ }
-        area.remove();
-        finalizar();
-      });
+      navigator.clipboard.writeText(texto).then(finalizar).catch(copiarViaTextarea);
       return;
     }
-    finalizar();
+    copiarViaTextarea();
   }
 
   function formatarCitacaoForense(j, rotuloDispositivo, urlPermanente) {

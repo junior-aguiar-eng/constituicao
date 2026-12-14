@@ -25,7 +25,15 @@
 
   <div class="inline-tl-corpo">
     <ol class="tl-eixo">
-      {% for grupo in timeline_grupos_ssr %}
+      {% for entrada in timeline_grupos_ssr %}
+      {% if entrada.tipo == 'marco_ec' %}
+      <li class="tl-marco-ec" aria-label="Marco constitucional: {{ entrada.rotulo }} ({{ entrada.detalhe }})" title="{{ entrada.texto_original }}">
+        <span class="tl-marco-ec-linha" aria-hidden="true"></span>
+        <span class="tl-marco-ec-texto">{{ entrada.rotulo }} · {{ entrada.detalhe }}</span>
+        <span class="tl-marco-ec-linha" aria-hidden="true"></span>
+      </li>
+      {% else %}
+      {% set grupo = entrada %}
       <li class="tl-grupo-ano{{ ' tem-vinculante' if grupo.tem_vinculante else '' }}">
         <div class="tl-ano-col">
           <span class="tl-ano-label{{ ' sem-data' if grupo.ano == 'S/ data' else '' }}">{{ grupo.ano }}</span>
@@ -56,6 +64,9 @@
                 <div><dt>Repercussão geral</dt><dd>{{ j.tema }}</dd></div>
                 {% endif %}
               </dl>
+              {% if j.divergencia_texto %}
+              <div class="tl-divergencia">{{ j.divergencia_texto }}</div>
+              {% endif %}
               {% if j.mesmo_sentido %}
               <div class="tl-mesmo-sentido"><strong>No mesmo sentido: </strong>{{ j.mesmo_sentido }}</div>
               {% endif %}
@@ -85,6 +96,7 @@
           {% endfor %}
         </div>
       </li>
+      {% endif %}
       {% endfor %}
     </ol>
   </div>
@@ -97,10 +109,7 @@
       {% set prox = tl.restantes if tl.restantes < 10 else 10 %}
       <button type="button" class="btn-ver-mais">Mostrar mais {{ prox }} (restam {{ tl.restantes }})</button>
       {% endif %}
-      <div class="inline-tl-topo-acoes">
-      <button type="button" class="btn-acao-discreta btn-copiar-link">Copiar link</button>
       <button type="button" class="btn-recolher">Recolher ↑</button>
-    </div>
     </div>
   </div>
   {% endif %}

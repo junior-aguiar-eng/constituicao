@@ -188,6 +188,9 @@ class ConsultasReadOnlyTest(unittest.TestCase):
             self.assertEqual(len(atuls), 1)
             self.assertEqual(atuls[0]['dispositivo_slug'], 'art-1-inc-iii')
             self.assertEqual(atuls[0]['motivo'], 'Confirmado no inteiro teor.')
+            self.assertNotEqual(atuls[0]['titulo'], 'Decisão oficial do STF')
+            self.assertIn(atuls[0]['titulo'], {'ADI 8.888', 'ADPF 1.555'})
+            self.assertTrue(len(atuls[0]['sintese']) > 20)
 
             # Dispositivos destaque por volume de julgados
             destaques = listar_dispositivos_destaque(limite=3, caminho_banco=banco)

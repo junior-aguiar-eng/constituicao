@@ -12,14 +12,41 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from .backup import criar_backup, restaurar_backup
 from .db import caminho_banco_padrao
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None  # type: ignore[assignment]
+
+_LOCK_LOCAL_GCS = threading.Lock()
+
+
+@contextmanager
+def _trava_envio_gcs(diretorio: Path) -> Iterator[None]:
+    """Serializa uploads ao GCS entre threads e workers Gunicorn na mesma instância."""
+    with _LOCK_LOCAL_GCS:
+        if fcntl is None:
+            yield
+            return
+        diretorio.mkdir(parents=True, exist_ok=True)
+        lock_path = diretorio / '.gcs-sync.lock'
+        with lock_path.open('a+b') as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
 
 METADATA_TOKEN_URL = (
     'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token'
@@ -145,7 +172,10 @@ def enviar_snapshot_gcs(
     """Gera backup consistente via `sqlite3.backup()` e envia `.sqlite3` + `.sha256` ao GCS."""
     src = Path(origem or caminho_banco_padrao())
     token = obter_token()
-    with tempfile.TemporaryDirectory(prefix='cf-gcs-ul-', dir=src.parent) as tmp_dir:
+    with (
+        _trava_envio_gcs(src.parent),
+        tempfile.TemporaryDirectory(prefix='cf-gcs-ul-', dir=src.parent) as tmp_dir,
+    ):
         tmp_backup = Path(tmp_dir) / 'cf-stf.sqlite3'
         tmp_sha = tmp_backup.with_suffix('.sqlite3.sha256')
         recibo = criar_backup(src, tmp_backup)

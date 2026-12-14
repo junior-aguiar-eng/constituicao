@@ -373,6 +373,42 @@ class RevisaoEditorialE2ETest(unittest.TestCase):
             self.assertIs(payload_api['sincronizado_gcs'], False)
             self.assertIn('falha simulada GCS', payload_api['aviso_gcs'])
 
+        # Falha de I/O durante backup/sync GCS também não deve devolver HTTP 500
+        executar_sentinela_stf(
+            self.banco,
+            transporte=lambda _payload: {
+                'total': 1,
+                'documentos': [
+                    {
+                        'id': 'sjur950099',
+                        'titulo': 'ADI 9.999',
+                        'classe': 'ADI',
+                        'numero': '9999',
+                        'orgao_julgador': 'Plenário',
+                        'relator': 'Min. Teste',
+                        'julgamento_data': '2026-11-25',
+                        'publicacao_data': '2026-12-01',
+                        'ementa': 'Teste de resiliência OSError no sync.',
+                        'legislacao_citada_texto': 'CF-1988 ART-00001',
+                    }
+                ],
+            },
+        )
+        cand_3 = client.get('/api/revisao/candidatos', headers=headers_bearer).get_json()[
+            'candidatos'
+        ][0]
+        with patch(
+            'constituicao.web.sincronizar_se_configurado',
+            side_effect=OSError('disco cheio simulado'),
+        ):
+            r_io = client.post(
+                f'/api/revisao/candidatos/{cand_3["chave"]}/decisao',
+                headers=headers_bearer,
+                json={'decisao': 'rejeitar', 'revisor': 'Boni', 'motivo': 'Teste OSError'},
+            )
+            self.assertEqual(r_io.status_code, 200)
+            self.assertIs(r_io.get_json()['sincronizado_gcs'], False)
+
         # Uploads concorrentes ao GCS não colidem em arquivo temporário fixo
         enviados: list[str] = []
 
