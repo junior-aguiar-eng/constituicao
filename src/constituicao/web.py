@@ -7,6 +7,8 @@ import hmac
 import os
 import re
 import secrets
+import time
+from collections import deque
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
@@ -126,6 +128,33 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
 
     app.jinja_env.globals['partir_texto_dispositivo'] = _partir_texto_dispositivo
 
+    # Rate-limit em memória para tentativas falhas de login editorial (por IP)
+    max_tentativas_login = 10
+    janela_login_seg = 15 * 60
+    falhas_login_por_ip: dict[str, deque[float]] = {}
+
+    def _ip_cliente() -> str:
+        return (request.remote_addr or 'desconhecido').strip()
+
+    def _login_bloqueado(ip: str) -> bool:
+        agora = time.monotonic()
+        hist = falhas_login_por_ip.get(ip)
+        if not hist:
+            return False
+        while hist and (agora - hist[0]) > janela_login_seg:
+            hist.popleft()
+        return len(hist) >= max_tentativas_login
+
+    def _registrar_falha_login(ip: str) -> None:
+        agora = time.monotonic()
+        hist = falhas_login_por_ip.setdefault(ip, deque())
+        while hist and (agora - hist[0]) > janela_login_seg:
+            hist.popleft()
+        hist.append(agora)
+
+    def _limpar_falhas_login(ip: str) -> None:
+        falhas_login_por_ip.pop(ip, None)
+
     def db_path() -> Path:
         return Path(app.config['DB_PATH'])
 
@@ -171,6 +200,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         resp.headers.setdefault('X-Frame-Options', 'DENY')
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        if app.config.get('SESSION_COOKIE_SECURE'):
+            resp.headers.setdefault(
+                'Strict-Transport-Security', 'max-age=31536000; includeSubDomains'
+            )
         if _eh_rota_revisao():
             resp.headers['Cache-Control'] = 'private, no-store'
         elif request.path == '/saude':
@@ -188,6 +221,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     @app.errorhandler(405)
     @app.errorhandler(409)
     @app.errorhandler(413)
+    @app.errorhandler(429)
     @app.errorhandler(503)
     def erro_cliente(exc: HTTPException) -> tuple[Response | str, int]:
         codigo = exc.code or 400
@@ -199,6 +233,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             405: 'Método HTTP não permitido para esta rota.',
             409: 'Conflito: operação já executada anteriormente.',
             413: 'Corpo da requisição excede o limite permitido.',
+            429: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.',
             503: 'Serviço editorial indisponível: configure CONSTITUICAO_REVISAO_TOKEN.',
         }
         mensagem = (
@@ -441,17 +476,29 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             abort(503)
 
         erro_login: str | None = None
+        status_code = 200
         if request.method == 'POST':
-            token_enviado = (request.form.get('token') or '').strip()
-            revisor = (request.form.get('revisor') or '').strip() or 'Editor'
-            if token_enviado and hmac.compare_digest(token_cfg, token_enviado):
-                session['revisao_autenticado'] = True
-                session['revisor'] = revisor[:80]
-                session['csrf_token'] = secrets.token_urlsafe(32)
-                return redirect(url_for('revisao_painel'), code=302)
-            erro_login = 'Token editorial inválido.'
+            ip = _ip_cliente()
+            if _login_bloqueado(ip):
+                erro_login = (
+                    'Muitas tentativas inválidas consecutivas. '
+                    'Aguarde 15 minutos antes de tentar novamente.'
+                )
+                status_code = 429
+            else:
+                token_enviado = (request.form.get('token') or '').strip()
+                revisor = (request.form.get('revisor') or '').strip() or 'Editor'
+                if token_enviado and hmac.compare_digest(token_cfg, token_enviado):
+                    _limpar_falhas_login(ip)
+                    session['revisao_autenticado'] = True
+                    session['revisor'] = revisor[:80]
+                    session['csrf_token'] = secrets.token_urlsafe(32)
+                    return redirect(url_for('revisao_painel'), code=302)
+                _registrar_falha_login(ip)
+                erro_login = 'Token editorial inválido.'
+                status_code = 401
 
-        return render_template('revisao_login.html', erro=erro_login), (401 if erro_login else 200)
+        return render_template('revisao_login.html', erro=erro_login), status_code
 
     @app.post('/revisao/sair')
     def revisao_sair() -> Response:
@@ -529,13 +576,20 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 categoria_stf=categoria_stf,
                 caminho_banco=db_path(),
             )
+            erro_gcs: str | None = None
             try:
                 sincronizar_se_configurado(db_path())
             except PersistenciaGCSError as exc_gcs:
                 app.logger.warning('Falha ao sincronizar snapshot GCS após revisão: %s', exc_gcs)
+                erro_gcs = (
+                    'Decisão gravada localmente, mas a sincronização do snapshot com o GCS '
+                    f'falhou ({exc_gcs}). Verifique os logs antes de reciclar a instância.'
+                )
             msg = f'Decisão registrada ({res.decisao}) para {res.candidato_chave}' + (
                 f' em /cf/{res.dispositivo_slug}.' if res.dispositivo_slug else '.'
             )
+            if erro_gcs:
+                return redirect(url_for('revisao_painel', aviso=msg, erro=erro_gcs), code=302)
             return redirect(url_for('revisao_painel', aviso=msg), code=302)
         except EditorialError as exc:
             return redirect(url_for('revisao_painel', erro=str(exc)), code=302)
@@ -612,11 +666,17 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         except EditorialError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
+        payload = res.como_dict()
         try:
-            sincronizar_se_configurado(db_path())
+            sha_gcs = sincronizar_se_configurado(db_path())
+            payload['sincronizado_gcs'] = True
+            if sha_gcs:
+                payload['sha256_gcs'] = sha_gcs
         except PersistenciaGCSError as exc_gcs:
             app.logger.warning('Falha ao sincronizar snapshot GCS após revisão API: %s', exc_gcs)
-        return jsonify(res.como_dict()), 200
+            payload['sincronizado_gcs'] = False
+            payload['aviso_gcs'] = f'Falha ao sincronizar snapshot com o GCS: {exc_gcs}'
+        return jsonify(payload), 200
 
     return app
 

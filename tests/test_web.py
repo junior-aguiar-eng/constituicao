@@ -183,6 +183,44 @@ class WebAppSinteticoTest(unittest.TestCase):
         r_saude = c.get('/saude')
         self.assertEqual(r_saude.headers.get('Cache-Control'), 'no-store')
 
+    def test_hardening_hsts_rate_limit_login_e_ocultacao_env(self):
+        # Dev não envia HSTS
+        r_dev = self.client.get('/titulo/titulo-1')
+        self.assertNotIn('Strict-Transport-Security', r_dev.headers)
+
+        # Produção envia HSTS e não vaza nome interno da env var no HTML do login
+        app_prod = criar_app(
+            {
+                'TESTING': True,
+                'DB_PATH': self.banco,
+                'SESSION_COOKIE_SECURE': True,
+                'REVISAO_TOKEN': 'tok-forte-prod',
+            }
+        )
+        c = app_prod.test_client()
+        r_prod = c.get('/titulo/titulo-1')
+        self.assertIn('max-age=31536000', r_prod.headers.get('Strict-Transport-Security', ''))
+
+        r_login = c.get('/revisao/entrar')
+        self.assertEqual(r_login.status_code, 200)
+        self.assertNotIn('CONSTITUICAO_REVISAO_TOKEN', r_login.get_data(as_text=True))
+
+        # Rate-limit em tentativas falhas repetidas (10 falhas -> 401; 11ª -> 429)
+        for _ in range(10):
+            r_err = c.post(
+                '/revisao/entrar',
+                data={'revisor': 'Alguem', 'token': 'errado'},
+                environ_base={'REMOTE_ADDR': '198.51.100.42'},
+            )
+            self.assertEqual(r_err.status_code, 401)
+        r_bloq = c.post(
+            '/revisao/entrar',
+            data={'revisor': 'Alguem', 'token': 'tok-forte-prod'},
+            environ_base={'REMOTE_ADDR': '198.51.100.42'},
+        )
+        self.assertEqual(r_bloq.status_code, 429)
+        self.assertIn('tentativas', r_bloq.get_data(as_text=True).lower())
+
 
 @unittest.skipUnless(
     BANCO_LOCAL.is_file(),

@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -122,17 +123,13 @@ def baixar_snapshot_gcs(
     conteudo_sha = baixar(_url_download_gcs(bucket, f'{objeto}.sha256'), headers, timeout)
 
     alvo.parent.mkdir(parents=True, exist_ok=True)
-    tmp_db = alvo.with_suffix('.gcs-download.sqlite3')
-    tmp_sha = tmp_db.with_suffix('.sqlite3.sha256')
-    try:
+    with tempfile.TemporaryDirectory(prefix='cf-gcs-dl-', dir=alvo.parent) as tmp_dir:
+        tmp_db = Path(tmp_dir) / 'cf-stf.sqlite3'
+        tmp_sha = tmp_db.with_suffix('.sqlite3.sha256')
         tmp_db.write_bytes(conteudo_db)
         if conteudo_sha is not None:
             tmp_sha.write_bytes(conteudo_sha)
         restaurar_backup(tmp_db, alvo)
-    finally:
-        for arq in (tmp_db, tmp_sha):
-            if arq.exists():
-                arq.unlink()
     return True
 
 
@@ -148,9 +145,9 @@ def enviar_snapshot_gcs(
     """Gera backup consistente via `sqlite3.backup()` e envia `.sqlite3` + `.sha256` ao GCS."""
     src = Path(origem or caminho_banco_padrao())
     token = obter_token()
-    tmp_backup = src.with_suffix('.gcs-upload.sqlite3')
-    tmp_sha = tmp_backup.with_suffix('.sqlite3.sha256')
-    try:
+    with tempfile.TemporaryDirectory(prefix='cf-gcs-ul-', dir=src.parent) as tmp_dir:
+        tmp_backup = Path(tmp_dir) / 'cf-stf.sqlite3'
+        tmp_sha = tmp_backup.with_suffix('.sqlite3.sha256')
         recibo = criar_backup(src, tmp_backup)
         enviar(
             _url_upload_gcs(bucket, objeto),
@@ -171,10 +168,6 @@ def enviar_snapshot_gcs(
             timeout,
         )
         return recibo.sha256
-    finally:
-        for arq in (tmp_backup, tmp_sha):
-            if arq.exists():
-                arq.unlink()
 
 
 def sincronizar_se_configurado(origem: Path | None = None) -> str | None:
