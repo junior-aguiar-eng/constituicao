@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 14/12/2026
-**Branch de referência:** `feat/s3-painel-usuario-pro-lgpd`
+**Branch de referência:** `feat/s4-painel-proprietario-admin-b2b`
 
 ## Concluído
 
@@ -39,12 +39,15 @@
 - **S3 — Painel do Usuário (`/conta`), Recursos Pro, Alertas e Direitos LGPD:**
   - `src/constituicao/contas/rotas_painel_conta.py`, `templates/conta.html`, `templates/dossie_impressao.html`, `static/js/conta.js` e `static/js/conta_leitor.js`: painel autenticado `/conta` (cartão de assinatura + **Uso de IA no mês** com saldo, barra de progresso, data exata de reset e histórico de julgados desbloqueados), `/conta/favoritos` (limite de 10 no Gratuito, ilimitado no Pro), `/conta/notas` (Markdown por dispositivo no Pro), `/conta/alertas` (até 50 alertas no Pro) e `/conta/privacidade` (preferências, exportação LGPD JSON e exclusão definitiva cancelando Stripe + Firestore + Firebase Auth).
   - Filtros avançados Pro na timeline (`relator`, `orgao`, `ano_min`, `ano_max`, `pos_ec`) mantendo `/api/dispositivos/<id>/timeline` 100% pública/cacheável quando chamada sem filtros Pro, exportação de dossiê em Markdown e HTML/PDF, hidratação discreta no leitor sem afetar cache CDN e disparo de alertas pós-aprovação editorial (`src/constituicao/contas/servicos_conta.py`).
+- **S4 — Painel do Proprietário (`/admin`), Gestão B2B, Monitor Stripe, Governança de IA e Auditoria:**
+  - `src/constituicao/admin/rotas_admin.py`, `templates/admin.html` e `static/js/admin.js`: RBAC estrito por Custom Claim `role == 'owner'` (bloqueando `leitor`/`editor` com `403` e anônimos com `302`/`401`), `Cache-Control: private, no-store` e CSRF obrigatório em mutações.
+  - Módulos `/admin` (KPIs comerciais, MRR estimado, distribuição por plano, fila `/revisao` e *circuit breaker* de IA), `/admin/usuarios` e `/admin/usuarios/<uid>` (cortesia Pro, revogação manual, cota extra de IA por competência, alteração `leitor` ↔ `editor` com Custom Claims e reconciliação Stripe), `/admin/b2b` (organizações e controle de limite de assentos), `/admin/pagamentos` (eventos `stripe_eventos` + reconciliação por `stripe_customer_id`), `/admin/ia` (métricas e invalidação de cache) e `/admin/auditoria` (trilha imutável com `motivo` obrigatório e snapshots `antes`/`depois`).
+  - Runbook operacional SaaS Pro documentado em [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md).
 
 ## Próximo passo
 
-- Integrar PR da Etapa **S3** (`feat/s3-painel-usuario-pro-lgpd`) na `main`.
-- **Etapa S4:** Painel do Proprietário (`/admin`, usuários, B2B, pagamentos/webhooks, governança de IA e trilha de auditoria imutável).
-- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (Vertex AI `gemini-2.5-flash` Structured Outputs, 6 seções + rodapé, cache compartilhado, cota atômica e *circuit breaker*).
+- Integrar PR da Etapa **S4** (`feat/s4-painel-proprietario-admin-b2b`) na `main`.
+- **Etapa S5:** Camada auxiliar **"Entenda melhor com IA"** (`ADR-0005`, Vertex AI `gemini-2.5-flash` Structured Outputs, 6 seções + rodapé, validador anti-alucinação, cache compartilhado, cota atômica 5/150/300, *circuit breaker* e botão **`Entenda melhor com IA`** no leitor).
 - **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
 
 ## Bloqueios ou decisões pendentes

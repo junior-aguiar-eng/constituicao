@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ seo_titulo }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+</head>
+<body>
+  <a class="pular" href="#conteudo-admin">Ir para o painel administrativo</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#174b3a"/>
+            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
+            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
+          </svg>
+          <span class="marca-nome">Constituição e o Supremo</span>
+        </a>
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
+          <a href="{{ url_for('revisao_painel') }}">Revisão STF</a>
+          <a href="{{ url_for('pagina_conta_visao_geral') }}">Minha conta</a>
+          <a href="{{ url_for('pagina_admin_dashboard') }}" aria-current="page">Admin</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="capa-wrap" id="conteudo-admin" tabindex="-1" data-csrf="{{ csrf_token }}">
+    <section class="editorial-folha">
+      <header class="conta-topo-header">
+        <div>
+          <p class="leitor-kicker">Painel do Proprietário · Acesso Restrito (`owner`)</p>
+          <h1>Administração Comercial e Governança</h1>
+          <p class="conta-email">Operador autenticado: {{ owner.email }}</p>
+        </div>
+        <div class="conta-topo-acoes">
+          <a href="{{ url_for('revisao_painel') }}" class="btn-titulo-anterior">Fila /revisao</a>
+          <a href="{{ url_for('pagina_conta_visao_geral') }}" class="btn-titulo-anterior">Voltar para /conta</a>
+        </div>
+      </header>
+
+      <nav class="conta-abas" aria-label="Módulos administrativos">
+        <a href="{{ url_for('pagina_admin_dashboard') }}"{% if aba_ativa == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+        <a href="{{ url_for('pagina_admin_usuarios') }}"{% if aba_ativa in ['usuarios', 'usuario_detalhe'] %} aria-current="page"{% endif %}>Usuários</a>
+        <a href="{{ url_for('pagina_admin_b2b') }}"{% if aba_ativa == 'b2b' %} aria-current="page"{% endif %}>B2B</a>
+        <a href="{{ url_for('pagina_admin_pagamentos') }}"{% if aba_ativa == 'pagamentos' %} aria-current="page"{% endif %}>Pagamentos Stripe</a>
+        <a href="{{ url_for('pagina_admin_ia') }}"{% if aba_ativa == 'ia' %} aria-current="page"{% endif %}>Governança IA</a>
+        <a href="{{ url_for('pagina_admin_auditoria') }}"{% if aba_ativa == 'auditoria' %} aria-current="page"{% endif %}>Auditoria</a>
+      </nav>
+
+      <p class="revisao-alerta erro" id="admin-erro" role="alert" hidden></p>
+      <p class="revisao-alerta ok" id="admin-ok" role="status" hidden></p>
+
+      {% if aba_ativa == 'dashboard' %}
+      <section class="conta-resumo-metricas" aria-label="KPIs comerciais">
+        <div class="conta-metrica">
+          <strong>{{ kpis.total_contas }}</strong>
+          <span>Contas cadastradas</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ kpis.pro_ativos }}</strong>
+          <span>Assinantes Pro / B2B ativos</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>R$ {{ '%.2f'|format(kpis.mrr_estimado_brl) }}</strong>
+          <span>MRR estimado</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ kpis.em_atraso }}</strong>
+          <span>Em atraso (carência)</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ kpis.cancelados_30d }}</strong>
+          <span>Cancelados (30 dias)</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ kpis.revisao_pendentes }}</strong>
+          <span>Candidatos em /revisao</span>
+        </div>
+      </section>
+
+      <div class="conta-grade">
+        <article class="conta-card">
+          <p class="leitor-kicker">Distribuição por plano</p>
+          <h2>Base de contas</h2>
+          <ul class="conta-lista-simples">
+            <li>Pro Mensal: <strong>{{ kpis.por_plano.pro_mensal }}</strong></li>
+            <li>Pro Anual (Cartão): <strong>{{ kpis.por_plano.pro_anual }}</strong></li>
+            <li>Pro Anual (Pix): <strong>{{ kpis.por_plano.pro_pix_anual }}</strong></li>
+            <li>Institucional / B2B: <strong>{{ kpis.por_plano.b2b }}</strong></li>
+            <li>Cortesia ativa: <strong>{{ kpis.por_plano.cortesia }}</strong></li>
+            <li>Gratuito: <strong>{{ kpis.por_plano.gratuito }}</strong></li>
+          </ul>
+        </article>
+
+        <article class="conta-card">
+          <p class="leitor-kicker">Vertex AI · {{ kpis.ia.competencia }}</p>
+          <h2>Saúde e orçamento de IA</h2>
+          <p class="conta-ia-numeros">
+            Gerações inéditas: <strong>{{ kpis.ia.geracoes_novas }} / {{ kpis.ia.limite_global }}</strong>
+            · Cache hit rate: <strong>{{ kpis.ia.cache_hit_rate_pct }}%</strong>
+          </p>
+          <progress class="ia-barra-progresso" value="{{ kpis.ia.geracoes_novas }}" max="{{ kpis.ia.limite_global if kpis.ia.limite_global > 0 else 1 }}">{{ kpis.ia.percentual_circuit_breaker }}%</progress>
+          <p class="conta-ia-reset">
+            Cache hits: {{ kpis.ia.cache_hits }} · Tokens entrada: {{ kpis.ia.tokens_entrada_total }} · Saída: {{ kpis.ia.tokens_saida_total }}
+          </p>
+          <div class="conta-card-acoes">
+            <a href="{{ url_for('pagina_admin_ia') }}" class="btn-titulo-anterior">Abrir governança de IA →</a>
+          </div>
+        </article>
+      </div>
+
+      {% if ultimos_logs %}
+      <section class="conta-secao">
+        <h2>Últimas ações auditadas</h2>
+        <div class="admin-tabela-wrap">
+          <table class="admin-tabela">
+            <thead>
+              <tr><th>Data (UTC)</th><th>Operador</th><th>Ação</th><th>Alvo</th><th>Motivo</th></tr>
+            </thead>
+            <tbody>
+              {% for lg in ultimos_logs %}
+              <tr>
+                <td><code>{{ lg.realizada_em }}</code></td>
+                <td>{{ lg.ator_email }}</td>
+                <td><code>{{ lg.acao }}</code></td>
+                <td><code>{{ lg.alvo_uid }}</code></td>
+                <td>{{ lg.motivo }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+
+      {% elif aba_ativa == 'usuarios' %}
+      <section class="conta-secao">
+        <h2>Gestão de usuários</h2>
+        <form method="get" action="{{ url_for('pagina_admin_usuarios') }}" class="conta-form-inline">
+          <input type="search" name="q" value="{{ filtro_q }}" placeholder="Buscar por e-mail, nome ou UID…">
+          <select name="plano" aria-label="Filtrar por plano">
+            <option value="">Todos os planos</option>
+            {% for p in ['gratuito', 'pro_mensal', 'pro_anual', 'pro_pix_anual', 'b2b'] %}
+            <option value="{{ p }}"{% if filtro_plano == p %} selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+          <select name="status" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+            {% for s in ['inativo', 'ativo', 'em_atraso', 'cancelado', 'cortesia'] %}
+            <option value="{{ s }}"{% if filtro_status == s %} selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn-proximo-titulo">Filtrar</button>
+        </form>
+
+        <div class="admin-tabela-wrap">
+          <table class="admin-tabela">
+            <thead>
+              <tr><th>E-mail / Nome</th><th>Papel</th><th>Plano</th><th>Status</th><th>Vigência</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for u in usuarios %}
+              <tr>
+                <td><strong>{{ u.email }}</strong><br><small>{{ u.nome or '—' }} · <code>{{ u.uid }}</code></small></td>
+                <td><code>{{ u.papel }}</code></td>
+                <td><code>{{ u.plano }}</code></td>
+                <td><code>{{ u.status_assinatura }}</code></td>
+                <td><code>{{ u.pro_ate or '—' }}</code></td>
+                <td><a href="{{ url_for('pagina_admin_usuario_detalhe', uid=u.uid) }}" class="btn-acao-discreta">Gerenciar</a></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6">Nenhum usuário encontrado com os filtros atuais.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {% elif aba_ativa == 'usuario_detalhe' %}
+      <section class="conta-secao">
+        <p><a href="{{ url_for('pagina_admin_usuarios') }}" class="btn-titulo-anterior">← Voltar para lista</a></p>
+        <h2>{{ alvo.email }}</h2>
+        <p class="conta-item-meta">
+          UID: <code>{{ alvo.uid }}</code> · Papel: <strong>{{ alvo.papel }}</strong> ·
+          Plano: <strong>{{ alvo.plano }}</strong> ({{ alvo.status_assinatura }}) ·
+          Cota IA mês: <strong>{{ uso_ia_alvo.consumidos }}/{{ uso_ia_alvo.limite }}</strong>
+        </p>
+
+        <div class="conta-grade">
+          <form class="conta-card" data-admin-post="/api/admin/usuarios/{{ alvo.uid }}/cortesia">
+            <h3>Conceder / estender cortesia Pro</h3>
+            <label><span>Vigência até (ISO UTC)</span><input type="text" name="pro_ate" required placeholder="2027-12-31T00:00:00Z" value="{{ alvo.pro_ate or '' }}"></label>
+            <label><span>Motivo (obrigatório)</span><input type="text" name="motivo" required minlength="3"></label>
+            <button type="submit" class="btn-proximo-titulo">Salvar cortesia</button>
+          </form>
+
+          <form class="conta-card" data-admin-post="/api/admin/usuarios/{{ alvo.uid }}/cota-ia">
+            <h3>Ajustar cota extra de IA no mês</h3>
+            <label><span>Créditos extras no mês</span><input type="number" name="cota_extra" min="0" max="2000" required value="{{ alvo.cota_ia_extra }}"></label>
+            <label><span>Motivo (obrigatório)</span><input type="text" name="motivo" required minlength="3"></label>
+            <button type="submit" class="btn-proximo-titulo">Aplicar cota extra</button>
+          </form>
+
+          <form class="conta-card" data-admin-post="/api/admin/usuarios/{{ alvo.uid }}/papel">
+            <h3>Alterar papel editorial (`leitor` ↔ `editor`)</h3>
+            <label>
+              <span>Novo papel</span>
+              <select name="papel">
+                <option value="leitor"{% if alvo.papel == 'leitor' %} selected{% endif %}>leitor</option>
+                <option value="editor"{% if alvo.papel == 'editor' %} selected{% endif %}>editor</option>
+              </select>
+            </label>
+            <label><span>Motivo (obrigatório)</span><input type="text" name="motivo" required minlength="3"></label>
+            <button type="submit" class="btn-proximo-titulo">Atualizar papel</button>
+          </form>
+
+          <div class="conta-card">
+            <h3>Ações de suporte e cobrança</h3>
+            <form class="conta-form-bloco" data-admin-post="/api/admin/usuarios/{{ alvo.uid }}/sincronizar-stripe">
+              <label><span>Motivo para sincronizar Stripe</span><input type="text" name="motivo" required minlength="3"></label>
+              <button type="submit" class="btn-titulo-anterior">Sincronizar com Stripe</button>
+            </form>
+            <form class="conta-form-bloco" data-admin-post="/api/admin/usuarios/{{ alvo.uid }}/revogar-pro">
+              <label><span>Motivo para revogar Pro</span><input type="text" name="motivo" required minlength="3"></label>
+              <button type="submit" class="btn-perigo">Revogar acesso Pro</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {% elif aba_ativa == 'b2b' %}
+      <section class="conta-secao">
+        <h2>Nova organização B2B / Institucional</h2>
+        <form class="conta-form-bloco" data-admin-post="/api/admin/b2b">
+          <label><span>Nome da instituição</span><input type="text" name="nome" required></label>
+          <label><span>CNPJ (opcional)</span><input type="text" name="cnpj"></label>
+          <label><span>Domínio de e-mail</span><input type="text" name="dominio_email" required placeholder="escritorio.adv.br"></label>
+          <label><span>Limite de assentos</span><input type="number" name="limite_assentos" min="1" max="5000" value="10" required></label>
+          <label><span>Vigência até (ISO UTC)</span><input type="text" name="vigencia_ate" placeholder="2027-12-31T00:00:00Z"></label>
+          <label><span>Motivo / referência contratual</span><input type="text" name="motivo" required minlength="3"></label>
+          <button type="submit" class="btn-proximo-titulo">Criar organização B2B</button>
+        </form>
+
+        <h2>Organizações cadastradas</h2>
+        {% for org in orgs %}
+        <article class="conta-card admin-org-card">
+          <h3>{{ org.nome }} <small>({{ org.status }})</small></h3>
+          <p class="conta-item-meta">
+            ID: <code>{{ org.org_id }}</code> · Domínio: <code>{{ org.dominio_email }}</code> ·
+            Assentos: <strong>{{ org.assentos_usados }} / {{ org.limite_assentos }}</strong> ·
+            Vigência: <code>{{ org.vigencia_ate or '—' }}</code>
+          </p>
+          <form class="conta-form-inline" data-admin-post="/api/admin/b2b/{{ org.org_id }}/membros">
+            <input type="email" name="email" required placeholder="E-mail do membro já cadastrado">
+            <input type="text" name="motivo" required minlength="3" placeholder="Motivo do vínculo">
+            <button type="submit" class="btn-titulo-anterior">Vincular membro</button>
+          </form>
+        </article>
+        {% else %}
+        <p class="conta-vazio">Nenhuma organização B2B cadastrada.</p>
+        {% endfor %}
+      </section>
+
+      {% elif aba_ativa == 'pagamentos' %}
+      <section class="conta-secao">
+        <h2>Monitor de webhooks e reconciliação Stripe</h2>
+        <form class="conta-form-inline" data-admin-post="/api/admin/pagamentos/reconciliar">
+          <input type="text" name="stripe_customer_id" required placeholder="stripe_customer_id (ex.: cus_...)">
+          <input type="text" name="motivo" required minlength="3" placeholder="Motivo da reconciliação">
+          <button type="submit" class="btn-proximo-titulo">Reconciliar cliente Stripe</button>
+        </form>
+
+        <div class="conta-abas">
+          <a href="{{ url_for('pagina_admin_pagamentos') }}"{% if not filtro_status %} aria-current="page"{% endif %}>Todos</a>
+          <a href="{{ url_for('pagina_admin_pagamentos', status='ok') }}"{% if filtro_status == 'ok' %} aria-current="page"{% endif %}>OK</a>
+          <a href="{{ url_for('pagina_admin_pagamentos', status='erro') }}"{% if filtro_status == 'erro' %} aria-current="page"{% endif %}>Com erro</a>
+          <a href="{{ url_for('pagina_admin_pagamentos', status='ignorado') }}"{% if filtro_status == 'ignorado' %} aria-current="page"{% endif %}>Ignorados</a>
+        </div>
+
+        <div class="admin-tabela-wrap">
+          <table class="admin-tabela">
+            <thead>
+              <tr><th>Event ID</th><th>Tipo</th><th>Status</th><th>UID</th><th>Recebido (UTC)</th><th>Erro</th></tr>
+            </thead>
+            <tbody>
+              {% for ev in eventos %}
+              <tr>
+                <td><code>{{ ev.event_id }}</code></td>
+                <td><code>{{ ev.tipo }}</code></td>
+                <td><code>{{ ev.status }}</code></td>
+                <td><code>{{ ev.uid_afetado or '—' }}</code></td>
+                <td><code>{{ ev.recebido_em }}</code></td>
+                <td>{{ ev.erro or '—' }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6">Nenhum evento Stripe registrado para este filtro.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {% elif aba_ativa == 'ia' %}
+      <section class="conta-secao">
+        <h2>Governança de IA · Competência {{ ia.competencia }}</h2>
+        <div class="conta-resumo-metricas">
+          <div class="conta-metrica"><strong>{{ ia.geracoes_novas }}</strong><span>Gerações inéditas (Vertex AI)</span></div>
+          <div class="conta-metrica"><strong>{{ ia.cache_hits }}</strong><span>Cache hits (custo US$ 0)</span></div>
+          <div class="conta-metrica"><strong>{{ ia.cache_hit_rate_pct }}%</strong><span>Taxa de reaproveitamento</span></div>
+          <div class="conta-metrica"><strong>{{ ia.percentual_circuit_breaker }}%</strong><span>Circuit breaker ({{ ia.limite_global }}/mês)</span></div>
+        </div>
+        <p class="conta-item-meta">
+          Tokens acumulados no mês — Entrada: <strong>{{ ia.tokens_entrada_total }}</strong> · Saída: <strong>{{ ia.tokens_saida_total }}</strong> · Erros: <strong>{{ ia.erros }}</strong>
+        </p>
+
+        <h3>Invalidar explicação no cache compartilhado</h3>
+        <form class="conta-form-inline" data-admin-post="/api/admin/ia/invalidar-cache">
+          <input type="text" name="chave_cache" required placeholder="Ex.: item-7__sv-11__v1">
+          <input type="text" name="motivo" required minlength="3" placeholder="Motivo da invalidação">
+          <button type="submit" class="btn-perigo">Invalidar cache</button>
+        </form>
+      </section>
+
+      {% elif aba_ativa == 'auditoria' %}
+      <section class="conta-secao">
+        <h2>Trilha imutável de auditoria administrativa</h2>
+        <div class="admin-tabela-wrap">
+          <table class="admin-tabela">
+            <thead>
+              <tr><th>Data (UTC)</th><th>Operador</th><th>Ação</th><th>Alvo</th><th>Motivo</th></tr>
+            </thead>
+            <tbody>
+              {% for lg in logs %}
+              <tr>
+                <td><code>{{ lg.realizada_em }}</code></td>
+                <td>{{ lg.ator_email }}</td>
+                <td><code>{{ lg.acao }}</code></td>
+                <td><code>{{ lg.alvo_uid }}</code></td>
+                <td>{{ lg.motivo }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5">Nenhuma ação administrativa registrada ainda.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+    </section>
+  </main>
+
+  <script src="{{ asset_url('js/admin.js') }}" defer></script>
+</body>
+</html>

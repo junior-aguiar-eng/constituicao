@@ -592,6 +592,8 @@ h1, h2, h3, h4, p { margin: 0; }
   border: 1px solid var(--linha);
   border-radius: .85rem;
   padding: clamp(1.4rem, 2.8vw, 2.4rem) clamp(1.25rem, 3vw, 2.6rem);
+  min-width: 0;
+  max-width: 100%;
 }
 .editorial-sub { margin-top: .55rem; font-size: .95rem; color: var(--suave); max-width: 54rem; }
 .editorial-corpo { display: grid; gap: 1.5rem; }
@@ -984,7 +986,7 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .conta-metrica strong { font-size: 1.35rem; color: var(--verde); }
 .conta-metrica span { font-size: 0.84rem; color: var(--tinta-suave); }
-.conta-secao { margin-bottom: 1.8rem; }
+.conta-secao { margin-bottom: 1.8rem; min-width: 0; max-width: 100%; }
 .conta-secao-topo {
   display: flex;
   flex-wrap: wrap;
@@ -1154,4 +1156,51 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 @media print {
   .dossie-acoes-topo { display: none !important; }
+}
+
+/* --- Painel do Proprietário (/admin* — Etapa S4) --- */
+.admin-tabela-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  margin-top: 0.75rem;
+}
+.admin-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.admin-tabela th,
+.admin-tabela td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--linha);
+  vertical-align: top;
+}
+.admin-tabela thead th {
+  background: var(--fundo);
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.admin-tabela code { font-size: 0.8rem; word-break: break-word; }
+.admin-org-card { margin-bottom: 1rem; }
+.conta-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+}
+.conta-card input,
+.conta-card select {
+  font: inherit;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: 6px;
+  background: var(--papel);
+  color: var(--tinta);
+  width: 100%;
+  box-sizing: border-box;
 }

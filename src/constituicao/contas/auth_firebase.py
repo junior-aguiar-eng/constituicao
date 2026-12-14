@@ -53,6 +53,8 @@ class ProvedorAuthFirebase(Protocol):
 
     def delete_user(self, uid: str) -> None: ...
 
+    def set_user_role(self, uid: str, role: str) -> None: ...
+
 
 def _identidade_de_claims(decoded: dict[str, Any]) -> IdentidadeFirebase:
     uid = str(decoded.get('uid') or decoded.get('sub') or '').strip()
@@ -111,6 +113,14 @@ class ProvedorAuthFirebaseReal:
     def delete_user(self, uid: str) -> None:
         self._auth.delete_user(uid)
 
+    def set_user_role(self, uid: str, role: str) -> None:
+        if role not in PAPEIS_VALIDOS:
+            raise AuthFirebaseError(f"Papel inválido: '{role}'.")
+        user_record = self._auth.get_user(uid)
+        claims = dict(user_record.custom_claims or {})
+        claims['role'] = role
+        self._auth.set_custom_user_claims(uid, claims)
+
 
 class ProvedorAuthMemoria:
     """Implementação determinística em memória para testes automatizados (sem rede)."""
@@ -120,6 +130,7 @@ class ProvedorAuthMemoria:
         self._sessoes: dict[str, tuple[IdentidadeFirebase, int]] = {}
         self._versao_revogacao: dict[str, int] = {}
         self.usuarios_excluidos: list[str] = []
+        self.claims_atualizadas: dict[str, str] = {}
 
     def registrar_token(self, id_token: str, identidade: IdentidadeFirebase) -> None:
         self._tokens[id_token] = identidade
@@ -159,6 +170,32 @@ class ProvedorAuthMemoria:
         self._tokens = {k: v for k, v in self._tokens.items() if v.uid != uid}
         self._sessoes = {k: v for k, v in self._sessoes.items() if v[0].uid != uid}
         self.usuarios_excluidos.append(uid)
+
+    def set_user_role(self, uid: str, role: str) -> None:
+        if role not in PAPEIS_VALIDOS:
+            raise AuthFirebaseError(f"Papel inválido: '{role}'.")
+        self.claims_atualizadas[uid] = role
+        for tok, ident in list(self._tokens.items()):
+            if ident.uid == uid:
+                self._tokens[tok] = IdentidadeFirebase(
+                    uid=ident.uid,
+                    email=ident.email,
+                    nome=ident.nome,
+                    email_verified=ident.email_verified,
+                    role=role,
+                )
+        for cook, (ident, ver) in list(self._sessoes.items()):
+            if ident.uid == uid:
+                self._sessoes[cook] = (
+                    IdentidadeFirebase(
+                        uid=ident.uid,
+                        email=ident.email,
+                        nome=ident.nome,
+                        email_verified=ident.email_verified,
+                        role=role,
+                    ),
+                    ver,
+                )
 
 
 def sincronizar_usuario_login(

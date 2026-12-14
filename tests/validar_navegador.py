@@ -89,6 +89,16 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
             role='leitor',
         ),
     )
+    auth_e2e.registrar_token(
+        'tok-playwright-owner',
+        IdentidadeFirebase(
+            uid='uid-owner-e2e',
+            email='owner@constituicaoeosupremo.com.br',
+            nome='Proprietário E2E',
+            email_verified=True,
+            role='owner',
+        ),
+    )
     app = criar_app(
         {
             'TESTING': False,
@@ -316,6 +326,25 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         page.goto(f'{base_url}{rota_conta}', wait_until='networkidle')
                         assert rota_conta in page.url
                         _checar_sem_overflow(page, f'{nome_vp}{rota_conta}')
+
+                    # 9. Painel do proprietário (/admin* como owner)
+                    resp_owner = page.request.post(
+                        f'{base_url}/api/auth/sessao',
+                        data={'idToken': 'tok-playwright-owner', 'aceitouTermos': True},
+                        headers={'X-Requested-With': 'fetch'},
+                    )
+                    assert resp_owner.status == 200
+                    for rota_admin in (
+                        '/admin',
+                        '/admin/usuarios',
+                        '/admin/b2b',
+                        '/admin/pagamentos',
+                        '/admin/ia',
+                        '/admin/auditoria',
+                    ):
+                        page.goto(f'{base_url}{rota_admin}', wait_until='networkidle')
+                        assert rota_admin in page.url
+                        _checar_sem_overflow(page, f'{nome_vp}{rota_admin}')
 
                     print(
                         f'  [OK] {nome_vp} ({largura}x{altura}) verificado sem erros ou overflow.'

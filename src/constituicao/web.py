@@ -34,6 +34,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import SCHEMA_VERSION
+from .admin.rotas_admin import registrar_rotas_admin
 from .billing.rotas_billing import GerenciadorBillingStripe, registrar_rotas_billing
 from .consultas import (
     buscar_global,
@@ -840,6 +841,13 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         gerenciador_billing,
         db_path=db_path,
         base_url_publica=base_url_publica,
+        seo_pagina_simples=_seo_pagina_simples,
+    )
+    registrar_rotas_admin(
+        app,
+        gerenciador_auth,
+        gerenciador_billing,
+        db_path=db_path,
         seo_pagina_simples=_seo_pagina_simples,
     )
 
