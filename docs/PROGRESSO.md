@@ -12,16 +12,24 @@
 - **E4 — Camada 2 da Vigilância (Revisão Editorial `/revisao` + Conector MCP):** integrada na `main` via PR #4 (`add8783`).
 - **E5 — Enriquecimento Jurídico e Publicação (Marcos de EC + Link Rot + Backup + WSGI):** integrada na `main` via PR #5 (`d960437`).
 - **Hardening pré-produção (SEO + CDN + ProxyFix + Persistência GCS):** integrada na `main` via PR #6 (`448e5b7`).
-- **P1 — Empacotamento e automação de deploy Google Cloud + Firebase Hosting:** integrada na `main` via PR #7 (`b3607a1`).
+- **P1 — Empacotamento e automação Google Cloud + Firebase Hosting:** integrada na `main` via PR #7 (`b3607a1`) + correção de `stderr`/pipeline no Windows PowerShell 5.1 integrada via PR #8 (`b133a09`).
+- **P2 — Provisionamento Google Cloud concluído:**
+  - Projeto dedicado `constituicao-e-o-supremo` (`128559612245`) vinculado à conta de faturamento e ao Firebase Hosting, com orçamento mensal configurado (`Constituicao e o Supremo - Alerta Mensal`, alertas em 50%, 90% e 100%).
+  - Conta de serviço de menor privilégio `constituicao-run`, Artifact Registry (`southamerica-east1`), bucket GCS privado versionado (`gs://constituicao-e-o-supremo-backups`) e segredos `CONSTITUICAO_SECRET_KEY` e `CONSTITUICAO_REVISAO_TOKEN` no Secret Manager.
+- **P3 — Primeira publicação no ar e verificada:**
+  - Snapshot SQLite (`schema v2/2`, SHA-256 `f407c4057c9d…`) enviado ao GCS; imagem construída via Cloud Build (`southamerica-east1-docker.pkg.dev/constituicao-e-o-supremo/constituicao/constituicao-e-o-supremo:b3607a1-20261214160934`).
+  - Cloud Run (`southamerica-east1`, revisão `constituicao-e-o-supremo-00001-vmf`) e Firebase Hosting (`https://constituicao-e-o-supremo.web.app`) publicados com **12/12 smoke checks aprovados** (`/saude`, `/robots.txt`, `/sitemap.xml`, `/titulo/titulo-1`, `/cf/art-5-inc-lv`, `/revisao` → `302 /revisao/entrar`).
+- **P4 (em propagação):** domínios `constituicaoeosupremo.com.br` e `www.constituicaoeosupremo.com.br` (redirecionamento 301) registrados no Firebase Hosting e configurados no Registro.br; aguardando propagação DNS e SSL automático.
 - **Frentes C1–C3 — Prontidão comercial, SEO técnico e crescimento:**
-  - **C1 (SEO Técnico, SSR e Hardening):** renderização SSR da linha do tempo inline em `/cf/<slug>` com hidratação sem duplicação, `history.pushState`/`popstate`, `document.title` dinâmico, *cache busting* SHA-256 para assets estáticos, `/favicon.ico` + ícones PNG + `og-card.png` (1200×630), JSON-LD (`WebSite`, `BreadcrumbList`, `Legislation`), HSTS em produção, proteção contra força bruta (`429`) em `/revisao/entrar`, isolamento de arquivos temporários GCS (`TemporaryDirectory`) e aviso explícito na UI/API em caso de falha de sync GCS.
+  - **C1 (SEO Técnico, SSR e Hardening):** renderização SSR da linha do tempo inline em `/cf/<slug>` (com marcos de EC e divergências de data) hidratada sem duplicação, `history.pushState`/`popstate`, `document.title` dinâmico, *cache busting* SHA-256 para assets estáticos, `/favicon.ico` + ícones PNG + `og-card.png` (1200×630), JSON-LD (`WebSite`, `BreadcrumbList`, `Legislation`), HSTS em produção, proteção contra força bruta (`429`) em `/revisao/entrar`, trava/isolamento de temporários GCS e aviso explícito na UI/API em caso de falha de sync GCS.
   - **C2 (Institucional LGPD, Índices Orgânicos e Viralidade):** páginas institucionais (`/sobre`, `/privacidade`, `/termos`, `/contato`), hubs de busca orgânica (`/sumulas-vinculantes`, `/repercussao-geral`, `/atualizacoes`) integrados ao `sitemap.xml`, botões "Copiar citação" (padrão forense) e "Copiar link", além de `@media print` para impressão/PDF limpa.
   - **C3 (Vigilância Viva, Capa Editorial e Base Comercial):** `scripts/executar_vigilancia_cloud.sh` + suporte a Cloud Run Job (`-AtualizarJobVigilancia`), capa editorial na raiz `/` com busca FTS5, atalho *"Continuar de onde parou"*, grade dos 11 Títulos, dispositivos mais consultados, suporte opcional via env vars para o *Radar Semanal do Supremo* e telemetria *privacy-first* (com CSP dinâmico estrito), e [ADR-0004](adr/0004-arquitetura-comercial-plano-pro-e-monetizacao.md).
 
 ## Próximo passo
 
 - Integrar `feat/c1-c3-prontidao-comercial` na `main` via PR e republicar a revisão no Cloud Run (`.\scripts\publicar_gcp.ps1 -ProjectId constituicao-e-o-supremo -AtualizarJobVigilancia`).
-- Concluir a verificação DNS/SSL de `constituicaoeosupremo.com.br` no Registro.br + Firebase Hosting e submeter `https://constituicaoeosupremo.com.br/sitemap.xml` ao Google Search Console.
+- **P4 (conclusão):** validar HTTPS e SSL automático em `https://constituicaoeosupremo.com.br` após propagação do Registro.br.
+- **P5:** verificar propriedade no Google Search Console e enviar `https://constituicaoeosupremo.com.br/sitemap.xml`.
 - Opcionalmente configurar `CONSTITUICAO_NEWSLETTER_ACTION` (provedor de newsletter) e `CONSTITUICAO_ANALYTICS_SCRIPT` (Plausible/Cloudflare) nas env vars do Cloud Run.
 
 ## Bloqueios ou decisões pendentes
