@@ -183,34 +183,42 @@ Todas as rotas `/conta*` e `/api/conta/*` retornam `Cache-Control: private, no-s
 > [!IMPORTANT]
 > A assinatura pessoal **Google AI Pro** (chat consumidor) **não** permite reutilizar credenciais pessoais de chat para servir terceiros em um SaaS comercial. O caminho 100% oficial, escalável e já coberto pelo seu benefício é usar a **Vertex AI (Gemini API no Google Cloud)** autenticada pela própria Service Account do Cloud Run (`constituicao-run`, sem chaves de API expostas), consumindo os **US$ 10/mês de créditos Google Cloud do Google Developer Program** já vinculados ao projeto `constituicao-e-o-supremo`.
 
-- **Modelo recomendado:** `gemini-2.5-flash` (ou `gemini-2.5-flash-lite` configurável via `IA_MODELO_GEMINI`), usando o SDK oficial Python `google-genai` (`genai.Client(vertexai=True, project=..., location=...)`).
+- **Modelo padrão adotado:** **`gemini-2.5-flash`** na Vertex AI (`google-genai`, `genai.Client(vertexai=True, project=..., location=...)`), escolhido pelo melhor equilíbrio entre precisão jurídica em português, obediência estrita a *Structured Outputs* (JSON Schema) e custo previsível:
+  - **Custo unitário estimado (`gemini-2.5-flash`):** ~US$ 0,30 / 1M tokens de entrada e ~US$ 2,50 / 1M tokens de saída (~800 tokens de entrada + ~650 de saída ≈ **US$ 0,0019 por explicação inédita**).
+  - **Capacidade dentro dos US$ 10/mês de créditos Google Cloud:** ~**5.000 julgados inéditos/mês** (e, com o cache compartilhado no Firestore, todos os acessos subsequentes ao mesmo julgado custam **US$ 0,00**).
+  - **Fallback configurável por variável de ambiente (`IA_MODELO_GEMINI`):** `gemini-2.5-flash-lite` (~US$ 0,10 entrada / US$ 0,40 saída ≈ US$ 0,00034 por geração), permitindo alternar sem alterar código.
 - **Conformidade estrita com a [ADR-0002](adr/0002-vigilancia-deterministica-sem-triagem-ia.md):**
   - A coleta, ingestão e publicação oficial na linha do tempo continuam **0% IA e 100% determinísticas**.
-  - A explicação didática é uma **camada auxiliar sob demanda**, visualmente separada e rotulada como **`Explicação didática (IA)`**, nunca substituindo nem alterando a síntese oficial do STF.
+  - A explicação é uma **camada auxiliar sob demanda**, acionada pelo botão **`Entenda melhor com IA`** e visualmente separada da síntese oficial do STF com selo `IA · Auxiliar`.
   - Formalizar essa fronteira em uma nova **ADR-0005** no início da Etapa `S5`.
 
-### 6.2. Estrutura Explicativa Padronizada e Determinística (JSON Schema)
+### 6.2. Padrão Visual e Estrutural da Explicação ("Entenda melhor com IA")
 
-Toda chamada à API utiliza **Structured Outputs** (`response_mime_type="application/json"`, `response_schema=ExplicacaoDidaticaSchema`, `temperature=0.1`, `top_p=0.8`, `seed=42`, `max_output_tokens=1200`). O servidor valida o JSON recebido antes de gravar em cache ou exibir ao usuário:
+Toda geração segue um **esqueleto pedagógico fixo de 6 seções visíveis + 1 rodapé de transparência**, imposto via **Structured Outputs** (`response_mime_type="application/json"`, `response_schema=ExplicacaoDidaticaSchema`, `temperature=0.1`, `top_p=0.8`, `seed=42`, `max_output_tokens=1200`). O leitor sempre encontra exatamente a mesma ordem de leitura em qualquer julgado da CF/88:
 
-```json
-{
-  "resumo_executivo": "2 a 3 frases objetivas explicando o que o STF decidiu e o resultado prático.",
-  "questao_constitucional": "Qual dúvida ou conflito jurídico em torno do dispositivo da CF/88 foi julgado.",
-  "tese_e_fundamentos": [
-    "Ponto 1 da ratio decidendi ancorado exclusivamente nos dados oficiais do registro.",
-    "Ponto 2..."
-  ],
-  "conexao_com_o_dispositivo": "Como o precedente interpreta, aplica ou delimita este artigo/inciso/alínea específico.",
-  "impacto_pratico_e_provas": [
-    "Aplicação prática forense ou em provas, indicando explicitamente a força do precedente (vinculante vs. correlato)."
-  ],
-  "pontos_de_atencao": [
-    "Cautelas determinísticas: ex. se julgado sob redação anterior a Emenda Constitucional, se decisão de Turma (não vinculante) ou se há divergência de data registrada."
-  ],
-  "limites_da_fonte": "Explicação didática gerada por IA exclusivamente a partir da síntese e metadados públicos do STF; consulte sempre o inteiro teor oficial antes de aplicar a casos concretos."
-}
-```
+| Ordem | Rótulo exibido na interface | Campo JSON | Regra de conteúdo e tamanho |
+|---|---|---|---|
+| **1** | **Em poucas palavras** | `resumo_executivo` | 2 a 3 frases em português claro (máx. 420 caracteres): o que o STF decidiu e o resultado prático, sem juridiquês. |
+| **2** | **Qual foi a dúvida constitucional?** | `questao_constitucional` | 1 a 2 frases (máx. 320 caracteres): qual conflito ou problema jurídico em torno do dispositivo chegou ao STF. |
+| **3** | **Tese e fundamentos centrais** | `tese_e_fundamentos` | Lista de 2 a 4 bullets objetivos (máx. 240 chars cada) com a *ratio decidendi* ancorada exclusivamente nos dados oficiais do registro. |
+| **4** | **Como isso se aplica a este dispositivo** | `conexao_com_o_dispositivo` | 1 parágrafo curto (máx. 380 caracteres) ligando a decisão exatamente ao artigo/parágrafo/inciso/alínea aberto. |
+| **5** | **Na prática e em provas** | `impacto_pratico_e_provas` | Lista de 2 a 3 pontos práticos (máx. 240 chars cada), destacando explicitamente a **força do precedente** (vinculante: SV/ADI/ADPF/RG vs. persuasivo/correlato). |
+| **6** | **Pontos de atenção** | `pontos_de_atencao` | Lista de 1 a 2 cautelas obrigatórias geradas com apoio determinístico: se julgado antes de Emenda Constitucional que alterou o dispositivo, se decisão de Turma (não vinculante), se há divergência de data na captura ou necessidade de conferir modulação no inteiro teor. |
+| **7** | *(Rodapé fixo do bloco)* | `limites_da_fonte` | Texto transparente padrão: explicação auxiliar gerada por IA exclusivamente a partir dos dados públicos oficiais do registro; consulte o inteiro teor no STF para aplicação em caso concreto. |
+
+**Exemplo ilustrativo de renderização (ex.: `Art. 1º · Inciso III` — `Súmula Vinculante 11`):**
+- **Em poucas palavras:** O STF fixou que o uso de algemas é medida excepcional e só pode ocorrer quando houver resistência, fundado receio de fuga ou perigo concreto à integridade física do preso ou de terceiros. A autoridade precisa justificar o uso por escrito, sob pena de responsabilidade e possível nulidade do ato.
+- **Qual foi a dúvida constitucional?** Definir até onde a atuação policial e judicial pode restringir fisicamente um preso ou conduzido sem violar a dignidade da pessoa humana (Art. 1º, III).
+- **Tese e fundamentos centrais:**
+  - A regra geral é a não utilização de algemas, como decorrência direta da dignidade da pessoa humana.
+  - Exceções exigem três hipóteses taxativas: resistência, fundado receio de fuga ou perigo à integridade física própria ou alheia.
+  - A excepcionalidade deve ser justificada por escrito pela autoridade responsável.
+- **Como isso se aplica a este dispositivo:** Concretiza o princípio da dignidade da pessoa humana (Art. 1º, III) como limite imediato à força estatal na condução e custódia de pessoas.
+- **Na prática e em provas:**
+  - **Força vinculante:** por ser Súmula Vinculante, obriga toda a Administração Pública e os demais órgãos do Poder Judiciário; seu descumprimento admite Reclamação direta ao STF.
+  - Cobrança clássica em OAB e concursos: o uso imotivado gera responsabilidade disciplinar, civil e penal do agente e pode anular a prisão ou o ato processual.
+- **Pontos de atenção:**
+  - Confira no registro oficial da Súmula Vinculante 11 os precedentes que a originaram e eventuais hipóteses de nulidade relativa analisadas caso a caso no STF.
 
 **Travas determinísticas contra alucinação (validação no backend Python):**
 1. **Contexto fechado (grounding estrito):** o prompt recebe *somente* o texto do dispositivo da CF/88, seus marcos de EC (`marcos_emenda`), a síntese oficial do STF, a categoria (`Súmula vinculante`, `Controle concentrado`, `Repercussão geral`, `Súmula`, `Correlato`), órgão, relator, datas, `tema_rg` e eventuais divergências — proibindo inventar fatos, votos divergentes ou precedentes externos.
@@ -221,7 +229,7 @@ Toda chamada à API utiliza **Structured Outputs** (`response_mime_type="applica
 
 - **Cache compartilhado (`explicacoes_ia`):** a explicação de um par `(dispositivo_id, julgado_id, versao_template)` é gerada **uma única vez** na Vertex AI e servida do Firestore para todos os usuários seguintes em <50 ms (**custo incremental = US$ 0,00**).
 - **Cota mensal por conta (`usuarios/{uid}/uso_ia/{YYYY-MM}`):**
-  - **Visitante anônimo:** vê o botão `"Explicação didática (IA)"` com convite limpo para entrar ou criar conta gratuita (zero consumo anônimo de API).
+  - **Visitante anônimo:** vê o botão **`Entenda melhor com IA`** com convite limpo para entrar ou criar conta gratuita (zero consumo anônimo de API).
   - **Gratuito:** **5 explicações/mês** (`IA_COTA_GRATUITO=5`) — reler um julgado já desbloqueado no mesmo mês **não** consome novo crédito.
   - **Pro:** **150 explicações/mês** (`IA_COTA_PRO=150`).
   - **B2B:** **300 explicações/mês por assento** (`IA_COTA_B2B=300`).
@@ -231,7 +239,7 @@ Toda chamada à API utiliza **Structured Outputs** (`response_mime_type="applica
 ### 6.4. Fluxo de UX e Rotas da Camada de IA
 
 - **Endpoint:** `POST /api/ia/explicar` (autenticado via `__session` + CSRF, `Cache-Control: private, no-store`, body `{ "dispositivo_id": "...", "julgado_id": "..." }`).
-- **No leitor (`/titulo/*`, `/cf/*`):** dentro de `.tl-ficha`, botão discreto `"Explicação didática (IA)"` que abre um bloco visualmente distinto (borda lateral verde-sutil + selo `IA · Auxiliar`) exibindo os 7 blocos padronizados e o saldo restante do mês (`Restam X de Y explicações este mês`).
+- **No leitor (`/titulo/*`, `/cf/*`):** dentro de `.tl-ficha`, botão discreto **`Entenda melhor com IA`** que abre um bloco visualmente distinto (borda lateral verde-sutil + selo `IA · Auxiliar`) exibindo as 6 seções padronizadas + rodapé de transparência e o saldo restante do mês (`Restam X de Y consultas com IA este mês`).
 - **No Painel do Usuário (`/conta`):** barra de consumo mensal da cota de IA e lista de julgados desbloqueados no mês.
 
 ---
@@ -341,7 +349,7 @@ Cada etapa é entregue em branch própria a partir de `main`, com TDD (`unittest
 | **S2 — Cobrança Stripe + Página `/planos`** | `feat/s2-billing-stripe-planos` | `stripe_client.py`, `/planos`, `/planos/sucesso`, `/planos/cancelado`, `/api/billing/checkout`, `/api/billing/portal`, `/api/billing/webhook` idempotente (Cartão Mensal/Anual + Pix Anual) | Testes HMAC válido/inválido, idempotência de webhook duplicado, carência de 3 dias em `payment_failed` e checkout end-to-end em Stripe Test Mode |
 | **S3 — Painel do Usuário (`/conta`), Recursos Pro e LGPD** | `feat/s3-painel-usuario-pro-lgpd` | `/conta`, `/conta/favoritos`, `/conta/notas`, `/conta/alertas`, `/conta/privacidade`, botão discreto de salvar/anotar no leitor via hidratação JS, filtros avançados Pro, exportação de dossiê Markdown/PDF, disparo de alertas pós-revisão e exportação/exclusão LGPD | Limite de 10 favoritos no gratuito, recursos Pro bloqueados com upgrade limpo para não-assinantes, exclusão LGPD apagando Stripe + Firestore + Auth, Playwright 1440/768/360 |
 | **S4 — Painel do Proprietário (`/admin`), B2B e Monitoramento** | `feat/s4-painel-proprietario-admin-b2b` | `/admin`, `/admin/usuarios`, `/admin/b2b`, `/admin/pagamentos`, `/admin/ia`, `/admin/auditoria`, trilha imutável `admin_auditoria` e atualização de [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md) | RBAC `403` para não-`owner`, todas as mutações auditadas com motivo obrigatório, reconciliação Stripe testada e validação Playwright completa |
-| **S5 — Explicação Didática por IA (Vertex AI / Gemini) + Cotas + Cache** | `feat/s5-explicacao-didatica-gemini-ia` | `ADR-0005`, `src/constituicao/ia/` (JSON Schema determinístico + validador anti-alucinação + cliente `google-genai` Vertex AI + cache compartilhado Firestore + cota atômica 5/150/300 + *circuit breaker* mensal), botão discreto `"Explicação didática (IA)"` no leitor, medidor em `/conta` e controles em `/admin/ia` | Validação de schema rigorosa, cache hit sem nova chamada Vertex AI, reler mesmo julgado no mês não consome cota, bloqueio 429 ao atingir limite mensal (com CTA Pro), circuit breaker testado e Playwright 1440/768/360 |
+| **S5 — "Entenda melhor com IA" (Vertex AI / Gemini) + Cotas + Cache** | `feat/s5-explicacao-didatica-gemini-ia` | `ADR-0005`, `src/constituicao/ia/` (JSON Schema determinístico de 6 seções + rodapé + validador anti-alucinação + cliente `google-genai` Vertex AI `gemini-2.5-flash` + cache compartilhado Firestore + cota atômica 5/150/300 + *circuit breaker* mensal), botão **`Entenda melhor com IA`** no leitor, medidor em `/conta` e controles em `/admin/ia` | Validação de schema rigorosa, cache hit sem nova chamada Vertex AI, reler mesmo julgado no mês não consome cota, bloqueio 429 ao atingir limite mensal (com CTA Pro), circuit breaker testado e Playwright 1440/768/360 |
 
 ---
 
