@@ -8,6 +8,7 @@
     carregado: false,
     autenticado: false,
     authHabilitado: false,
+    billingHabilitado: false,
     csrfToken: '',
     ehPro: false,
     usoIa: null,
@@ -37,6 +38,7 @@
       estadoConta.carregado = true;
       estadoConta.autenticado = Boolean(dados.autenticado);
       estadoConta.authHabilitado = Boolean(dados.auth_habilitado);
+      estadoConta.billingHabilitado = Boolean(dados.billing_habilitado);
       estadoConta.csrfToken = dados.csrf_token || '';
       estadoConta.ehPro = Boolean(dados.direitos && dados.direitos.eh_pro);
       estadoConta.usoIa = dados.uso_ia || null;
@@ -224,11 +226,13 @@
         const chave = chaveJulgado(dispositivoId, julgadoId);
         const ja = julgadoJaDesbloqueado(chave);
         if (!ja && estadoConta.usoIa && estadoConta.usoIa.restantes <= 0) {
-          renderizarAvisoIA(
-            areaIA,
-            `Você usou ${estadoConta.usoIa.consumidos} de ${estadoConta.usoIa.limite} consultas este mês (renova em ${estadoConta.usoIa.reseta_em_br}). Julgados já desbloqueados seguem livres ou assine o Pro para 150/mês.`,
-            { linkHref: '/planos', linkTexto: 'Ver Plano Pro →' },
-          );
+          const msgCota = estadoConta.billingHabilitado
+            ? `Você usou ${estadoConta.usoIa.consumidos} de ${estadoConta.usoIa.limite} consultas este mês (renova em ${estadoConta.usoIa.reseta_em_br}). Julgados já desbloqueados seguem livres ou assine o Pro para 150/mês.`
+            : `Você usou ${estadoConta.usoIa.consumidos} de ${estadoConta.usoIa.limite} consultas este mês (renova em ${estadoConta.usoIa.reseta_em_br}). Julgados já desbloqueados seguem livres para reabertura.`;
+          renderizarAvisoIA(areaIA, msgCota, {
+            linkHref: '/planos',
+            linkTexto: estadoConta.billingHabilitado ? 'Ver Plano Pro →' : 'Ver detalhes dos planos →',
+          });
           return;
         }
 
@@ -253,7 +257,9 @@
             if (resp.status === 429) {
               renderizarAvisoIA(areaIA, dados.erro || 'Cota mensal de IA esgotada.', {
                 linkHref: dados.url_planos || '/planos',
-                linkTexto: 'Ampliar cota no Plano Pro →',
+                linkTexto: estadoConta.billingHabilitado
+                  ? 'Ampliar cota no Plano Pro →'
+                  : 'Ver detalhes dos planos →',
               });
             } else {
               renderizarAvisoIA(areaIA, dados.erro || 'Não foi possível gerar a explicação agora.');

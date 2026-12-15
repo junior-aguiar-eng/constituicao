@@ -51,11 +51,17 @@ class GerenciadorIAExplicacao:
             str(self._app.config.get('IA_MODELO_GEMINI') or MODELO_GEMINI_PADRAO).strip()
             or MODELO_GEMINI_PADRAO
         )
+        thinking_level = (
+            str(self._app.config.get('IA_THINKING_LEVEL') or 'LOW').strip().upper() or 'LOW'
+        )
+        max_output_tokens = int(self._app.config.get('IA_MAX_OUTPUT_TOKENS') or 6144)
         self._cliente_cache = ClienteGeminiVertex(
             project=project or None,
             location=location,
             modelo=modelo,
             api_key=api_key or None,
+            thinking_level=thinking_level,
+            max_output_tokens=max_output_tokens,
         )
         return self._cliente_cache
 

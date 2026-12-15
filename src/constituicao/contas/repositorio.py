@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import datetime as dt
 import threading
 from typing import Any, Protocol
 
@@ -18,7 +19,46 @@ from .modelos import (
     Usuario,
     agora_utc_iso,
     calcular_resumo_uso_ia,
+    parse_iso_utc,
 )
+
+TTL_LOCK_EVENTO_STRIPE_SEGUNDOS = 300
+
+
+def evento_stripe_bloqueado(
+    status: str | None,
+    recebido_em: str | None,
+    *,
+    agora: dt.datetime | None = None,
+    ttl_segundos: int = TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
+) -> bool:
+    """Bloqueia reentrega de eventos concluídos ou com lock 'processando' ainda vigente."""
+    if status == 'ok':
+        return True
+    if status != 'processando':
+        return False
+    ref_agora = agora.astimezone(dt.UTC) if agora else dt.datetime.now(dt.UTC)
+    try:
+        inicio = parse_iso_utc(recebido_em)
+    except ValueError:
+        return False
+    if inicio is None:
+        return False
+    return (ref_agora - inicio).total_seconds() < max(1, int(ttl_segundos))
+
+
+def calcular_novo_pro_ate(
+    pro_ate_atual: str | None,
+    dias: int,
+    *,
+    agora: dt.datetime | None = None,
+) -> str:
+    """Estende a vigência Pro de forma aditiva a partir da data mais distante."""
+    ref_agora = agora.astimezone(dt.UTC) if agora else dt.datetime.now(dt.UTC)
+    atual = parse_iso_utc(pro_ate_atual)
+    base_data = atual if (atual and atual > ref_agora) else ref_agora
+    novo_fim = base_data + dt.timedelta(days=int(dias))
+    return novo_fim.replace(microsecond=0).isoformat().replace('+00:00', 'Z')
 
 
 class ContasError(RuntimeError):
@@ -114,7 +154,12 @@ class RepositorioContas(Protocol):
     def obter_metricas_ia_mensal(self, competencia: str) -> dict[str, Any]: ...
 
     def reservar_evento_stripe(
-        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+        self,
+        event_id: str,
+        tipo: str,
+        *,
+        checkout_id: str | None = None,
+        ttl_lock_segundos: int = TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
     ) -> bool: ...
     def concluir_evento_stripe(
         self,
@@ -124,7 +169,8 @@ class RepositorioContas(Protocol):
         uid_afetado: str | None = None,
         erro: str | None = None,
         checkout_id: str | None = None,
-        usuario: Usuario | None = None,
+        campos_usuario: dict[str, Any] | None = None,
+        estender_pro_dias: int | None = None,
     ) -> None: ...
     def listar_eventos_stripe(
         self, *, status: str | None = None, limite: int = 50
@@ -401,12 +447,19 @@ class RepositorioMemoria:
             return copy.deepcopy(self._garantir_metrica_ia(competencia))
 
     def reservar_evento_stripe(
-        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+        self,
+        event_id: str,
+        tipo: str,
+        *,
+        checkout_id: str | None = None,
+        ttl_lock_segundos: int = TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
     ) -> bool:
         with self._lock:
             chave = checkout_id or event_id
             existente = self._eventos_stripe.get(chave)
-            if existente and existente.status in {'ok', 'processando'}:
+            if existente and evento_stripe_bloqueado(
+                existente.status, existente.recebido_em, ttl_segundos=ttl_lock_segundos
+            ):
                 return False
             self._eventos_stripe[chave] = EventoStripe(
                 event_id=event_id,
@@ -423,17 +476,24 @@ class RepositorioMemoria:
         uid_afetado: str | None = None,
         erro: str | None = None,
         checkout_id: str | None = None,
-        usuario: Usuario | None = None,
+        campos_usuario: dict[str, Any] | None = None,
+        estender_pro_dias: int | None = None,
     ) -> None:
         with self._lock:
             chave = checkout_id or event_id
             ev = self._eventos_stripe.get(chave)
             if ev and ev.status == 'ok':
                 return
-            if usuario is not None and status == 'ok':
-                copia = copy.deepcopy(usuario)
-                copia.atualizado_em = agora_utc_iso()
-                self._usuarios[copia.uid] = copia
+            if status == 'ok' and uid_afetado and (campos_usuario or estender_pro_dias):
+                atual = self._usuarios.get(uid_afetado)
+                if atual is not None:
+                    copia = copy.deepcopy(atual)
+                    for campo, valor in (campos_usuario or {}).items():
+                        setattr(copia, campo, valor)
+                    if estender_pro_dias:
+                        copia.pro_ate = calcular_novo_pro_ate(copia.pro_ate, estender_pro_dias)
+                    copia.atualizado_em = agora_utc_iso()
+                    self._usuarios[uid_afetado] = copia
             if ev is None:
                 ev = EventoStripe(event_id=event_id, tipo='desconhecido')
                 self._eventos_stripe[chave] = ev

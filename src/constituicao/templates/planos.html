@@ -101,7 +101,7 @@
             <li>Filtros avançados (Relator, Órgão, período e pré/pós-EC)</li>
             <li>Exportação de dossiê jurisprudencial em Markdown e PDF</li>
           </ul>
-          {% if billing_habilitado %}
+          {% if planos_disponiveis.pro_mensal %}
           <div class="plano-cta">
             <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_mensal">Assinar Pro Mensal →</button>
           </div>
@@ -118,10 +118,14 @@
             <li>Opção de assinatura recorrente no cartão ou <strong>passe pré-pago de 365 dias via Pix</strong></li>
             <li>Portal Stripe para recibos, faturas e cancelamento em 1 clique</li>
           </ul>
-          {% if billing_habilitado %}
+          {% if planos_disponiveis.pro_anual or planos_disponiveis.pro_pix_anual %}
           <div class="plano-cta plano-cta-duplo">
+            {% if planos_disponiveis.pro_anual %}
             <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_anual">Assinar Anual (Cartão) →</button>
+            {% endif %}
+            {% if planos_disponiveis.pro_pix_anual %}
             <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_pix_anual">Pagar Anual no Pix →</button>
+            {% endif %}
           </div>
           {% endif %}
         </article>

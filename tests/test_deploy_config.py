@@ -91,6 +91,11 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('/robots.txt', publicar)
         self.assertIn('/sitemap.xml', publicar)
         self.assertIn('/revisao/entrar', publicar)
+        self.assertIn("'--update-env-vars'", publicar)
+        self.assertNotIn("'--set-env-vars'", publicar)
+        self.assertIn('/planos', publicar)
+        self.assertIn('/entrar', publicar)
+        self.assertIn('/api/conta/me', publicar)
 
     def test_script_vigilancia_cloud_tem_lf_e_fluxo_completo(self):
         alvo = RAIZ / 'scripts/executar_vigilancia_cloud.sh'
