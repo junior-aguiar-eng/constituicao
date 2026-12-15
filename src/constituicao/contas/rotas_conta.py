@@ -276,22 +276,32 @@ def registrar_rotas_auth(
 
     @app.get('/api/conta/me')
     def api_conta_me() -> tuple[Response, int]:
+        billing = app.extensions.get('billing_stripe')
+        billing_ativo = bool(billing and billing.billing_habilitado())
         identidade = gerenciador.obter_identidade_atual()
         if identidade is None:
             return jsonify(
                 {
                     'autenticado': False,
                     'auth_habilitado': gerenciador.auth_habilitado(),
+                    'billing_habilitado': billing_ativo,
                 }
             ), 200
 
         repo = gerenciador.obter_repositorio()
         if repo is None:
-            return jsonify({'autenticado': False, 'auth_habilitado': False}), 200
+            return jsonify(
+                {
+                    'autenticado': False,
+                    'auth_habilitado': False,
+                    'billing_habilitado': billing_ativo,
+                }
+            ), 200
 
         usuario = repo.obter_usuario(identidade.uid)
         if usuario is None:
             usuario = sincronizar_usuario_login(identidade, repo)
 
         payload = gerenciador.montar_payload_conta(identidade, usuario, incluir_csrf=True)
+        payload['billing_habilitado'] = billing_ativo
         return jsonify(payload), 200

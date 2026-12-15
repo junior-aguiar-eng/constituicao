@@ -338,6 +338,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         IA_VERTEX_PROJECT=(os.environ.get('IA_VERTEX_PROJECT') or '').strip(),
         IA_VERTEX_LOCATION=(os.environ.get('IA_VERTEX_LOCATION') or LOCATION_VERTEX_PADRAO).strip(),
         IA_MODELO_GEMINI=(os.environ.get('IA_MODELO_GEMINI') or MODELO_GEMINI_PADRAO).strip(),
+        IA_THINKING_LEVEL=(os.environ.get('IA_THINKING_LEVEL') or 'LOW').strip().upper(),
+        IA_MAX_OUTPUT_TOKENS=int(os.environ.get('IA_MAX_OUTPUT_TOKENS') or 6144),
         GEMINI_API_KEY=(os.environ.get('GEMINI_API_KEY') or '').strip(),
         IA_LIMITE_GLOBAL_GERACOES_MES=int(
             os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES') or LIMITE_GLOBAL_IA_PADRAO

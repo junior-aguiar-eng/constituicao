@@ -27,11 +27,25 @@ class GerenciadorBillingStripe:
         self._auth = gerenciador_auth
         self._provedor_cache: ProvedorStripe | None = None
 
-    def billing_habilitado(self) -> bool:
+    def provedor_habilitado(self) -> bool:
         return bool(
             self._app.config.get('STRIPE_PROVEDOR')
             or str(self._app.config.get('STRIPE_SECRET_KEY') or '').strip()
         )
+
+    def planos_disponiveis(self) -> dict[str, bool]:
+        if not self.provedor_habilitado():
+            return {'pro_mensal': False, 'pro_anual': False, 'pro_pix_anual': False}
+        return {
+            'pro_mensal': bool(str(self._app.config.get('STRIPE_PRICE_PRO_MENSAL') or '').strip()),
+            'pro_anual': bool(str(self._app.config.get('STRIPE_PRICE_PRO_ANUAL') or '').strip()),
+            'pro_pix_anual': bool(
+                str(self._app.config.get('STRIPE_PRICE_PRO_PIX_ANUAL') or '').strip()
+            ),
+        }
+
+    def billing_habilitado(self) -> bool:
+        return any(self.planos_disponiveis().values())
 
     def _obter_provedor(self) -> ProvedorStripe | None:
         injetado = self._app.config.get('STRIPE_PROVEDOR')
@@ -86,6 +100,7 @@ def registrar_rotas_billing(
             render_template(
                 'planos.html',
                 billing_habilitado=gerenciador_billing.billing_habilitado(),
+                planos_disponiveis=gerenciador_billing.planos_disponiveis(),
                 cota_ia_gratuito=c_free,
                 cota_ia_pro=c_pro,
                 cota_ia_b2b=c_b2b,

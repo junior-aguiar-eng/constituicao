@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
-**Atualizado em:** 14/12/2026
-**Branch de referência:** `codex/fix-homologacao-saas`
+**Atualizado em:** 15/12/2026
+**Branch de referência:** `fix/hardening-homologacao-saas`
 
 ## Concluído
 
@@ -79,6 +79,13 @@
 - A publicação prevê Firebase Auth, Firestore e Vertex AI com o limite global de 800 gerações por mês. A Stripe permanece restrita à sandbox, sem credenciais de cobrança no serviço público.
 - Sem Stripe configurada, a página de planos mantém o cadastro gratuito e informa a indisponibilidade das assinaturas. O painel aponta para os detalhes dos planos. A atualização do serviço preserva variáveis e segredos adicionais do Cloud Run.
 - Com o teste de indisponibilidade do Checkout, a suíte local passou com 82 testes no Python 3.12.
+
+### Hardening pós-homologação em 15/12/2026 (`fix/hardening-homologacao-saas`)
+
+- **Webhooks Stripe resilientes e sem *lost update*:** TTL de 5 minutos para locks `processando` em `stripe_eventos` (evita pagamento travado após queda de instância), aplicação parcial apenas dos campos alterados por cada evento na transação (com cálculo aditivo do passe Pix dentro da própria transação), prefixo `checkout:` restrito a `pro_pix_anual` e fallback de `current_period_end` no item da assinatura para preços legados na API Basil.
+- **UI/API granular de cobrança:** `planos_disponiveis()` condiciona cada botão de checkout em `/planos` ao respectivo `STRIPE_PRICE_PRO_*`, `tem_portal_stripe` permanece independente de preços de venda e `/api/conta/me` expõe `billing_habilitado` para adequar avisos de cota em `conta_leitor.js`.
+- **Vertex AI e deploy:** `ClienteGeminiVertex` normaliza nomes de modelo com path completo, aceita `IA_THINKING_LEVEL` e `IA_MAX_OUTPUT_TOKENS` via ambiente e reporta `finish_reason` em falhas de schema; `scripts/publicar_gcp.ps1` usa `--update-env-vars` também no job de vigilância e inclui smoke checks para `/planos`, `/entrar` e `/api/conta/me`.
+- Suíte local verificada com **87 testes** (`unittest`), `ruff check` e `ruff format --check` aprovados.
 
 ## Próximo passo
 

@@ -208,7 +208,7 @@ if ($AtualizarJobVigilancia) {
         '--cpu', '1',
         '--max-retries', '1',
         '--task-timeout', '600',
-        '--set-env-vars', $jobEnvVars,
+        '--update-env-vars', $jobEnvVars,
         '--quiet'
     )
 }
@@ -238,6 +238,9 @@ foreach ($base in $alvos) {
     Invoke-HttpCheck -Url "$base/titulo/titulo-1" -StatusEsperado 200 -TrechoEsperado 'Constituição e o Supremo' | Out-Null
     Invoke-HttpCheck -Url "$base/cf/art-5-inc-lv" -StatusEsperado 200 -TrechoEsperado 'art-5-inc-lv' | Out-Null
     Invoke-HttpCheck -Url "$base/revisao" -StatusEsperado 302 -LocationEsperada '/revisao/entrar' | Out-Null
+    Invoke-HttpCheck -Url "$base/planos" -StatusEsperado 200 -TrechoEsperado 'Planos Constituição e o Supremo' | Out-Null
+    Invoke-HttpCheck -Url "$base/entrar" -StatusEsperado 200 -TrechoEsperado 'Entrar' | Out-Null
+    Invoke-HttpCheck -Url "$base/api/conta/me" -StatusEsperado 200 -TrechoEsperado 'autenticado' | Out-Null
 }
 
 Write-Host ""

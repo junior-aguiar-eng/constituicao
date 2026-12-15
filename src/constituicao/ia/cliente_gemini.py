@@ -52,12 +52,14 @@ class ClienteGeminiVertex:
         modelo: str = MODELO_GEMINI_PADRAO,
         api_key: str | None = None,
         thinking_budget: int = 256,
+        thinking_level: str = 'LOW',
         max_output_tokens: int = 6144,
     ) -> None:
         from google import genai
 
         self._modelo = (modelo or MODELO_GEMINI_PADRAO).strip()
         self._thinking_budget = max(0, int(thinking_budget))
+        self._thinking_level = (thinking_level or 'LOW').strip().upper() or 'LOW'
         self._max_output_tokens = max(600, int(max_output_tokens))
 
         if project:
@@ -88,9 +90,12 @@ class ClienteGeminiVertex:
             'response_mime_type': 'application/json',
             'response_schema': SaidaDidaticaModelo,
         }
-        if self._modelo.startswith(('gemini-3', 'gemini-4')):
-            kwargs_cfg['thinking_config'] = types.ThinkingConfig(thinking_level='LOW')
-        elif self._modelo.startswith('gemini-2.5'):
+        nome_modelo = self._modelo.rsplit('/', 1)[-1].lower()
+        if nome_modelo.startswith(('gemini-3', 'gemini-4')):
+            kwargs_cfg['thinking_config'] = types.ThinkingConfig(
+                thinking_level=self._thinking_level
+            )
+        elif nome_modelo.startswith('gemini-2.5'):
             kwargs_cfg['thinking_config'] = types.ThinkingConfig(
                 thinking_budget=self._thinking_budget
             )
@@ -111,11 +116,16 @@ class ClienteGeminiVertex:
         tok_out = int(getattr(usage, 'candidates_token_count', 0) or 0)
         tok_out += int(getattr(usage, 'thoughts_token_count', 0) or 0)
 
+        candidatos = getattr(response, 'candidates', None) or []
+        finish_reason = getattr(candidatos[0], 'finish_reason', None) if candidatos else None
         try:
             saida = SaidaDidaticaModelo.model_validate_json(response.text or '')
         except ValueError as exc:
+            detalhe = (
+                f' (finish_reason={finish_reason}, tokens_saida={tok_out})' if finish_reason else ''
+            )
             raise ClienteGeminiError(
-                'Resposta vazia ou fora do schema SaidaDidaticaModelo.',
+                f'Resposta vazia ou fora do schema SaidaDidaticaModelo{detalhe}.',
                 tokens_entrada=tok_in,
                 tokens_saida=tok_out,
             ) from exc

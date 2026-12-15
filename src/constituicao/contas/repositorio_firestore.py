@@ -20,9 +20,12 @@ from .modelos import (
     calcular_resumo_uso_ia,
 )
 from .repositorio import (
+    TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
     CircuitBreakerIAError,
     CotaIAEsgotadaError,
     LimitePlanoExcedidoError,
+    calcular_novo_pro_ate,
+    evento_stripe_bloqueado,
     incrementos_geracao_ia,
 )
 
@@ -358,7 +361,12 @@ class RepositorioFirestore:
         }
 
     def reservar_evento_stripe(
-        self, event_id: str, tipo: str, *, checkout_id: str | None = None
+        self,
+        event_id: str,
+        tipo: str,
+        *,
+        checkout_id: str | None = None,
+        ttl_lock_segundos: int = TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
     ) -> bool:
         doc_ref = self._db.collection('stripe_eventos').document(checkout_id or event_id)
         transacao = self._db.transaction()
@@ -368,7 +376,11 @@ class RepositorioFirestore:
             snap = doc_ref.get(transaction=tx)
             if snap.exists:
                 dados = snap.to_dict() or {}
-                if dados.get('status') in {'ok', 'processando'}:
+                if evento_stripe_bloqueado(
+                    dados.get('status'),
+                    dados.get('recebido_em'),
+                    ttl_segundos=ttl_lock_segundos,
+                ):
                     return False
             ev = EventoStripe(event_id=event_id, tipo=tipo, status='processando')
             tx.set(doc_ref, ev.to_dict())
@@ -384,7 +396,8 @@ class RepositorioFirestore:
         uid_afetado: str | None = None,
         erro: str | None = None,
         checkout_id: str | None = None,
-        usuario: Usuario | None = None,
+        campos_usuario: dict[str, Any] | None = None,
+        estender_pro_dias: int | None = None,
     ) -> None:
         evento = self._db.collection('stripe_eventos').document(checkout_id or event_id)
 
@@ -395,19 +408,17 @@ class RepositorioFirestore:
             if dados.get('status') == 'ok':
                 return
             agora = agora_utc_iso()
-            if usuario is not None and status == 'ok':
-                tx.update(
-                    self._ref_usuario(usuario.uid),
-                    {
-                        'plano': usuario.plano,
-                        'status_assinatura': usuario.status_assinatura,
-                        'stripe_customer_id': usuario.stripe_customer_id,
-                        'stripe_subscription_id': usuario.stripe_subscription_id,
-                        'pro_ate': usuario.pro_ate,
-                        'carencia_ate': usuario.carencia_ate,
-                        'atualizado_em': agora,
-                    },
-                )
+            if status == 'ok' and uid_afetado and (campos_usuario or estender_pro_dias):
+                ref_u = self._ref_usuario(uid_afetado)
+                updates: dict[str, Any] = dict(campos_usuario or {})
+                if estender_pro_dias:
+                    snap_u = ref_u.get(transaction=tx)
+                    pro_ate_atual = (
+                        (snap_u.to_dict() or {}).get('pro_ate') if snap_u.exists else None
+                    )
+                    updates['pro_ate'] = calcular_novo_pro_ate(pro_ate_atual, estender_pro_dias)
+                updates['atualizado_em'] = agora
+                tx.update(ref_u, updates)
             tx.set(
                 evento,
                 {

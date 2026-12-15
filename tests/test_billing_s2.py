@@ -284,6 +284,121 @@ class BillingStripeS2Test(unittest.TestCase):
                 usuario.pro_ate = None
                 self.repo.salvar_usuario(usuario)
 
+    def test_lock_processando_expirado_permite_reentrega_webhook(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        chave = 'checkout:cs_test_checkout'
+        self.assertTrue(
+            self.repo.reservar_evento_stripe(
+                'evt_travado', 'checkout.session.completed', checkout_id=chave
+            )
+        )
+        # Lock recente continua bloqueando reentrega simultânea
+        self.assertFalse(
+            self.repo.reservar_evento_stripe(
+                'evt_travado', 'checkout.session.completed', checkout_id=chave
+            )
+        )
+        # Simula queda do processo: lock envelhecido (> TTL de 5 min) libera reentrega
+        self.repo._eventos_stripe[chave].recebido_em = '2020-01-01T00:00:00Z'
+        pago = self._checkout_assinado('completed', 'paid', 'pro_pix_anual')
+        self.assertEqual(pago.plano, 'pro_pix_anual')
+        self.assertTrue(calcular_direitos_plano(pago).eh_pro)
+
+    def test_invoice_payment_succeeded_nao_sobrescreve_plano_nem_subscription_id(self):
+        self._logar_leitor()
+        u = self.repo.obter_usuario('uid-leitor')
+        u.stripe_customer_id = 'cus_corrida'
+        self.repo.salvar_usuario(u)
+
+        servico = self.app.extensions['billing_stripe'].obter_servico()
+        ev_fatura = {
+            'customer': 'cus_corrida',
+            'lines': {'data': [{'period': {'end': 1893456000}}]},
+        }
+        # Fatura lê o usuário ainda como gratuito antes de subscription.created commitar
+        status, uid_af, campos, estender = servico._preparar_evento(
+            'invoice.payment_succeeded', ev_fatura, agora=dt.datetime.now(dt.UTC)
+        )
+        self.assertEqual(status, 'ok')
+        self.assertNotIn('plano', campos)
+        self.assertNotIn('stripe_subscription_id', campos)
+
+        # Enquanto isso, subscription.created commita plano e subscription_id
+        u_atual = self.repo.obter_usuario('uid-leitor')
+        u_atual.plano = 'pro_mensal'
+        u_atual.stripe_subscription_id = 'sub_corrida_1'
+        self.repo.salvar_usuario(u_atual)
+
+        # Agora a fatura conclui sua transação: não deve apagar plano nem subscription_id
+        self.repo.reservar_evento_stripe('evt_inv_corrida', 'invoice.payment_succeeded')
+        self.repo.concluir_evento_stripe(
+            'evt_inv_corrida',
+            status=status,
+            uid_afetado=uid_af,
+            campos_usuario=campos,
+            estender_pro_dias=estender,
+        )
+        final = self.repo.obter_usuario('uid-leitor')
+        self.assertEqual(final.plano, 'pro_mensal')
+        self.assertEqual(final.stripe_subscription_id, 'sub_corrida_1')
+        self.assertEqual(final.status_assinatura, 'ativo')
+        self.assertEqual(final.pro_ate, '2030-01-01T00:00:00Z')
+
+    def test_item_assinatura_basil_com_preco_legado_preserva_vigencia(self):
+        self._logar_leitor()
+        self.app.config['STRIPE_PROVEDOR'] = ProvedorStripeReal('teste')
+        evento = {
+            'object': 'event',
+            'id': 'evt_basil_legado',
+            'type': 'customer.subscription.updated',
+            'data': {
+                'object': {
+                    'object': 'subscription',
+                    'id': 'sub_legado',
+                    'customer': 'cus_teste',
+                    'metadata': {'uid': 'uid-leitor'},
+                    'status': 'active',
+                    'items': {
+                        'object': 'list',
+                        'data': [
+                            {
+                                'price': {'id': 'price_antigo_reajustado'},
+                                'current_period_end': 1893456000,
+                            }
+                        ],
+                    },
+                }
+            },
+        }
+        corpo = json.dumps(evento).encode()
+        assinatura = _assinar_stripe(corpo, self.webhook_secret, int(time.time()))
+        resp = self.client.post(
+            '/api/billing/webhook', data=corpo, headers={'Stripe-Signature': assinatura}
+        )
+        self.assertEqual(resp.status_code, 200)
+        usuario = self.repo.obter_usuario('uid-leitor')
+        self.assertEqual(usuario.pro_ate, '2030-01-01T00:00:00Z')
+
+    def test_planos_exibe_botoes_apenas_para_precos_configurados_e_expoe_no_me(self):
+        self.app.config.update(
+            STRIPE_PRICE_PRO_MENSAL='price_mensal_123',
+            STRIPE_PRICE_PRO_ANUAL='',
+            STRIPE_PRICE_PRO_PIX_ANUAL='',
+        )
+        html_parcial = self.client.get('/planos').get_data(as_text=True)
+        self.assertEqual(html_parcial.count('btn-assinar-plano'), 1)
+        self.assertIn('data-plano="pro_mensal"', html_parcial)
+        self.assertNotIn('data-plano="pro_anual"', html_parcial)
+        self.assertNotIn('data-plano="pro_pix_anual"', html_parcial)
+        self.assertTrue(self.client.get('/api/conta/me').get_json()['billing_habilitado'])
+
+        # Sem nenhum preço configurado, mesmo com provedor/chave, desabilita oferta de compra
+        self.app.config.update(STRIPE_PRICE_PRO_MENSAL='')
+        html_vazio = self.client.get('/planos').get_data(as_text=True)
+        self.assertEqual(html_vazio.count('btn-assinar-plano'), 0)
+        self.assertFalse(self.client.get('/api/conta/me').get_json()['billing_habilitado'])
+
     def test_webhooks_hmac_idempotencia_pix_assinatura_carencia_e_cancelamento(self):
         self._logar_leitor()
         u = self.repo.obter_usuario('uid-leitor')

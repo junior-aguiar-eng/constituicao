@@ -269,6 +269,31 @@ class ExplicacaoIAS5Test(unittest.TestCase):
             self.assertGreaterEqual(config.max_output_tokens, 1572)
             self.assertEqual(resultado.tokens_saida, 112)
 
+    def test_cliente_gemini_normaliza_path_modelo_respeita_config_e_reporta_finish_reason(self):
+        ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
+        with patch('google.genai.Client') as sdk:
+            gerar = sdk.return_value.models.generate_content
+            gerar.return_value = SimpleNamespace(
+                text='{"truncado":',
+                candidates=[SimpleNamespace(finish_reason='MAX_TOKENS')],
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=100, candidates_token_count=500, thoughts_token_count=300
+                ),
+            )
+            cliente = ClienteGeminiVertex(
+                project='demo-local',
+                modelo='publishers/google/models/gemini-4-hydrogen',
+                thinking_level='medium',
+                max_output_tokens=4096,
+            )
+            with self.assertRaises(ClienteGeminiError) as exc_ctx:
+                cliente.gerar_explicacao(ctx)
+            config = gerar.call_args.kwargs['config']
+            self.assertEqual(config.thinking_config.thinking_level, 'MEDIUM')
+            self.assertEqual(config.max_output_tokens, 4096)
+            self.assertIn('MAX_TOKENS', str(exc_ctx.exception))
+            self.assertEqual(exc_ctx.exception.tokens_saida, 800)
+
     def test_resposta_invalida_com_tokens_preserva_teto_global_e_estorna_usuario(self):
         ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
         with patch('google.genai.Client') as sdk:
