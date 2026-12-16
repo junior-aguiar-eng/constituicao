@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
-**Atualizado em:** 15/12/2026
-**Branch de referência:** `fix/hardening-homologacao-saas`
+**Atualizado em:** 16/12/2026
+**Branch de referência:** `main` (`0aba1ef`)
 
 ## Concluído
 
@@ -19,7 +19,7 @@
 - **P3 — Primeira publicação no ar e verificada:**
   - Snapshot SQLite (`schema v2/2`, SHA-256 `f407c4057c9d…`) enviado ao GCS; imagem construída via Cloud Build (`southamerica-east1-docker.pkg.dev/constituicao-e-o-supremo/constituicao/constituicao-e-o-supremo:b3607a1-20261214160934`).
   - Cloud Run (`southamerica-east1`, revisão `constituicao-e-o-supremo-00001-vmf`) e Firebase Hosting (`https://constituicao-e-o-supremo.web.app`) publicados com **12/12 smoke checks aprovados** (`/saude`, `/robots.txt`, `/sitemap.xml`, `/titulo/titulo-1`, `/cf/art-5-inc-lv`, `/revisao` → `302 /revisao/entrar`).
-- **P4 (em propagação):** domínios `constituicaoeosupremo.com.br` e `www.constituicaoeosupremo.com.br` (redirecionamento 301) registrados no Firebase Hosting e configurados no Registro.br; aguardando propagação DNS e SSL automático.
+- **P4 — Domínio personalizado e HTTPS ativos:** `constituicaoeosupremo.com.br` (`A 199.36.158.100`) e `www.constituicaoeosupremo.com.br` (`CNAME constituicao-e-o-supremo.web.app`) propagados e servindo TLS 1.3 com certificados válidos Google Trust Services WR3 (`14/12/2026` a `14/03/2027`), HSTS ativo (`max-age=31536000; includeSubDomains`) e zero conteúdo misto (`http://`).
 - **Frentes C1–C3 — Prontidão comercial, SEO técnico e crescimento ([PLANO_COMERCIAL.md](PLANO_COMERCIAL.md)):**
   - **C1 (SEO Técnico, SSR e Hardening):** renderização SSR da linha do tempo inline em `/cf/<slug>` (com marcos de EC e divergências de data) hidratada sem duplicação, `history.pushState`/`popstate`, `document.title` dinâmico, *cache busting* SHA-256 para assets estáticos, `/favicon.ico` + ícones PNG + `og-card.png` (1200×630), JSON-LD (`WebSite`, `BreadcrumbList`, `Legislation`), HSTS em produção, proteção contra força bruta (`429`) em `/revisao/entrar`, trava/isolamento de temporários GCS e aviso explícito na UI/API em caso de falha de sync GCS.
   - **C2 (Institucional LGPD, Índices Orgânicos e Viralidade):** páginas institucionais (`/sobre`, `/privacidade`, `/termos`, `/contato`), hubs de busca orgânica (`/sumulas-vinculantes`, `/repercussao-geral`, `/atualizacoes`) integrados ao `sitemap.xml`, botões "Copiar citação" (padrão forense) e "Copiar link", além de `@media print` para impressão/PDF limpa.
@@ -80,17 +80,25 @@
 - Sem Stripe configurada, a página de planos mantém o cadastro gratuito e informa a indisponibilidade das assinaturas. O painel aponta para os detalhes dos planos. A atualização do serviço preserva variáveis e segredos adicionais do Cloud Run.
 - Com o teste de indisponibilidade do Checkout, a suíte local passou com 82 testes no Python 3.12.
 
-### Hardening pós-homologação em 15/12/2026 (`fix/hardening-homologacao-saas`)
+### Hardening, publicação SaaS e ajustes pós-deploy em 15–16/12/2026
 
-- **Webhooks Stripe resilientes e sem *lost update*:** TTL de 5 minutos para locks `processando` em `stripe_eventos` (evita pagamento travado após queda de instância), aplicação parcial apenas dos campos alterados por cada evento na transação (com cálculo aditivo do passe Pix dentro da própria transação), prefixo `checkout:` restrito a `pro_pix_anual` e fallback de `current_period_end` no item da assinatura para preços legados na API Basil.
-- **UI/API granular de cobrança:** `planos_disponiveis()` condiciona cada botão de checkout em `/planos` ao respectivo `STRIPE_PRICE_PRO_*`, `tem_portal_stripe` permanece independente de preços de venda e `/api/conta/me` expõe `billing_habilitado` para adequar avisos de cota em `conta_leitor.js`.
-- **Vertex AI e deploy:** `ClienteGeminiVertex` normaliza nomes de modelo com path completo, aceita `IA_THINKING_LEVEL` e `IA_MAX_OUTPUT_TOKENS` via ambiente e reporta `finish_reason` em falhas de schema; `scripts/publicar_gcp.ps1` usa `--update-env-vars` também no job de vigilância e inclui smoke checks para `/planos`, `/entrar` e `/api/conta/me`.
-- Suíte local verificada com **87 testes** (`unittest`), `ruff check` e `ruff format --check` aprovados.
+- **PR #20 (`f503f70` — Hardening pós-homologação):**
+  - **Webhooks Stripe resilientes e sem *lost update*:** TTL de 5 minutos para locks `processando` em `stripe_eventos`, aplicação parcial apenas dos campos alterados na transação (com cálculo aditivo do passe Pix dentro da transação), prefixo `checkout:` restrito a `pro_pix_anual` e fallback de `current_period_end` no item da assinatura para preços legados na API Basil.
+  - **UI/API granular de cobrança:** `planos_disponiveis()` condiciona cada botão de checkout em `/planos` ao respectivo `STRIPE_PRICE_PRO_*`, `tem_portal_stripe` permanece independente de preços de venda e `/api/conta/me` expõe `billing_habilitado`.
+  - **Vertex AI e deploy:** `ClienteGeminiVertex` normaliza nomes de modelo com path completo, aceita `IA_THINKING_LEVEL` e `IA_MAX_OUTPUT_TOKENS` via ambiente e reporta `finish_reason` em falhas de schema; `scripts/publicar_gcp.ps1` usa `--update-env-vars` também no job de vigilância e inclui smoke checks para `/planos`, `/entrar` e `/api/conta/me`.
+- **PR #21 (`f3b02fb` — Direitos `owner` e navegação global):**
+  - `calcular_direitos_plano` concede acesso Pro automático (`eh_pro=True`, 150 consultas/mês de IA, notas, alertas e filtros avançados) para `papel == 'owner'`, com rótulo `Plano Pro (Proprietário)` / `Ativo (Proprietário)` em `/conta` quando sem assinatura paga.
+  - `conta_leitor.js` incluído em `inicio.html`, `indices.html`, `planos.html` e `pagina_editorial.html`, mantendo o link `Minha conta` / `Entrar` em todas as páginas públicas sem quebrar o cache CDN do HTML.
+- **PR #22 (`0aba1ef` — Navegação sem flicker):**
+  - Hidratação imediata do link `Minha conta` / `Entrar` via `sessionStorage` (`cf_nav_conta_estado`) antes do `fetch('/api/conta/me')`, sincronizada no login (`auth.js`), logout e exclusão (`conta.js`).
+- **Publicação em produção concluída:**
+  - Cloud Run revisão `constituicao-e-o-supremo-00006-tft` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **18/18 smoke checks aprovados**.
+  - Produção operando com Firebase Auth, Firestore e Vertex AI ativos (`auth_habilitado: true`), e cobrança Stripe oculta (`billing_habilitado: false`) até abertura comercial.
 
 ## Próximo passo
 
-- Validar o Checkout iniciado pela própria aplicação com chave restrita da sandbox. Para o lançamento comercial, conferir as permissões da conta de serviço, as variáveis e as referências a segredos no Cloud Run. Após publicação autorizada, registrar o destino HTTPS na Stripe, validar a entrega com o segredo desse destino e conferir a sessão no domínio final.
-- **P4/P5:** concluir validação HTTPS em `https://constituicaoeosupremo.com.br` e enviar `sitemap.xml` ao Google Search Console.
+- **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` ao Google Search Console e acompanhar indexação.
+- **Lançamento comercial (Stripe live):** quando autorizado, configurar `STRIPE_SECRET_KEY` (modo live) no Cloud Run, registrar o webhook `https://constituicaoeosupremo.com.br/api/billing/webhook` na Stripe com o segredo de produção e validar uma assinatura real ponta a ponta.
 
 ## Bloqueios ou decisões pendentes
 
