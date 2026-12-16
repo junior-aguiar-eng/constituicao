@@ -104,7 +104,11 @@
       {% endif %}
 
       <p class="revisao-alerta erro" id="auth-erro" role="alert" hidden></p>
+      {% if saiu %}
+      <p class="revisao-alerta ok" id="auth-ok" role="status">Você saiu da sua conta com segurança.</p>
+      {% else %}
       <p class="revisao-alerta ok" id="auth-ok" role="status" hidden></p>
+      {% endif %}
 
       {% if not auth_habilitado %}
       <p class="revisao-alerta erro" role="status">

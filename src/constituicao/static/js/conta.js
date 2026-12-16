@@ -54,7 +54,7 @@
         } catch {
           // Ignora indisponibilidade de sessionStorage
         }
-        window.location.assign('/');
+        window.location.replace('/entrar?saiu=1');
       } catch (err) {
         mostrarErro(err.message);
       }
@@ -220,7 +220,7 @@
         } catch {
           // Ignora indisponibilidade de sessionStorage
         }
-        window.location.assign('/');
+        window.location.replace('/entrar?saiu=1');
       } catch (err) {
         mostrarErro(err.message);
       }

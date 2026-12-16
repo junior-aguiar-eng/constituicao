@@ -460,6 +460,17 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def _eh_rota_api() -> bool:
         return request.path.startswith('/api/')
 
+    def _eh_rota_leitor_protegida() -> bool:
+        exatas = (
+            '/sumulas-vinculantes',
+            '/repercussao-geral',
+            '/atualizacoes',
+            '/api/busca',
+            '/api/secoes',
+        )
+        prefixos = ('/titulo/', '/cf/', '/api/dispositivos/')
+        return request.path in exatas or request.path.startswith(prefixos)
+
     def _eh_rota_privada() -> bool:
         exatas = (
             *ROTAS_AUTH_FIREBASE,
@@ -480,7 +491,33 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             '/api/admin/',
             '/api/ia/',
         )
-        return request.path in exatas or request.path.startswith(prefixos)
+        if request.path in exatas or request.path.startswith(prefixos):
+            return True
+        return gerenciador_auth.auth_habilitado() and _eh_rota_leitor_protegida()
+
+    @app.before_request
+    def exigir_login_leitor() -> Response | tuple[Response, int] | None:
+        if not gerenciador_auth.auth_habilitado() or not _eh_rota_leitor_protegida():
+            return None
+        if gerenciador_auth.obter_identidade_atual() is not None:
+            return None
+        if _eh_rota_api():
+            return (
+                jsonify(
+                    {
+                        'erro': (
+                            'Entre ou crie sua conta gratuita para acessar a Constituição e a '
+                            'jurisprudência do STF.'
+                        ),
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        destino = request.full_path.rstrip('?')
+        return redirect(url_for('pagina_entrar', proximo=destino))
 
     def base_url_publica() -> str:
         configurada = str(app.config.get('PUBLIC_BASE_URL') or '').strip().rstrip('/')
@@ -783,27 +820,38 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     @app.get('/sitemap.xml')
     def sitemap_xml() -> Response:
         base = base_url_publica()
-        slugs = listar_slugs_para_sitemap(caminho_banco=db_path())
         linhas = [
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
             f'  <url><loc>{xml_escape(f"{base}/")}</loc><priority>1.0</priority></url>',
         ]
-        for rota_hub, prio in (
-            ('/sumulas-vinculantes', '0.9'),
-            ('/repercussao-geral', '0.9'),
-            ('/atualizacoes', '0.8'),
-            ('/planos', '0.7'),
-            ('/sobre', '0.6'),
-        ):
-            loc = xml_escape(f'{base}{rota_hub}')
-            linhas.append(f'  <url><loc>{loc}</loc><priority>{prio}</priority></url>')
-        for sec_id in slugs['secoes']:
-            loc = xml_escape(f'{base}/titulo/{sec_id}')
-            linhas.append(f'  <url><loc>{loc}</loc><priority>0.9</priority></url>')
-        for disp_slug in slugs['dispositivos']:
-            loc = xml_escape(f'{base}/cf/{disp_slug}')
-            linhas.append(f'  <url><loc>{loc}</loc><priority>0.8</priority></url>')
+        if gerenciador_auth.auth_habilitado():
+            for rota_pub, prio in (
+                ('/planos', '0.8'),
+                ('/sobre', '0.6'),
+                ('/privacidade', '0.4'),
+                ('/termos', '0.4'),
+                ('/contato', '0.5'),
+            ):
+                loc = xml_escape(f'{base}{rota_pub}')
+                linhas.append(f'  <url><loc>{loc}</loc><priority>{prio}</priority></url>')
+        else:
+            slugs = listar_slugs_para_sitemap(caminho_banco=db_path())
+            for rota_hub, prio in (
+                ('/sumulas-vinculantes', '0.9'),
+                ('/repercussao-geral', '0.9'),
+                ('/atualizacoes', '0.8'),
+                ('/planos', '0.7'),
+                ('/sobre', '0.6'),
+            ):
+                loc = xml_escape(f'{base}{rota_hub}')
+                linhas.append(f'  <url><loc>{loc}</loc><priority>{prio}</priority></url>')
+            for sec_id in slugs['secoes']:
+                loc = xml_escape(f'{base}/titulo/{sec_id}')
+                linhas.append(f'  <url><loc>{loc}</loc><priority>0.9</priority></url>')
+            for disp_slug in slugs['dispositivos']:
+                loc = xml_escape(f'{base}/cf/{disp_slug}')
+                linhas.append(f'  <url><loc>{loc}</loc><priority>0.8</priority></url>')
         linhas.append('</urlset>')
         return Response('\n'.join(linhas) + '\n', mimetype='application/xml; charset=utf-8')
 

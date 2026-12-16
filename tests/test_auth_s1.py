@@ -70,13 +70,30 @@ class AuthFirebaseS1Test(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_paginas_auth_csp_escopado_e_paginas_publicas_sem_set_cookie(self):
-        # Páginas públicas NUNCA emitem Set-Cookie nem expõem gstatic na CSP
-        for rota_pub in ('/', '/titulo/titulo-1', '/cf/art-1-inc-iii'):
+        # Vitrine pública NUNCA emite Set-Cookie nem expõe gstatic na CSP
+        for rota_pub in ('/', '/planos', '/sobre', '/privacidade'):
             r_pub = self.client.get(rota_pub)
-            self.assertEqual(r_pub.status_code, 200)
+            self.assertEqual(r_pub.status_code, 200, rota_pub)
             self.assertNotIn('Set-Cookie', r_pub.headers)
             self.assertIn('public', r_pub.headers.get('Cache-Control', ''))
             self.assertNotIn('gstatic.com', r_pub.headers['Content-Security-Policy'])
+
+        # Modelo híbrido (ADR-0006): leitor e índices exigem conta gratuita
+        for rota_app in ('/titulo/titulo-1', '/cf/art-1-inc-iii', '/sumulas-vinculantes'):
+            r_app = self.client.get(rota_app, follow_redirects=False)
+            self.assertEqual(r_app.status_code, 302, rota_app)
+            self.assertIn('/entrar?proximo=', r_app.headers.get('Location', ''))
+            self.assertEqual(r_app.headers.get('Cache-Control'), 'private, no-store')
+
+        for rota_api in ('/api/busca?q=dignidade', '/api/dispositivos/item-4/timeline'):
+            r_api = self.client.get(rota_api)
+            self.assertEqual(r_api.status_code, 401, rota_api)
+            self.assertTrue(r_api.get_json().get('requer_login'))
+
+        # Confirmação de saída em /entrar?saiu=1
+        r_saiu = self.client.get('/entrar?saiu=1')
+        self.assertEqual(r_saiu.status_code, 200)
+        self.assertIn('Você saiu da sua conta com segurança.', r_saiu.get_data(as_text=True))
 
         # Páginas de auth têm Cache-Control private, no-store e CSP com origens Firebase
         for rota_auth, texto in (
