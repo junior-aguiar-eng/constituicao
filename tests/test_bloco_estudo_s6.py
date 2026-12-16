@@ -499,6 +499,28 @@ class RotasBlocoEstudoS6Test(unittest.TestCase):
             404,
         )
 
+    def test_previa_dispositivo_e_marcos_ec_no_titulo_s7_1(self):
+        self._entrar('tok-free')
+        r_prev = self.client.get('/api/dispositivos/art-1/previa')
+        self.assertEqual(r_prev.status_code, 200)
+        dados = r_prev.get_json()
+        self.assertEqual(dados['slug'], 'art-1')
+        self.assertIn('República Federativa do Brasil', dados['texto'])
+        self.assertEqual(len(dados['marcos_emenda']), 1)
+        self.assertEqual(dados['marcos_emenda'][0]['rotulo'], 'EC 90/2015')
+
+        self.assertEqual(
+            self.client.get('/api/dispositivos/slug-inexistente/previa').status_code,
+            404,
+        )
+
+        # Página do título exibe badge de EC e botão de filtro EC
+        r_tit = self.client.get('/titulo/titulo-1')
+        self.assertEqual(r_tit.status_code, 200)
+        html = r_tit.get_data(as_text=True)
+        self.assertIn('btn-filtro-ec', html)
+        self.assertIn('EC 90/2015', html)
+
     def test_progresso_por_titulo_e_global_s7_3(self):
         from constituicao.consultas import listar_secoes, obter_titulo
 

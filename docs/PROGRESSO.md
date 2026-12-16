@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 16/12/2026
-**Branch de referência:** `main` (`b8e5301`)
+**Branch de referência:** `main` (`055a8c9`, PR #33 em produção) / `feat/s7-1-ux-barra-remissoes-ec`
 
 ## Concluído
 
@@ -119,6 +119,13 @@
   - Consulta read-only `obter_remissoes_dispositivo` e rota `GET /api/dispositivos/<slug>/remissoes` unificando remissões explícitas da CF/88 (`citados` + `citado_por`) e conexões cruzadas via STF (`conexoes_stf`).
   - Painel inline de **Remissões** integrado à barra contextual (`conta_leitor.js` + `app.css`) com salto direto `/cf/<slug>`.
   - Verificação local aprovada: banco local migrado (`v2 → v3`), `ruff check`, `ruff format --check`, **98/98 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+- **Publicação S6 em produção (PR #33, `055a8c9`):**
+  - `firestore.rules` publicada com `marcacoes`, `estudados` e `cadernos`; banco de produção migrado `v2 → v3` preservando `/revisao` e enviado ao GCS (`sha256=e95d96a08fe9…`); Cloud Run (`constituicao-e-o-supremo-00015-vqf`), Cloud Run Job e Firebase Hosting publicados com **22/22 smoke checks aprovados**.
+- **S7.1 — UX da Barra Contextual, Prévia Inline de Remissões e Badges/Filtro de Emendas Constitucionais (PR #34, `c2679ad`):**
+  - Descoberta intuitiva da barra de estudo: botão discreto **`Estudar`** (`.btn-abrir-estudo`, agrupado em `.cf-no-acoes` com `.btn-timeline` quando existente) visível no hover/foco em desktop e sempre acessível em touch, além de `cursor: pointer`, destaque suave no hover e suporte completo ao `tipo_no = 'item_num'`.
+  - Prévia inline de remissões: nova rota read-only `GET /api/dispositivos/<slug>/previa` (`obter_previa_dispositivo` em `consultas.py`) e botão **`Ver texto aqui`** na gaveta de Remissões para expandir o texto do artigo citado sem sair do lugar (com cache em memória e link direto `Ir ao dispositivo ↗`).
+  - Marcos de Emenda Constitucional no texto da CF/88: `obter_titulo()` anexa `marcos_emenda` por dispositivo e `total_com_ec` por Título; cada dispositivo alterado exibe selo discreto (`EC 45/2004`, etc.) e o cabeçalho do Título traz o filtro **`Somente alterados por EC`** (`#btn-filtro-ec`).
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **99/99 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** (incluindo expansão inline da prévia de remissão) sem erros nem overflow.
 - **S7.2 — Enriquecimento com Espelhos Oficiais do STF (`SCHEMA_VERSION = 4`, branch `feat/s7-2-enriquecimento-espelhos-stf`):**
   - Incremento de `SCHEMA_VERSION` (`3 → 4`), coluna `julgados.relator_acordao` e migração explícita `v1/v2/v3 → v4` em `db.py`.
   - Novo módulo determinístico offline `src/constituicao/enriquecimento_stf.py` (100% idempotente, validação de domínio oficial `*.stf.jus.br`, formatação editorial `Min. ...`) cruzando `busca-espelhos-ac-stf.json`, `alternativas-pdfs-confirmadas-stf.json` e `acordaos-complementares-stf.json`.
