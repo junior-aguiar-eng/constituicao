@@ -205,10 +205,38 @@ def obter_titulo(
             (secao_id,),
         ).fetchall()
 
-    dispositivos = [_row_dispositivo(r) for r in disps_rows]
+        marcos_rows = db.execute(
+            """
+            SELECT m.dispositivo_id, m.rotulo, m.ano, m.numero, m.acao
+            FROM marcos_emenda m
+            JOIN dispositivos d ON d.id = m.dispositivo_id
+            WHERE d.secao_id = ?
+            ORDER BY m.ano ASC, m.numero ASC
+            """,
+            (secao_id,),
+        ).fetchall()
+
+    marcos_por_disp: dict[str, list[dict[str, Any]]] = {}
+    for mr in marcos_rows:
+        marcos_por_disp.setdefault(str(mr['dispositivo_id']), []).append(
+            {
+                'rotulo': mr['rotulo'],
+                'ano': int(mr['ano']),
+                'numero': int(mr['numero']),
+                'acao': mr['acao'],
+            }
+        )
+
+    dispositivos = []
+    for r in disps_rows:
+        item = _row_dispositivo(r)
+        item['marcos_emenda'] = marcos_por_disp.get(item['id'], [])
+        dispositivos.append(item)
+
     secao_atual = dict(secoes[idx_alvo])
     secao_atual['indice'] = idx_alvo + 1
     secao_atual['total_secoes'] = len(secoes)
+    secao_atual['total_com_ec'] = sum(1 for d in dispositivos if d['marcos_emenda'])
 
     anterior = secoes[idx_alvo - 1] if idx_alvo > 0 else None
     proximo = secoes[idx_alvo + 1] if idx_alvo < len(secoes) - 1 else None
@@ -1186,4 +1214,59 @@ def obter_remissoes_dispositivo(
         'citado_por': citado_por,
         'conexoes_stf': conexoes_stf,
         'total': len(citados) + len(citado_por) + len(conexoes_stf),
+    }
+
+
+def obter_previa_dispositivo(
+    identificador: str,
+    *,
+    caminho_banco: Path | None = None,
+) -> dict[str, Any] | None:
+    """Retorna texto integral e marcos de EC de um dispositivo para prévia inline (read-only)."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        row = db.execute(
+            """
+            SELECT
+                d.id,
+                d.slug,
+                d.secao_id,
+                s.rotulo_curto AS secao_rotulo,
+                d.rotulo_completo,
+                d.texto,
+                d.total_julgados
+            FROM dispositivos d
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE d.id = ? OR d.slug = ?
+            LIMIT 1
+            """,
+            (identificador, identificador),
+        ).fetchone()
+        if row is None:
+            return None
+        marcos = db.execute(
+            """
+            SELECT rotulo, ano, numero, acao
+            FROM marcos_emenda
+            WHERE dispositivo_id = ?
+            ORDER BY ano ASC, numero ASC
+            """,
+            (row['id'],),
+        ).fetchall()
+    return {
+        'id': row['id'],
+        'slug': row['slug'],
+        'secao_id': row['secao_id'],
+        'secao_rotulo': row['secao_rotulo'],
+        'rotulo_completo': row['rotulo_completo'],
+        'texto': row['texto'],
+        'total_julgados': int(row['total_julgados']),
+        'marcos_emenda': [
+            {
+                'rotulo': m['rotulo'],
+                'ano': int(m['ano']),
+                'numero': int(m['numero']),
+                'acao': m['acao'],
+            }
+            for m in marcos
+        ],
     }

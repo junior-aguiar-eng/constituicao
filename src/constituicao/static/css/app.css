@@ -1831,3 +1831,168 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   color: var(--suave, #56605a);
   line-height: 1.45;
 }
+
+/* ============================================================================
+   Etapa S7.1 — Descobrabilidade da barra, prévia inline de remissões e ECs
+   ============================================================================ */
+
+.cf-bloco[data-dispositivo-tipo="artigo"] > .cf-no .cf-texto,
+.cf-bloco[data-dispositivo-tipo="paragrafo"] > .cf-no .cf-texto,
+.cf-bloco[data-dispositivo-tipo="inciso"] > .cf-no .cf-texto,
+.cf-bloco[data-dispositivo-tipo="alinea"] > .cf-no .cf-texto,
+.cf-bloco[data-dispositivo-tipo="item_num"] > .cf-no .cf-texto,
+.cf-bloco[data-dispositivo-tipo="preambulo"] > .cf-no .cf-texto {
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 0.14s ease;
+}
+
+.cf-bloco[data-dispositivo-tipo="artigo"] > .cf-no:hover,
+.cf-bloco[data-dispositivo-tipo="paragrafo"] > .cf-no:hover,
+.cf-bloco[data-dispositivo-tipo="inciso"] > .cf-no:hover,
+.cf-bloco[data-dispositivo-tipo="alinea"] > .cf-no:hover,
+.cf-bloco[data-dispositivo-tipo="item_num"] > .cf-no:hover,
+.cf-bloco[data-dispositivo-tipo="preambulo"] > .cf-no:hover {
+  background: rgba(15, 76, 58, 0.03);
+  border-radius: 6px;
+}
+
+.cf-no-acoes {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-self: end;
+}
+
+.btn-abrir-estudo {
+  appearance: none;
+  background: transparent;
+  color: var(--suave, #56605a);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0;
+  justify-self: end;
+  transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cf-no:hover .btn-abrir-estudo,
+.cf-no:focus-within .btn-abrir-estudo,
+.cf-bloco.dispositivo-em-foco > .cf-no .btn-abrir-estudo {
+  opacity: 1;
+  border-color: var(--linha, #d9ddd4);
+  background: #ffffff;
+}
+
+.btn-abrir-estudo:hover {
+  color: var(--verde, #0f4c3a);
+  border-color: var(--verde, #0f4c3a);
+}
+
+.cf-ec-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.42rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ocre, #9a6922);
+  background: rgba(154, 105, 34, 0.1);
+  border: 1px solid rgba(154, 105, 34, 0.25);
+  border-radius: 999px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.btn-filtro-ec {
+  appearance: none;
+  background: #ffffff;
+  color: var(--ocre, #9a6922);
+  border: 1px solid rgba(154, 105, 34, 0.35);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-filtro-ec.ativo,
+.btn-filtro-ec[aria-pressed="true"] {
+  background: var(--ocre, #9a6922);
+  color: #ffffff;
+}
+
+.cf-arvore.filtro-somente-ec .cf-bloco[data-tem-ec="0"]:not(.tipo-capitulo):not(.tipo-secao):not(.tipo-subsecao) {
+  display: none;
+}
+
+.remissao-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+}
+
+.remissao-item-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.remissao-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.remissao-item-acoes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.remissao-previa-expandida {
+  padding: 0.55rem 0.7rem;
+  background: #ffffff;
+  border-left: 2px solid var(--verde, #0f4c3a);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--texto, #1f2421);
+}
+
+.remissao-previa-texto {
+  margin: 0;
+}
+
+.remissao-previa-ecs {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ocre, #9a6922);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .btn-abrir-estudo {
+    opacity: 0.85;
+    border-color: var(--linha, #d9ddd4);
+    background: #ffffff;
+  }
+}
+
+@media print {
+  .btn-abrir-estudo, .btn-filtro-ec {
+    display: none !important;
+  }
+}

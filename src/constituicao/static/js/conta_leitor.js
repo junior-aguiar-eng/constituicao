@@ -472,8 +472,38 @@
     'inciso',
     'alinea',
     'item',
+    'item_num',
     'preambulo',
   ]);
+
+  function injetarGatilhosEstudo() {
+    if (!arvore || !estadoConta.autenticado) return;
+    arvore.querySelectorAll('.cf-bloco[data-dispositivo-slug]').forEach((bloco) => {
+      const tipo = bloco.dataset.dispositivoTipo || '';
+      if (!TIPOS_ESTUDAVEIS.has(tipo)) return;
+      const noDiv = bloco.querySelector('.cf-no');
+      if (!noDiv || noDiv.querySelector('.btn-abrir-estudo')) return;
+      const btn = el('button', {
+        type: 'button',
+        class: 'btn-abrir-estudo',
+        'aria-label': `Abrir ferramentas de estudo de ${bloco.dataset.rotuloCompleto || ''}`,
+        title: 'Estudado, Favorito, Grifar, Nota, Caderno e Remissões',
+        text: 'Estudo',
+      });
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        abrirBarraContextual(bloco);
+      });
+      const btnTl = noDiv.querySelector('.btn-timeline');
+      if (btnTl) {
+        const grp = el('div', { class: 'cf-no-acoes' });
+        btnTl.insertAdjacentElement('beforebegin', grp);
+        grp.append(btn, btnTl);
+      } else {
+        noDiv.append(btn);
+      }
+    });
+  }
 
   function aplicarIndicadoresEstudo() {
     if (!arvore) return;
@@ -481,6 +511,7 @@
       const slug = bloco.dataset.dispositivoSlug || '';
       bloco.classList.toggle('dispositivo-estudado', estadoConta.estudados.has(slug));
     });
+    injetarGatilhosEstudo();
   }
 
   function fecharBarraContextual() {
@@ -699,6 +730,50 @@
   }
 
   const cacheRemissoes = new Map();
+  const cachePrevias = new Map();
+
+  async function alternarPreviaRemissao(slotPrevia, slug, btnPrevia) {
+    if (slotPrevia.childElementCount > 0) {
+      slotPrevia.replaceChildren();
+      btnPrevia.textContent = 'Ver texto aqui';
+      btnPrevia.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    btnPrevia.disabled = true;
+    btnPrevia.textContent = 'Carregando…';
+    try {
+      let dados = cachePrevias.get(slug);
+      if (!dados) {
+        const resp = await fetch(`/api/dispositivos/${encodeURIComponent(slug)}/previa`, {
+          credentials: 'same-origin',
+        });
+        if (!resp.ok) {
+          btnPrevia.textContent = 'Indisponível';
+          return;
+        }
+        dados = await resp.json();
+        cachePrevias.set(slug, dados);
+      }
+      const box = el(
+        'div',
+        { class: 'remissao-previa-expandida' },
+        el('p', { class: 'remissao-previa-texto', text: dados.texto || '' }),
+        dados.marcos_emenda && dados.marcos_emenda.length
+          ? el('p', {
+              class: 'remissao-previa-ecs',
+              text: `Emendas: ${dados.marcos_emenda.map((m) => m.rotulo).join(' · ')}`,
+            })
+          : null,
+      );
+      slotPrevia.replaceChildren(box);
+      btnPrevia.textContent = 'Ocultar texto';
+      btnPrevia.setAttribute('aria-expanded', 'true');
+    } catch {
+      btnPrevia.textContent = 'Erro ao carregar';
+    } finally {
+      btnPrevia.disabled = false;
+    }
+  }
 
   async function renderizarGavetaRemissoes(slot, slug, btnRemissoes) {
     slot.replaceChildren(
@@ -738,17 +813,37 @@
             tipo === 'stf'
               ? `${it.secao_rotulo} · ${it.compartilhados} ${it.compartilhados === 1 ? 'julgado' : 'julgados'} em comum`
               : `${it.secao_rotulo}${it.trecho_citado ? ` · ${it.trecho_citado}` : ''}`;
+          const slotPrevia = el('div', { class: 'remissao-previa-slot' });
+          const btnPrevia = el('button', {
+            type: 'button',
+            class: 'btn-acao-discreta btn-previa-remissao',
+            'aria-expanded': 'false',
+            text: 'Ver texto aqui',
+          });
+          btnPrevia.addEventListener('click', () =>
+            alternarPreviaRemissao(slotPrevia, it.slug, btnPrevia),
+          );
+          const linkAbrir = el('a', {
+            href: `/cf/${encodeURIComponent(it.slug)}`,
+            class: 'btn-acao-discreta',
+            text: 'Abrir na CF/88 →',
+          });
           ul.append(
             el(
               'li',
-              {},
+              { class: 'remissao-item-card' },
               el(
-                'a',
-                { href: `/cf/${encodeURIComponent(it.slug)}`, class: 'remissao-item-link' },
-                el('strong', { text: it.rotulo_completo }),
-                el('span', { class: 'remissao-item-meta', text: meta }),
-                it.previa ? el('span', { class: 'remissao-item-previa', text: it.previa }) : null,
+                'div',
+                { class: 'remissao-item-topo' },
+                el(
+                  'div',
+                  { class: 'remissao-item-info' },
+                  el('strong', { text: it.rotulo_completo }),
+                  el('span', { class: 'remissao-item-meta', text: meta }),
+                ),
+                el('div', { class: 'remissao-item-acoes' }, btnPrevia, linkAbrir),
               ),
+              slotPrevia,
             ),
           );
         });
@@ -993,6 +1088,15 @@
   }
 
   if (arvore) {
+    const btnFiltroEc = document.getElementById('btn-filtro-ec');
+    if (btnFiltroEc) {
+      btnFiltroEc.addEventListener('click', () => {
+        const ativo = arvore.classList.toggle('filtro-somente-ec');
+        btnFiltroEc.setAttribute('aria-pressed', String(ativo));
+        btnFiltroEc.classList.toggle('ativo', ativo);
+      });
+    }
+
     arvore.addEventListener('click', (ev) => {
       if (!estadoConta.autenticado) return;
       const textoAlvo = ev.target.closest('.cf-texto');
