@@ -8,9 +8,13 @@ from google.cloud import firestore
 
 from .modelos import (
     Alerta,
+    Caderno,
+    Estudado,
     EventoStripe,
     ExplicacaoIACache,
     Favorito,
+    ItemCaderno,
+    Marcacao,
     Nota,
     OrgB2B,
     RegistroAuditoriaAdmin,
@@ -24,6 +28,7 @@ from .repositorio import (
     CircuitBreakerIAError,
     CotaIAEsgotadaError,
     LimitePlanoExcedidoError,
+    RecursoNaoEncontradoError,
     calcular_novo_pro_ate,
     evento_stripe_bloqueado,
     incrementos_geracao_ia,
@@ -101,7 +106,15 @@ class RepositorioFirestore:
 
     def excluir_usuario_completo(self, uid: str) -> None:
         ref = self._ref_usuario(uid)
-        for sub in ('favoritos', 'notas', 'alertas', 'uso_ia'):
+        for sub in (
+            'favoritos',
+            'notas',
+            'alertas',
+            'uso_ia',
+            'marcacoes',
+            'estudados',
+            'cadernos',
+        ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
         ref.delete()
@@ -172,6 +185,155 @@ class RepositorioFirestore:
 
     def remover_alerta(self, uid: str, alerta_id: str) -> None:
         self._ref_usuario(uid).collection('alertas').document(alerta_id).delete()
+
+    def listar_marcacoes(self, uid: str, *, secao_id: str | None = None) -> list[Marcacao]:
+        col: Any = self._ref_usuario(uid).collection('marcacoes')
+        if secao_id:
+            col = col.where(filter=firestore.FieldFilter('secao_id', '==', secao_id))
+        itens = [Marcacao.from_dict(d.to_dict() or {}) for d in col.stream()]
+        itens.sort(key=lambda m: (m.dispositivo_slug, m.posicao_inicio))
+        return itens
+
+    def salvar_marcacao(
+        self,
+        uid: str,
+        marcacao: Marcacao,
+        *,
+        limite: int | None,
+        substituir_ids: list[str] | None = None,
+    ) -> Marcacao:
+        col = self._ref_usuario(uid).collection('marcacoes')
+        remover_ids = [mid for mid in (substituir_ids or []) if mid and mid != marcacao.id]
+        if limite is not None:
+            existentes = [d.id for d in col.stream()]
+            restantes = [eid for eid in existentes if eid not in remover_ids]
+            if marcacao.id not in restantes and len(restantes) >= limite:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite} grifos do plano atual atingido.'
+                )
+        for mid in remover_ids:
+            col.document(mid).delete()
+        marcacao.atualizado_em = agora_utc_iso()
+        col.document(marcacao.id).set(marcacao.to_dict())
+        return marcacao
+
+    def atualizar_cor_marcacao(self, uid: str, marcacao_id: str, cor: str) -> Marcacao:
+        doc_ref = self._ref_usuario(uid).collection('marcacoes').document(marcacao_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise RecursoNaoEncontradoError('Marcação não encontrada.')
+        atual = Marcacao.from_dict(snap.to_dict() or {})
+        validada = Marcacao(
+            id=atual.id,
+            dispositivo_slug=atual.dispositivo_slug,
+            secao_id=atual.secao_id,
+            rotulo_completo=atual.rotulo_completo,
+            posicao_inicio=atual.posicao_inicio,
+            posicao_fim=atual.posicao_fim,
+            texto_selecionado=atual.texto_selecionado,
+            cor=cor,
+            criado_em=atual.criado_em,
+            atualizado_em=agora_utc_iso(),
+        )
+        doc_ref.set(validada.to_dict())
+        return validada
+
+    def remover_marcacao(self, uid: str, marcacao_id: str) -> None:
+        self._ref_usuario(uid).collection('marcacoes').document(marcacao_id).delete()
+
+    def listar_estudados(self, uid: str, *, secao_id: str | None = None) -> list[Estudado]:
+        col: Any = self._ref_usuario(uid).collection('estudados')
+        if secao_id:
+            col = col.where(filter=firestore.FieldFilter('secao_id', '==', secao_id))
+        itens = [Estudado.from_dict(d.to_dict() or {}) for d in col.stream()]
+        itens.sort(key=lambda e: e.estudado_em, reverse=True)
+        return itens
+
+    def alternar_estudado(self, uid: str, estudado: Estudado) -> bool:
+        doc_ref = self._ref_usuario(uid).collection('estudados').document(estudado.dispositivo_slug)
+        if doc_ref.get().exists:
+            doc_ref.delete()
+            return False
+        estudado.estudado_em = agora_utc_iso()
+        doc_ref.set(estudado.to_dict())
+        return True
+
+    def listar_cadernos(self, uid: str) -> list[Caderno]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('cadernos')
+            .order_by('atualizado_em', direction=firestore.Query.DESCENDING)
+            .stream()
+        )
+        return [Caderno.from_dict(d.to_dict() or {}) for d in docs]
+
+    def obter_caderno(self, uid: str, caderno_id: str) -> Caderno | None:
+        snap = self._ref_usuario(uid).collection('cadernos').document(caderno_id).get()
+        if not snap.exists:
+            return None
+        return Caderno.from_dict(snap.to_dict() or {})
+
+    def criar_caderno(self, uid: str, caderno: Caderno, *, limite_cadernos: int) -> Caderno:
+        col = self._ref_usuario(uid).collection('cadernos')
+        doc_ref = col.document(caderno.id)
+        if not doc_ref.get().exists:
+            total = sum(1 for _ in col.limit(limite_cadernos).stream())
+            if total >= limite_cadernos:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite_cadernos} cadernos do plano atual atingido.'
+                )
+        caderno.atualizado_em = agora_utc_iso()
+        doc_ref.set(caderno.to_dict())
+        return caderno
+
+    def renomear_caderno(self, uid: str, caderno_id: str, titulo: str) -> Caderno:
+        doc_ref = self._ref_usuario(uid).collection('cadernos').document(caderno_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise RecursoNaoEncontradoError('Caderno não encontrado.')
+        atual = Caderno.from_dict(snap.to_dict() or {})
+        novo = Caderno(
+            id=atual.id,
+            titulo=titulo,
+            itens=atual.itens,
+            criado_em=atual.criado_em,
+            atualizado_em=agora_utc_iso(),
+        )
+        doc_ref.set(novo.to_dict())
+        return novo
+
+    def remover_caderno(self, uid: str, caderno_id: str) -> None:
+        self._ref_usuario(uid).collection('cadernos').document(caderno_id).delete()
+
+    def adicionar_item_caderno(
+        self, uid: str, caderno_id: str, item: ItemCaderno, *, limite_itens: int
+    ) -> Caderno:
+        doc_ref = self._ref_usuario(uid).collection('cadernos').document(caderno_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise RecursoNaoEncontradoError('Caderno não encontrado.')
+        atual = Caderno.from_dict(snap.to_dict() or {})
+        if any(i.dispositivo_slug == item.dispositivo_slug for i in atual.itens):
+            return atual
+        if len(atual.itens) >= limite_itens:
+            raise LimitePlanoExcedidoError(
+                f'Limite de {limite_itens} dispositivos por caderno atingido.'
+            )
+        atual.itens.append(item)
+        atual.atualizado_em = agora_utc_iso()
+        doc_ref.set(atual.to_dict())
+        return atual
+
+    def remover_item_caderno(self, uid: str, caderno_id: str, dispositivo_slug: str) -> Caderno:
+        doc_ref = self._ref_usuario(uid).collection('cadernos').document(caderno_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise RecursoNaoEncontradoError('Caderno não encontrado.')
+        atual = Caderno.from_dict(snap.to_dict() or {})
+        atual.itens = [i for i in atual.itens if i.dispositivo_slug != dispositivo_slug]
+        atual.atualizado_em = agora_utc_iso()
+        doc_ref.set(atual.to_dict())
+        return atual
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         snap = self._ref_usuario(uid).collection('uso_ia').document(competencia).get()

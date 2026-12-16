@@ -151,16 +151,24 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         ),
                     )
 
-                    # 1. Abre capa editorial na raiz / e navega para Título I
+                    # 1. Abre capa editorial na raiz / (pública) e autentica leitor (ADR-0006)
                     page.goto(f'{base_url}/', wait_until='networkidle')
                     assert 'Constituição e o Supremo' in page.locator('.marca-nome').inner_text()
                     assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
                     assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/capa')
 
+                    resp_leitor = page.request.post(
+                        f'{base_url}/api/auth/sessao',
+                        data={'idToken': 'tok-playwright-e2e', 'aceitouTermos': True},
+                        headers={'X-Requested-With': 'fetch'},
+                    )
+                    assert resp_leitor.status == 200
+
                     page.locator('.capa-acoes .btn-proximo-titulo').click()
                     page.wait_for_load_state('networkidle')
                     assert '/titulo/titulo-1' in page.url, f'URL inesperada: {page.url}'
+                    assert '/entrar' not in page.url, f'Redirecionamento indevido: {page.url}'
                     assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
                     assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/titulo-1')
@@ -301,6 +309,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                             page.screenshot(path=str(salvar_screenshots / 'desktop-ec.png'))
 
                     # 7. Painel editorial protegido (/revisao/entrar -> /revisao)
+                    context.clear_cookies()
                     page.goto(f'{base_url}/revisao', wait_until='networkidle')
                     assert '/revisao/entrar' in page.url
                     _checar_sem_overflow(page, f'{nome_vp}/revisao-login')
@@ -322,6 +331,9 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     for rota_conta in (
                         '/conta',
                         '/conta/favoritos',
+                        '/conta/cadernos',
+                        '/conta/estudados',
+                        '/conta/grifos',
                         '/conta/notas',
                         '/conta/alertas',
                         '/conta/privacidade',
@@ -354,6 +366,47 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     if salvar_screenshots:
                         selo.evaluate("el => el.scrollIntoView({block: 'center'})")
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}-ia.png'))
+
+                    # 8c. Barra contextual de estudo (S6.1) e grifo E2E (S6.2) sem overflow
+                    bloco_estudo = page.locator('.cf-bloco[data-dispositivo-tipo="artigo"]').first
+                    bloco_estudo.locator('.cf-texto').click()
+                    barra_estudo = bloco_estudo.locator('.barra-estudo-contextual')
+                    expect(barra_estudo).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/barra-estudo-contextual')
+
+                    barra_estudo.locator('.btn-estudo-grifar').click()
+                    bloco_estudo.locator('.cf-texto').evaluate(
+                        """el => {
+                            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                            let n = walker.nextNode();
+                            while (n && n.textContent.trim().length < 5) n = walker.nextNode();
+                            if (!n) return;
+                            const r = document.createRange();
+                            r.setStart(n, 0);
+                            r.setEnd(n, Math.min(8, n.textContent.length));
+                            const s = window.getSelection();
+                            s.removeAllRanges();
+                            s.addRange(r);
+                            el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+                        }"""
+                    )
+                    pop_conf = page.locator('.cf-grifo-popover')
+                    expect(pop_conf).to_be_visible()
+                    pop_conf.locator('button', has_text='Grifar').click()
+                    mark_el = bloco_estudo.locator('mark.cf-grifo').first
+                    expect(mark_el).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/grifo-criado')
+                    mark_el.click()
+                    page.locator('.cf-grifo-popover .cf-grifo-remover').click()
+                    expect(bloco_estudo.locator('mark.cf-grifo')).to_have_count(0)
+
+                    # 8d. Painel inline de Remissões (S6.3) sem overflow
+                    barra_estudo.locator('.btn-estudo-remissoes').click()
+                    expect(bloco_estudo.locator('.gaveta-remissoes')).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/gaveta-remissoes')
+
+                    barra_estudo.locator('.btn-estudo-fechar').click()
+                    expect(barra_estudo).to_be_hidden()
 
                     # 9. Painel do proprietário (/admin* como owner)
                     resp_owner = page.request.post(

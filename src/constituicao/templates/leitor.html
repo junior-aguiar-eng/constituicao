@@ -150,7 +150,7 @@
         </div>
       </header>
 
-      <div class="cf-arvore" id="cf-arvore">
+      <div class="cf-arvore" id="cf-arvore" data-secao-id="{{ secao.id }}">
         {% for no in dispositivos %}
           {% if no.tipo_no not in ['titulo', 'adct'] %}
           {% set lead, resto = partir_texto_dispositivo(no.texto, no.tipo_no) %}
@@ -231,6 +231,7 @@
 
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
   <script src="{{ asset_url('js/app.js') }}" defer></script>
+  <script src="{{ asset_url('js/grifos.js') }}" defer></script>
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
 </body>
 </html>

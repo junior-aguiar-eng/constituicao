@@ -47,6 +47,7 @@ from .consultas import (
     listar_temas_repercussao_geral,
     obter_dispositivo_por_slug,
     obter_estatisticas_gerais,
+    obter_remissoes_dispositivo,
     obter_timeline_dispositivo,
     obter_titulo,
 )
@@ -1246,6 +1247,15 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     @app.get('/api/secoes')
     def api_secoes() -> Response:
         return jsonify({'secoes': listar_secoes(caminho_banco=db_path())})
+
+    @app.get('/api/dispositivos/<identificador>/remissoes')
+    def api_remissoes_dispositivo(identificador: str) -> tuple[Response, int] | Response:
+        dados = obter_remissoes_dispositivo(identificador.strip(), caminho_banco=db_path())
+        if dados is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+        return jsonify(dados)
 
     @app.get('/api/dispositivos/<identificador>/timeline')
     def api_timeline(identificador: str) -> tuple[Response, int] | Response:

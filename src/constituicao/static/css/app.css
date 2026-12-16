@@ -363,7 +363,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .btn-timeline .seta { font-size: .7rem; opacity: .8; margin-left: .1rem; }
 
 /* Linha do Tempo Inline */
-.inline-tl { display: grid; }
+.inline-tl { display: grid; grid-template-columns: minmax(0, 1fr); }
 .inline-tl-topo {
   position: sticky;
   top: var(--topo-h);
@@ -742,6 +742,8 @@ h1, h2, h3, h4, p { margin: 0; }
   flex-wrap: wrap;
   align-items: center;
   gap: .4rem;
+  min-width: 0;
+  max-width: 100%;
 }
 .btn-acao-discreta {
   display: inline-flex;
@@ -762,7 +764,7 @@ h1, h2, h3, h4, p { margin: 0; }
   body { background: #fff; color: #000; font-size: 11pt; }
   .topo, .sumario, .painel-backdrop, .inline-tl-controles, .inline-tl-rodape,
   .inline-tl-topo-acoes, .tl-acoes-ficha, .btn-timeline, .fim-titulo, .rodape-links,
-  .pular, .indice-busca, .indice-paginacao {
+  .barra-estudo-wrap, .pular, .indice-busca, .indice-paginacao {
     display: none !important;
   }
   .workspace, .editorial-wrap { max-width: none; padding: 0; display: block; }
@@ -1494,4 +1496,338 @@ h1, h2, h3, h4, p { margin: 0; }
 @media (max-width: 480px) {
   .ia-bloco-explicacao { padding: .75rem .6rem; }
   .ia-ficha-tecnica { padding: .6rem; }
+}
+
+/* ============================================================================
+   Etapa S6.1 — Barra contextual sóbria de estudo, Estudado e Cadernos
+   ============================================================================ */
+
+.cf-bloco.dispositivo-estudado > .cf-no .cf-texto {
+  border-left: 2px solid var(--verde);
+  padding-left: 0.65rem;
+}
+
+.cf-bloco.dispositivo-em-foco > .cf-no {
+  background: rgba(15, 76, 58, 0.035);
+  border-radius: 6px;
+}
+
+.barra-estudo-wrap {
+  margin: 0.45rem 0 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.barra-estudo-contextual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+}
+
+.btn-estudo {
+  appearance: none;
+  background: #ffffff;
+  color: var(--texto, #1f2421);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-estudo:hover {
+  border-color: var(--verde, #0f4c3a);
+  color: var(--verde, #0f4c3a);
+}
+
+.btn-estudo.ativo,
+.btn-estudo[aria-pressed="true"] {
+  background: rgba(15, 76, 58, 0.08);
+  border-color: var(--verde, #0f4c3a);
+  color: var(--verde, #0f4c3a);
+  font-weight: 600;
+}
+
+.btn-estudo-fechar {
+  margin-left: auto;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.gaveta-estudo-painel,
+.gaveta-estudo-aviso {
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.gaveta-estudo-aviso {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  color: var(--suave, #56605a);
+}
+
+.gaveta-cadernos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.caderno-opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.caderno-opcao-titulo {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.caderno-opcao-meta {
+  font-size: 0.76rem;
+  color: var(--suave, #56605a);
+}
+
+.gaveta-cadernos-form {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.gaveta-cadernos-form input {
+  flex: 1;
+  min-width: 12rem;
+  padding: 0.38rem 0.6rem;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.gaveta-cadernos-vazio,
+.gaveta-cadernos-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--suave, #56605a);
+}
+
+.gaveta-cadernos-link {
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--verde, #0f4c3a);
+  text-decoration: none;
+}
+
+.conta-caderno-card {
+  align-items: flex-start;
+}
+
+.conta-caderno-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.conta-caderno-itens {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.conta-caderno-itens li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+}
+
+@media (max-width: 480px) {
+  .barra-estudo-contextual {
+    padding: 0.4rem 0.5rem;
+    gap: 0.35rem;
+  }
+  .btn-estudo {
+    font-size: 0.76rem;
+    padding: 0.28rem 0.52rem;
+  }
+  .gaveta-cadernos-form input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+   Etapa S6.2 — Motor de Grifos / Marcações (paleta editorial sóbria)
+   ============================================================================ */
+
+mark.cf-grifo {
+  background-color: #f6edc2;
+  color: inherit;
+  padding: 0.04em 0.14em;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+mark.cf-grifo[data-cor="palha"] { background-color: #f6edc2; }
+mark.cf-grifo[data-cor="salvia"] { background-color: #d9efe5; }
+mark.cf-grifo[data-cor="nevoa"] { background-color: #dcebf7; }
+mark.cf-grifo[data-cor="terracota"] { background-color: #f7dfd9; }
+mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
+
+.cf-bloco.modo-grifar-ativo > .cf-no .cf-texto {
+  cursor: text;
+  outline: 1px dashed rgba(15, 76, 58, 0.35);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.cf-grifo-popover {
+  position: fixed;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 20, 0.12);
+}
+
+.cf-grifo-cores {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.cf-grifo-cor-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.cf-grifo-cor-btn:hover {
+  transform: scale(1.1);
+}
+
+.cf-grifo-cor-btn.ativa {
+  border-color: var(--verde, #0f4c3a);
+}
+
+.cf-grifo-cor-btn.bloqueada {
+  opacity: 0.45;
+}
+
+.cf-grifo-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.55rem 0.9rem;
+  background: #ffffff;
+  color: var(--texto, #1f2421);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 20, 0.12);
+  font-size: 0.84rem;
+}
+
+.conta-grifo-trecho {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* ============================================================================
+   Etapa S6.3 — Painel inline de Remissões internas da CF/88 + STF
+   ============================================================================ */
+
+.gaveta-remissoes {
+  gap: 0.75rem;
+}
+
+.remissoes-grupo h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--verde, #0f4c3a);
+}
+
+.remissoes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.remissao-item-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  color: var(--texto, #1f2421);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.remissao-item-link:hover {
+  border-color: var(--verde, #0f4c3a);
+}
+
+.remissao-item-meta {
+  font-size: 0.76rem;
+  color: var(--ocre, #9a6922);
+  font-weight: 500;
+}
+
+.remissao-item-previa {
+  font-size: 0.82rem;
+  color: var(--suave, #56605a);
+  line-height: 1.45;
 }

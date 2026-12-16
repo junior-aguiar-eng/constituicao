@@ -52,6 +52,32 @@ CREATE INDEX IF NOT EXISTS idx_marcos_emenda_disp ON marcos_emenda(dispositivo_i
 CREATE INDEX IF NOT EXISTS idx_verificacao_links_estado ON verificacao_links(estado, verificado_em);
 """
 
+SCHEMA_V3_EXTRA_SQL = """
+CREATE TABLE IF NOT EXISTS remissoes_internas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    origem_id TEXT NOT NULL REFERENCES dispositivos(id) ON DELETE CASCADE,
+    destino_id TEXT NOT NULL REFERENCES dispositivos(id) ON DELETE CASCADE,
+    trecho_citado TEXT NOT NULL,
+    UNIQUE(origem_id, destino_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_remissoes_origem ON remissoes_internas(origem_id);
+CREATE INDEX IF NOT EXISTS idx_remissoes_destino ON remissoes_internas(destino_id);
+"""
+
+RE_ART_CABECALHO = re.compile(r'^\s*Art\.?\s*\d+[º°]?(?:-[A-Z])?\b', re.IGNORECASE)
+RE_ART_NUM_ROTULO = re.compile(r'Art\.?\s*(\d+)[º°]?(?:-([A-Z]))?', re.IGNORECASE)
+RE_REMISSAO_ART = re.compile(
+    r'\b(arts?\.?\s*\d+[º°]?(?:-[A-Z])?(?:\s*(?:,|e)\s*\d+[º°]?(?:-[A-Z])?)*)',
+    re.IGNORECASE,
+)
+RE_NUM_NA_REMISSAO = re.compile(r'(\d+)[º°]?(?:-([A-Z]))?', re.IGNORECASE)
+RE_LEI_EXTERNA_POS = re.compile(
+    r'^\s*(?:,\s*[^.;]{0,35})?\s*(?:da|do|de)\s+'
+    r'(?:Lei|Decreto|C[óo]digo|Emenda|Medida\s+Provis[óo]ria|Resolu[çc][ãa]o|Ato\s+Institucional)',
+    re.IGNORECASE,
+)
+
 SCHEMA_SQL = (
     """
 CREATE TABLE IF NOT EXISTS secoes (
@@ -207,6 +233,7 @@ CREATE INDEX IF NOT EXISTS idx_vigilancia_candidatos_estado
     ON vigilancia_candidatos(estado, prioridade);
 """
     + SCHEMA_V2_EXTRA_SQL
+    + SCHEMA_V3_EXTRA_SQL
 )
 
 
@@ -247,6 +274,74 @@ def extrair_marcos_emenda(texto: str) -> list[dict[str, object]]:
             )
     encontrados.sort(key=lambda m: (int(m['ano']), int(m['numero'])))
     return encontrados
+
+
+def _chave_artigo(numero: str, sufixo: str | None = None) -> str:
+    base = str(int(numero))
+    return f'{base}-{sufixo.lower()}' if sufixo else base
+
+
+def extrair_remissoes_internas(
+    dispositivos: list[dict[str, object]],
+) -> list[tuple[str, str, str]]:
+    """Extrai remissões internas explícitas da própria CF/88 (100% determinístico).
+
+    Retorna tuplas únicas `(origem_id, destino_id, trecho_citado)` sem auto-referências
+    e ignorando citações a artigos de leis/emendas externas.
+    """
+    artigos_cf: dict[str, str] = {}
+    artigos_adct: dict[str, str] = {}
+
+    for d in dispositivos:
+        if str(d.get('tipo_no') or '') != 'artigo':
+            continue
+        fonte_rotulo = str(d.get('rotulo') or d.get('texto') or '')
+        m = RE_ART_NUM_ROTULO.search(fonte_rotulo)
+        if not m:
+            continue
+        chave = _chave_artigo(m.group(1), m.group(2))
+        if str(d.get('secao_id') or '') == 'adct':
+            artigos_adct.setdefault(chave, str(d['id']))
+        else:
+            artigos_cf.setdefault(chave, str(d['id']))
+
+    remissoes: list[tuple[str, str, str]] = []
+    vistos: set[tuple[str, str]] = set()
+
+    for d in dispositivos:
+        origem_id = str(d['id'])
+        secao_origem = str(d.get('secao_id') or '')
+        texto = str(d.get('texto') or '')
+        if not texto:
+            continue
+        # Remove o próprio cabeçalho "Art. Nº" para não gerar auto-remissão
+        corpo = RE_ART_CABECALHO.sub('', texto, count=1)
+        # Remove parênteses de Emendas Constitucionais (ex.: "Redação dada pela EC...")
+        corpo = RE_BLOCO_EC.sub(' ', corpo)
+
+        for match in RE_REMISSAO_ART.finditer(corpo):
+            trecho = re.sub(r'\s+', ' ', match.group(1)).strip()
+            cauda = corpo[match.end() : match.end() + 70]
+            if RE_LEI_EXTERNA_POS.search(cauda):
+                continue
+            eh_adct_explicit = bool(
+                re.search(r'^\s*(?:do\s+)?(?:ADCT|Ato\s+das\s+Disposi)', cauda, re.IGNORECASE)
+            )
+            mapa = artigos_adct if (eh_adct_explicit or secao_origem == 'adct') else artigos_cf
+            for nm in RE_NUM_NA_REMISSAO.finditer(trecho):
+                chave = _chave_artigo(nm.group(1), nm.group(2))
+                destino_id = mapa.get(chave) or (
+                    artigos_cf.get(chave) if secao_origem == 'adct' else None
+                )
+                if not destino_id or destino_id == origem_id:
+                    continue
+                par = (origem_id, destino_id)
+                if par in vistos:
+                    continue
+                vistos.add(par)
+                remissoes.append((origem_id, destino_id, trecho[:80]))
+
+    return remissoes
 
 
 def caminho_banco_padrao() -> Path:
@@ -311,32 +406,51 @@ def migrar_banco(caminho: Path) -> tuple[int, int]:
         versao_origem = int(db.execute('PRAGMA user_version').fetchone()[0])
         if versao_origem == SCHEMA_VERSION:
             return versao_origem, SCHEMA_VERSION
-        if versao_origem == 1:
+        if versao_origem in {1, 2}:
             db.execute('BEGIN IMMEDIATE')
             try:
-                db.executescript(SCHEMA_V2_EXTRA_SQL)
-                rows = db.execute('SELECT id, texto FROM dispositivos').fetchall()
-                marcos: list[tuple[str, int, int, str, str, str]] = []
-                for r in rows:
-                    for m in extrair_marcos_emenda(str(r['texto'])):
-                        marcos.append(
-                            (
-                                str(r['id']),
-                                int(m['numero']),
-                                int(m['ano']),
-                                str(m['rotulo']),
-                                str(m['acao']),
-                                str(m['texto_original']),
+                if versao_origem == 1:
+                    db.executescript(SCHEMA_V2_EXTRA_SQL)
+                    rows = db.execute('SELECT id, texto FROM dispositivos').fetchall()
+                    marcos: list[tuple[str, int, int, str, str, str]] = []
+                    for r in rows:
+                        for m in extrair_marcos_emenda(str(r['texto'])):
+                            marcos.append(
+                                (
+                                    str(r['id']),
+                                    int(m['numero']),
+                                    int(m['ano']),
+                                    str(m['rotulo']),
+                                    str(m['acao']),
+                                    str(m['texto_original']),
+                                )
                             )
+                    db.executemany(
+                        """
+                        INSERT OR IGNORE INTO marcos_emenda (
+                            dispositivo_id, numero, ano, rotulo, acao, texto_original
                         )
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        marcos,
+                    )
+
+                db.executescript(SCHEMA_V3_EXTRA_SQL)
+                rows_disp = [
+                    dict(r)
+                    for r in db.execute(
+                        'SELECT id, secao_id, tipo_no, rotulo, texto FROM dispositivos'
+                    ).fetchall()
+                ]
+                remissoes = extrair_remissoes_internas(rows_disp)
                 db.executemany(
                     """
-                    INSERT OR IGNORE INTO marcos_emenda (
-                        dispositivo_id, numero, ano, rotulo, acao, texto_original
+                    INSERT OR IGNORE INTO remissoes_internas (
+                        origem_id, destino_id, trecho_citado
                     )
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?)
                     """,
-                    marcos,
+                    remissoes,
                 )
                 db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
                 db.commit()

@@ -9,9 +9,13 @@ from typing import Any, Protocol
 
 from .modelos import (
     Alerta,
+    Caderno,
+    Estudado,
     EventoStripe,
     ExplicacaoIACache,
     Favorito,
+    ItemCaderno,
+    Marcacao,
     Nota,
     OrgB2B,
     RegistroAuditoriaAdmin,
@@ -122,6 +126,31 @@ class RepositorioContas(Protocol):
     def salvar_alerta(self, uid: str, alerta: Alerta, *, limite: int) -> Alerta: ...
     def remover_alerta(self, uid: str, alerta_id: str) -> None: ...
 
+    def listar_marcacoes(self, uid: str, *, secao_id: str | None = None) -> list[Marcacao]: ...
+    def salvar_marcacao(
+        self,
+        uid: str,
+        marcacao: Marcacao,
+        *,
+        limite: int | None,
+        substituir_ids: list[str] | None = None,
+    ) -> Marcacao: ...
+    def atualizar_cor_marcacao(self, uid: str, marcacao_id: str, cor: str) -> Marcacao: ...
+    def remover_marcacao(self, uid: str, marcacao_id: str) -> None: ...
+
+    def listar_estudados(self, uid: str, *, secao_id: str | None = None) -> list[Estudado]: ...
+    def alternar_estudado(self, uid: str, estudado: Estudado) -> bool: ...
+
+    def listar_cadernos(self, uid: str) -> list[Caderno]: ...
+    def obter_caderno(self, uid: str, caderno_id: str) -> Caderno | None: ...
+    def criar_caderno(self, uid: str, caderno: Caderno, *, limite_cadernos: int) -> Caderno: ...
+    def renomear_caderno(self, uid: str, caderno_id: str, titulo: str) -> Caderno: ...
+    def remover_caderno(self, uid: str, caderno_id: str) -> None: ...
+    def adicionar_item_caderno(
+        self, uid: str, caderno_id: str, item: ItemCaderno, *, limite_itens: int
+    ) -> Caderno: ...
+    def remover_item_caderno(self, uid: str, caderno_id: str, dispositivo_slug: str) -> Caderno: ...
+
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA: ...
     def reservar_cota_ia(
         self, uid: str, competencia: str, chave_julgado: str, *, limite: int
@@ -193,6 +222,9 @@ class RepositorioMemoria:
         self._favoritos: dict[str, dict[str, Favorito]] = {}
         self._notas: dict[str, dict[str, Nota]] = {}
         self._alertas: dict[str, dict[str, Alerta]] = {}
+        self._marcacoes: dict[str, dict[str, Marcacao]] = {}
+        self._estudados: dict[str, dict[str, Estudado]] = {}
+        self._cadernos: dict[str, dict[str, Caderno]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
         self._cache_ia: dict[str, ExplicacaoIACache] = {}
         self._metricas_ia: dict[str, dict[str, Any]] = {}
@@ -249,6 +281,9 @@ class RepositorioMemoria:
             self._favoritos.pop(uid, None)
             self._notas.pop(uid, None)
             self._alertas.pop(uid, None)
+            self._marcacoes.pop(uid, None)
+            self._estudados.pop(uid, None)
+            self._cadernos.pop(uid, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
             for k in chaves_uso:
                 self._uso_ia.pop(k, None)
@@ -311,6 +346,153 @@ class RepositorioMemoria:
     def remover_alerta(self, uid: str, alerta_id: str) -> None:
         with self._lock:
             self._alertas.get(uid, {}).pop(alerta_id, None)
+
+    def listar_marcacoes(self, uid: str, *, secao_id: str | None = None) -> list[Marcacao]:
+        with self._lock:
+            itens = [
+                copy.deepcopy(m)
+                for m in self._marcacoes.get(uid, {}).values()
+                if not secao_id or m.secao_id == secao_id
+            ]
+        itens.sort(key=lambda m: (m.dispositivo_slug, m.posicao_inicio))
+        return itens
+
+    def salvar_marcacao(
+        self,
+        uid: str,
+        marcacao: Marcacao,
+        *,
+        limite: int | None,
+        substituir_ids: list[str] | None = None,
+    ) -> Marcacao:
+        with self._lock:
+            mapa = self._marcacoes.setdefault(uid, {})
+            remover = [mid for mid in (substituir_ids or []) if mid in mapa and mid != marcacao.id]
+            contagem_resultante = len(mapa) - len(remover) + (0 if marcacao.id in mapa else 1)
+            if limite is not None and contagem_resultante > limite:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite} grifos do plano atual atingido.'
+                )
+            for mid in remover:
+                mapa.pop(mid, None)
+            copia = copy.deepcopy(marcacao)
+            copia.atualizado_em = agora_utc_iso()
+            mapa[copia.id] = copia
+            return copy.deepcopy(copia)
+
+    def atualizar_cor_marcacao(self, uid: str, marcacao_id: str, cor: str) -> Marcacao:
+        with self._lock:
+            mapa = self._marcacoes.get(uid, {})
+            atual = mapa.get(marcacao_id)
+            if atual is None:
+                raise RecursoNaoEncontradoError('Marcação não encontrada.')
+            validada = Marcacao(
+                id=atual.id,
+                dispositivo_slug=atual.dispositivo_slug,
+                secao_id=atual.secao_id,
+                rotulo_completo=atual.rotulo_completo,
+                posicao_inicio=atual.posicao_inicio,
+                posicao_fim=atual.posicao_fim,
+                texto_selecionado=atual.texto_selecionado,
+                cor=cor,
+                criado_em=atual.criado_em,
+                atualizado_em=agora_utc_iso(),
+            )
+            mapa[marcacao_id] = validada
+            return copy.deepcopy(validada)
+
+    def remover_marcacao(self, uid: str, marcacao_id: str) -> None:
+        with self._lock:
+            self._marcacoes.get(uid, {}).pop(marcacao_id, None)
+
+    def listar_estudados(self, uid: str, *, secao_id: str | None = None) -> list[Estudado]:
+        with self._lock:
+            itens = [
+                copy.deepcopy(e)
+                for e in self._estudados.get(uid, {}).values()
+                if not secao_id or e.secao_id == secao_id
+            ]
+        itens.sort(key=lambda e: e.estudado_em, reverse=True)
+        return itens
+
+    def alternar_estudado(self, uid: str, estudado: Estudado) -> bool:
+        with self._lock:
+            mapa = self._estudados.setdefault(uid, {})
+            if estudado.dispositivo_slug in mapa:
+                mapa.pop(estudado.dispositivo_slug, None)
+                return False
+            copia = copy.deepcopy(estudado)
+            copia.estudado_em = agora_utc_iso()
+            mapa[copia.dispositivo_slug] = copia
+            return True
+
+    def listar_cadernos(self, uid: str) -> list[Caderno]:
+        with self._lock:
+            itens = [copy.deepcopy(c) for c in self._cadernos.get(uid, {}).values()]
+        itens.sort(key=lambda c: c.atualizado_em, reverse=True)
+        return itens
+
+    def obter_caderno(self, uid: str, caderno_id: str) -> Caderno | None:
+        with self._lock:
+            c = self._cadernos.get(uid, {}).get(caderno_id)
+            return copy.deepcopy(c) if c else None
+
+    def criar_caderno(self, uid: str, caderno: Caderno, *, limite_cadernos: int) -> Caderno:
+        with self._lock:
+            mapa = self._cadernos.setdefault(uid, {})
+            if caderno.id not in mapa and len(mapa) >= limite_cadernos:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite_cadernos} cadernos do plano atual atingido.'
+                )
+            copia = copy.deepcopy(caderno)
+            copia.atualizado_em = agora_utc_iso()
+            mapa[copia.id] = copia
+            return copy.deepcopy(copia)
+
+    def renomear_caderno(self, uid: str, caderno_id: str, titulo: str) -> Caderno:
+        with self._lock:
+            atual = self._cadernos.get(uid, {}).get(caderno_id)
+            if atual is None:
+                raise RecursoNaoEncontradoError('Caderno não encontrado.')
+            novo = Caderno(
+                id=atual.id,
+                titulo=titulo,
+                itens=copy.deepcopy(atual.itens),
+                criado_em=atual.criado_em,
+                atualizado_em=agora_utc_iso(),
+            )
+            self._cadernos[uid][caderno_id] = novo
+            return copy.deepcopy(novo)
+
+    def remover_caderno(self, uid: str, caderno_id: str) -> None:
+        with self._lock:
+            self._cadernos.get(uid, {}).pop(caderno_id, None)
+
+    def adicionar_item_caderno(
+        self, uid: str, caderno_id: str, item: ItemCaderno, *, limite_itens: int
+    ) -> Caderno:
+        with self._lock:
+            atual = self._cadernos.get(uid, {}).get(caderno_id)
+            if atual is None:
+                raise RecursoNaoEncontradoError('Caderno não encontrado.')
+            if any(i.dispositivo_slug == item.dispositivo_slug for i in atual.itens):
+                return copy.deepcopy(atual)
+            if len(atual.itens) >= limite_itens:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite_itens} dispositivos por caderno atingido.'
+                )
+            atual.itens.append(copy.deepcopy(item))
+            atual.atualizado_em = agora_utc_iso()
+            return copy.deepcopy(atual)
+
+    def remover_item_caderno(self, uid: str, caderno_id: str, dispositivo_slug: str) -> Caderno:
+        with self._lock:
+            atual = self._cadernos.get(uid, {}).get(caderno_id)
+            if atual is None:
+                raise RecursoNaoEncontradoError('Caderno não encontrado.')
+            atual.itens = [i for i in atual.itens if i.dispositivo_slug != dispositivo_slug]
+            atual.atualizado_em = agora_utc_iso()
+            return copy.deepcopy(atual)
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         with self._lock:

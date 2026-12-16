@@ -31,7 +31,10 @@
     usoIa: null,
     favoritos: new Set(),
     notas: new Map(),
+    estudados: new Set(),
+    cadernos: [],
   };
+  let blocoContextualAtivo = null;
 
   function el(tag, attrs = {}, ...filhos) {
     const node = document.createElement(tag);
@@ -63,17 +66,36 @@
       if (!arvore) return;
 
       if (estadoConta.autenticado) {
-        const [rFav, rNot] = await Promise.all([
-          fetch('/api/conta/favoritos', { credentials: 'same-origin' }),
-          fetch('/api/conta/notas', { credentials: 'same-origin' }),
-        ]);
-        if (rFav.ok) {
-          const dFav = await rFav.json();
-          (dFav.favoritos || []).forEach((f) => estadoConta.favoritos.add(f.dispositivo_slug));
-        }
-        if (rNot.ok) {
-          const dNot = await rNot.json();
-          (dNot.notas || []).forEach((n) => estadoConta.notas.set(n.dispositivo_slug, n.conteudo_md));
+        const secaoId = arvore.dataset.secaoId || '';
+        const urlEstado = secaoId
+          ? `/api/conta/leitor-estado?secao_id=${encodeURIComponent(secaoId)}`
+          : '/api/conta/leitor-estado';
+        const rEstado = await fetch(urlEstado, { credentials: 'same-origin' });
+        if (rEstado.ok) {
+          const dEstado = await rEstado.json();
+          (dEstado.favoritos || []).forEach((s) => estadoConta.favoritos.add(s));
+          Object.entries(dEstado.notas || {}).forEach(([k, v]) => estadoConta.notas.set(k, v));
+          (dEstado.estudados || []).forEach((s) => estadoConta.estudados.add(s));
+          estadoConta.cadernos = Array.isArray(dEstado.cadernos_resumo)
+            ? dEstado.cadernos_resumo
+            : [];
+          aplicarIndicadoresEstudo();
+          if (window.CFGrifos) {
+            window.CFGrifos.inicializar({
+              arvore,
+              marcacoes: dEstado.marcacoes || [],
+              coresPermitidas:
+                (dEstado.direitos && dEstado.direitos.cores_marcacao_permitidas) || ['palha'],
+              csrfToken: estadoConta.csrfToken,
+              aoAlterarContagem: (slug, total) => {
+                if (!blocoContextualAtivo || blocoContextualAtivo.dataset.dispositivoSlug !== slug) {
+                  return;
+                }
+                const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+                if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug, total);
+              },
+            });
+          }
         }
       }
       hidratarTimelineAberta();
@@ -442,6 +464,580 @@
     });
 
     topo.insertAdjacentElement('afterend', gaveta);
+  }
+
+  const TIPOS_ESTUDAVEIS = new Set([
+    'artigo',
+    'paragrafo',
+    'inciso',
+    'alinea',
+    'item',
+    'preambulo',
+  ]);
+
+  function aplicarIndicadoresEstudo() {
+    if (!arvore) return;
+    arvore.querySelectorAll('.cf-bloco[data-dispositivo-slug]').forEach((bloco) => {
+      const slug = bloco.dataset.dispositivoSlug || '';
+      bloco.classList.toggle('dispositivo-estudado', estadoConta.estudados.has(slug));
+    });
+  }
+
+  function fecharBarraContextual() {
+    if (window.CFGrifos) window.CFGrifos.desativarModo();
+    if (!blocoContextualAtivo) return;
+    blocoContextualAtivo.querySelectorAll('.barra-estudo-wrap').forEach((n) => n.remove());
+    blocoContextualAtivo.classList.remove('dispositivo-em-foco');
+    blocoContextualAtivo = null;
+  }
+
+  function atualizarRotuloGrifar(btnGrifar, bloco, slug, totalOverride = null) {
+    const ativo = Boolean(window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(bloco));
+    const total =
+      totalOverride !== null
+        ? totalOverride
+        : window.CFGrifos
+          ? window.CFGrifos.contarNoSlug(slug)
+          : 0;
+    btnGrifar.classList.toggle('ativo', ativo);
+    btnGrifar.setAttribute('aria-pressed', String(ativo));
+    if (ativo) {
+      btnGrifar.textContent = total > 0 ? `Grifando (${total})` : 'Grifando · selecione o texto';
+    } else {
+      btnGrifar.textContent = total > 0 ? `Grifar (${total})` : 'Grifar (G)';
+    }
+  }
+
+  function renderizarGavetaNotaContextual(slot, slug, btnNota) {
+    slot.replaceChildren();
+    if (!estadoConta.ehPro) {
+      slot.append(
+        el(
+          'div',
+          { class: 'gaveta-estudo-aviso', role: 'status' },
+          el('span', { text: 'Anotações privadas por dispositivo fazem parte do Plano Pro.' }),
+          el('a', { href: '/planos', class: 'btn-acao-discreta', text: 'Ver planos →' }),
+        ),
+      );
+      return;
+    }
+    const form = el('form', { class: 'gaveta-nota-pro gaveta-estudo-painel' });
+    const area = el('textarea', {
+      rows: '3',
+      placeholder: 'Sua anotação privada (Markdown) para este dispositivo…',
+    });
+    area.value = estadoConta.notas.get(slug) || '';
+    const barra = el('div', { class: 'gaveta-nota-acoes' });
+    const status = el('span', { class: 'gaveta-nota-status' });
+    const btnSalvar = el('button', {
+      type: 'submit',
+      class: 'btn-acao-discreta',
+      text: 'Salvar nota',
+    });
+    barra.append(status, btnSalvar);
+    form.append(area, barra);
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const texto = area.value.trim();
+      if (!texto) return;
+      btnSalvar.disabled = true;
+      try {
+        const resp = await fetch(`/api/conta/notas/${encodeURIComponent(slug)}`, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: JSON.stringify({ conteudo_md: texto }),
+        });
+        if (resp.ok) {
+          estadoConta.notas.set(slug, texto);
+          btnNota.textContent = 'Nota ✓';
+          btnNota.setAttribute('aria-pressed', 'true');
+          status.textContent = 'Nota salva na nuvem.';
+        } else {
+          status.textContent = 'Erro ao salvar anotação.';
+        }
+      } finally {
+        btnSalvar.disabled = false;
+      }
+    });
+    slot.append(form);
+  }
+
+  function renderizarGavetaCadernos(slot, slug, btnCaderno) {
+    slot.replaceChildren();
+    const painel = el('div', { class: 'gaveta-cadernos gaveta-estudo-painel' });
+    const status = el('p', { class: 'gaveta-cadernos-status', role: 'status' });
+    const lista = el('div', { class: 'gaveta-cadernos-lista' });
+
+    const atualizarBotaoCaderno = () => {
+      const qtd = estadoConta.cadernos.filter((c) => (c.slugs || []).includes(slug)).length;
+      btnCaderno.textContent = qtd > 0 ? `Cadernos (${qtd})` : 'Caderno';
+      btnCaderno.setAttribute('aria-pressed', String(qtd > 0));
+    };
+
+    const desenharLista = () => {
+      lista.replaceChildren();
+      if (!estadoConta.cadernos.length) {
+        lista.append(
+          el('p', {
+            class: 'gaveta-cadernos-vazio',
+            text: 'Você ainda não tem cadernos. Crie o primeiro abaixo.',
+          }),
+        );
+        return;
+      }
+      estadoConta.cadernos.forEach((cad) => {
+        const vinculado = (cad.slugs || []).includes(slug);
+        const chk = el('input', { type: 'checkbox' });
+        chk.checked = vinculado;
+        const lbl = el(
+          'label',
+          { class: 'caderno-opcao' },
+          chk,
+          el('span', { class: 'caderno-opcao-titulo', text: cad.titulo }),
+          el('span', {
+            class: 'caderno-opcao-meta',
+            text: `${(cad.slugs || []).length} ${(cad.slugs || []).length === 1 ? 'item' : 'itens'}`,
+          }),
+        );
+        chk.addEventListener('change', async () => {
+          chk.disabled = true;
+          status.textContent = '';
+          const marcar = chk.checked;
+          try {
+            const url = marcar
+              ? `/api/conta/cadernos/${encodeURIComponent(cad.id)}/itens`
+              : `/api/conta/cadernos/${encodeURIComponent(cad.id)}/itens/${encodeURIComponent(slug)}`;
+            const resp = await fetch(url, {
+              method: marcar ? 'POST' : 'DELETE',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': estadoConta.csrfToken,
+              },
+              body: marcar ? JSON.stringify({ dispositivo_slug: slug }) : undefined,
+            });
+            const dados = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              chk.checked = !marcar;
+              status.textContent = dados.erro || 'Não foi possível atualizar o caderno.';
+              return;
+            }
+            if (marcar) {
+              if (!cad.slugs.includes(slug)) cad.slugs.push(slug);
+            } else {
+              cad.slugs = cad.slugs.filter((s) => s !== slug);
+            }
+            atualizarBotaoCaderno();
+            desenharLista();
+          } finally {
+            chk.disabled = false;
+          }
+        });
+        lista.append(lbl);
+      });
+    };
+
+    desenharLista();
+
+    const formCriar = el('form', { class: 'gaveta-cadernos-form' });
+    const inputTitulo = el('input', {
+      type: 'text',
+      maxlength: '80',
+      placeholder: 'Novo caderno (ex.: Controle de Constitucionalidade)',
+      required: true,
+    });
+    const btnCriar = el('button', {
+      type: 'submit',
+      class: 'btn-acao-discreta',
+      text: 'Criar',
+    });
+    const linkGerenciar = el('a', {
+      href: '/conta/cadernos',
+      class: 'gaveta-cadernos-link',
+      text: 'Gerenciar cadernos →',
+    });
+    formCriar.append(inputTitulo, btnCriar);
+    formCriar.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const titulo = inputTitulo.value.trim();
+      if (!titulo) return;
+      btnCriar.disabled = true;
+      status.textContent = '';
+      try {
+        const resp = await fetch('/api/conta/cadernos', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: JSON.stringify({ titulo }),
+        });
+        const dados = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          status.textContent = dados.erro || 'Não foi possível criar o caderno.';
+          return;
+        }
+        const novo = dados.caderno;
+        if (novo) {
+          estadoConta.cadernos.unshift({ id: novo.id, titulo: novo.titulo, slugs: [] });
+          inputTitulo.value = '';
+          desenharLista();
+        }
+      } finally {
+        btnCriar.disabled = false;
+      }
+    });
+
+    painel.append(lista, formCriar, status, linkGerenciar);
+    slot.append(painel);
+  }
+
+  const cacheRemissoes = new Map();
+
+  async function renderizarGavetaRemissoes(slot, slug, btnRemissoes) {
+    slot.replaceChildren(
+      el('div', { class: 'gaveta-estudo-painel gaveta-remissoes' }, el('p', {
+        class: 'gaveta-cadernos-status',
+        text: 'Carregando remissões da CF/88 e conexões do STF…',
+      })),
+    );
+    try {
+      let dados = cacheRemissoes.get(slug);
+      if (!dados) {
+        const resp = await fetch(`/api/dispositivos/${encodeURIComponent(slug)}/remissoes`, {
+          credentials: 'same-origin',
+        });
+        if (!resp.ok) {
+          slot.replaceChildren(
+            el('div', { class: 'gaveta-estudo-aviso', role: 'status' }, el('span', {
+              text: 'Não foi possível carregar as remissões deste dispositivo.',
+            })),
+          );
+          return;
+        }
+        dados = await resp.json();
+        cacheRemissoes.set(slug, dados);
+      }
+
+      if (typeof dados.total === 'number' && dados.total > 0) {
+        btnRemissoes.textContent = `Remissões (${dados.total})`;
+      }
+
+      const painel = el('div', { class: 'gaveta-estudo-painel gaveta-remissoes' });
+      const criarGrupo = (titulo, itens, tipo) => {
+        if (!itens || !itens.length) return null;
+        const ul = el('ul', { class: 'remissoes-lista' });
+        itens.forEach((it) => {
+          const meta =
+            tipo === 'stf'
+              ? `${it.secao_rotulo} · ${it.compartilhados} ${it.compartilhados === 1 ? 'julgado' : 'julgados'} em comum`
+              : `${it.secao_rotulo}${it.trecho_citado ? ` · ${it.trecho_citado}` : ''}`;
+          ul.append(
+            el(
+              'li',
+              {},
+              el(
+                'a',
+                { href: `/cf/${encodeURIComponent(it.slug)}`, class: 'remissao-item-link' },
+                el('strong', { text: it.rotulo_completo }),
+                el('span', { class: 'remissao-item-meta', text: meta }),
+                it.previa ? el('span', { class: 'remissao-item-previa', text: it.previa }) : null,
+              ),
+            ),
+          );
+        });
+        return el('div', { class: 'remissoes-grupo' }, el('h4', { text: titulo }), ul);
+      };
+
+      const g1 = criarGrupo('Dispositivos citados neste texto (CF/88)', dados.citados, 'cf');
+      const g2 = criarGrupo('Citado por outros dispositivos da CF/88', dados.citado_por, 'cf');
+      const g3 = criarGrupo(
+        'Dispositivos conectados via jurisprudência do STF',
+        dados.conexoes_stf,
+        'stf',
+      );
+      if (!g1 && !g2 && !g3) {
+        painel.append(
+          el('p', {
+            class: 'gaveta-cadernos-vazio',
+            text: 'Nenhuma remissão interna ou conexão jurisprudencial registrada para este dispositivo.',
+          }),
+        );
+      } else {
+        if (g1) painel.append(g1);
+        if (g2) painel.append(g2);
+        if (g3) painel.append(g3);
+      }
+      slot.replaceChildren(painel);
+    } catch {
+      slot.replaceChildren(
+        el('div', { class: 'gaveta-estudo-aviso', role: 'status' }, el('span', {
+          text: 'Falha de conexão ao consultar remissões.',
+        })),
+      );
+    }
+  }
+
+  function abrirBarraContextual(bloco) {
+    if (!estadoConta.autenticado) return;
+    if (blocoContextualAtivo === bloco) {
+      fecharBarraContextual();
+      return;
+    }
+    fecharBarraContextual();
+
+    const slug = bloco.dataset.dispositivoSlug || '';
+    const rotulo = bloco.dataset.rotuloCompleto || '';
+    const noDiv = bloco.querySelector('.cf-no');
+    if (!slug || !noDiv) return;
+
+    const wrap = el('div', {
+      class: 'barra-estudo-wrap',
+      role: 'region',
+      'aria-label': `Ferramentas de estudo para ${rotulo || slug}`,
+    });
+    const barra = el('div', { class: 'barra-estudo-contextual' });
+    const slotGaveta = el('div', { class: 'barra-estudo-slot' });
+    let painelAberto = null;
+
+    // 1. Estudado
+    const btnEstudado = el('button', { type: 'button', class: 'btn-estudo' });
+    const syncEstudado = () => {
+      const ok = estadoConta.estudados.has(slug);
+      btnEstudado.textContent = ok ? '✓ Estudado' : 'Marcar estudado';
+      btnEstudado.setAttribute('aria-pressed', String(ok));
+      btnEstudado.classList.toggle('ativo', ok);
+      bloco.classList.toggle('dispositivo-estudado', ok);
+    };
+    syncEstudado();
+    btnEstudado.addEventListener('click', async () => {
+      btnEstudado.disabled = true;
+      try {
+        const resp = await fetch(`/api/conta/estudados/${encodeURIComponent(slug)}`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: '{}',
+        });
+        const dados = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          if (dados.estudado) estadoConta.estudados.add(slug);
+          else estadoConta.estudados.delete(slug);
+          syncEstudado();
+        }
+      } finally {
+        btnEstudado.disabled = false;
+      }
+    });
+
+    // 2. Favorito
+    const btnFav = el('button', { type: 'button', class: 'btn-estudo' });
+    const syncFav = () => {
+      const ok = estadoConta.favoritos.has(slug);
+      btnFav.textContent = ok ? 'Salvo ✓' : 'Favoritar';
+      btnFav.setAttribute('aria-pressed', String(ok));
+      btnFav.classList.toggle('ativo', ok);
+    };
+    syncFav();
+    btnFav.addEventListener('click', async () => {
+      const jaSalvo = estadoConta.favoritos.has(slug);
+      btnFav.disabled = true;
+      try {
+        const resp = await fetch(
+          jaSalvo ? `/api/conta/favoritos/${encodeURIComponent(slug)}` : '/api/conta/favoritos',
+          {
+            method: jaSalvo ? 'DELETE' : 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': estadoConta.csrfToken,
+            },
+            body: jaSalvo ? undefined : JSON.stringify({ dispositivo_slug: slug }),
+          },
+        );
+        const dados = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (dados.requer_pro) window.location.assign('/planos');
+          return;
+        }
+        if (jaSalvo) estadoConta.favoritos.delete(slug);
+        else estadoConta.favoritos.add(slug);
+        syncFav();
+      } finally {
+        btnFav.disabled = false;
+      }
+    });
+
+    // 2b. Grifar (S6.2)
+    const btnGrifar = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-grifar',
+      title: 'Ativar modo grifar (atalho G)',
+    });
+    atualizarRotuloGrifar(btnGrifar, bloco, slug);
+    btnGrifar.addEventListener('click', () => {
+      if (!window.CFGrifos) return;
+      window.CFGrifos.ativarModo(bloco);
+      atualizarRotuloGrifar(btnGrifar, bloco, slug);
+    });
+
+    // 3. Nota
+    const btnNota = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: estadoConta.notas.has(slug) ? 'Nota ✓' : 'Anotar',
+      'aria-pressed': String(estadoConta.notas.has(slug)),
+    });
+    btnNota.addEventListener('click', () => {
+      if (painelAberto === 'nota') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        return;
+      }
+      painelAberto = 'nota';
+      renderizarGavetaNotaContextual(slotGaveta, slug, btnNota);
+    });
+
+    // 4. Caderno
+    const qtdCad = estadoConta.cadernos.filter((c) => (c.slugs || []).includes(slug)).length;
+    const btnCaderno = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: qtdCad > 0 ? `Cadernos (${qtdCad})` : 'Caderno',
+      'aria-pressed': String(qtdCad > 0),
+    });
+    btnCaderno.addEventListener('click', () => {
+      if (painelAberto === 'caderno') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        return;
+      }
+      painelAberto = 'caderno';
+      renderizarGavetaCadernos(slotGaveta, slug, btnCaderno);
+    });
+
+    // 4b. Remissões internas da CF/88 + conexões via STF (S6.3)
+    const btnRemissoes = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-remissoes',
+      text: 'Remissões',
+      'aria-pressed': 'false',
+    });
+    btnRemissoes.addEventListener('click', () => {
+      if (painelAberto === 'remissoes') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        btnRemissoes.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      painelAberto = 'remissoes';
+      btnRemissoes.setAttribute('aria-pressed', 'true');
+      renderizarGavetaRemissoes(slotGaveta, slug, btnRemissoes);
+    });
+
+    // 5. Copiar texto
+    const btnCopiar = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: 'Copiar texto',
+    });
+    btnCopiar.addEventListener('click', async () => {
+      const pTexto = bloco.querySelector('.cf-texto');
+      const texto = (pTexto && (pTexto.innerText || pTexto.textContent) || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const completo = rotulo ? `${rotulo} (CF/88) — ${texto}` : texto;
+      try {
+        await navigator.clipboard.writeText(completo);
+        btnCopiar.textContent = 'Copiado ✓';
+        setTimeout(() => {
+          btnCopiar.textContent = 'Copiar texto';
+        }, 1600);
+      } catch {
+        btnCopiar.textContent = 'Falha ao copiar';
+      }
+    });
+
+    // 6. Fechar
+    const btnFechar = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-fechar',
+      'aria-label': 'Fechar barra de estudo',
+      text: '×',
+    });
+    btnFechar.addEventListener('click', fecharBarraContextual);
+
+    barra.append(
+      btnEstudado,
+      btnFav,
+      btnGrifar,
+      btnNota,
+      btnCaderno,
+      btnRemissoes,
+      btnCopiar,
+      btnFechar,
+    );
+    wrap.append(barra, slotGaveta);
+    noDiv.insertAdjacentElement('afterend', wrap);
+    bloco.classList.add('dispositivo-em-foco');
+    blocoContextualAtivo = bloco;
+  }
+
+  if (arvore) {
+    arvore.addEventListener('click', (ev) => {
+      if (!estadoConta.autenticado) return;
+      const textoAlvo = ev.target.closest('.cf-texto');
+      if (!textoAlvo) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+      const bloco = textoAlvo.closest('.cf-bloco[data-dispositivo-slug]');
+      if (!bloco) return;
+      if (window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(bloco)) return;
+      const tipo = bloco.dataset.dispositivoTipo || '';
+      if (!TIPOS_ESTUDAVEIS.has(tipo)) return;
+      abrirBarraContextual(bloco);
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && blocoContextualAtivo) {
+        if (window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(blocoContextualAtivo)) {
+          window.CFGrifos.desativarModo();
+          const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+          const slug = blocoContextualAtivo.dataset.dispositivoSlug || '';
+          if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug);
+          return;
+        }
+        fecharBarraContextual();
+        return;
+      }
+      if (
+        (ev.key === 'g' || ev.key === 'G') &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        blocoContextualAtivo &&
+        window.CFGrifos
+      ) {
+        const alvo = ev.target;
+        if (alvo && alvo.closest && alvo.closest('input, textarea, select, [contenteditable="true"]')) {
+          return;
+        }
+        ev.preventDefault();
+        window.CFGrifos.ativarModo(blocoContextualAtivo);
+        const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+        const slug = blocoContextualAtivo.dataset.dispositivoSlug || '';
+        if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug);
+      }
+    });
   }
 
   if (arvore) {

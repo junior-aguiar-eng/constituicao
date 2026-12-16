@@ -359,7 +359,7 @@ Todos os segredos ficam exclusivamente no **Google Secret Manager** (nunca no Gi
 
 ---
 
-## 10. Etapas de Implementação (`S0`–`S5`)
+## 10. Etapas de Implementação (`S0`–`S6`)
 
 Cada etapa é entregue em branch própria a partir de `main`, com TDD (`unittest` usando `RepositorioMemoria` + mocks determinísticos de Firebase/Stripe/Gemini no CI, sem rede externa), `ruff`, revisão de segurança e Playwright (`1440`, `768`, `360` px).
 
@@ -371,6 +371,9 @@ Cada etapa é entregue em branch própria a partir de `main`, com TDD (`unittest
 | **S3 — Painel do Usuário (`/conta`), Recursos Pro e LGPD** | `feat/s3-painel-usuario-pro-lgpd` | `/conta`, `/conta/favoritos`, `/conta/notas`, `/conta/alertas`, `/conta/privacidade`, botão discreto de salvar/anotar no leitor via hidratação JS, filtros avançados Pro, exportação de dossiê Markdown/PDF, disparo de alertas pós-revisão e exportação/exclusão LGPD | Limite de 10 favoritos no gratuito, recursos Pro bloqueados com upgrade limpo para não-assinantes, exclusão LGPD apagando Stripe + Firestore + Auth, Playwright 1440/768/360 |
 | **S4 — Painel do Proprietário (`/admin`), B2B e Monitoramento** | `feat/s4-painel-proprietario-admin-b2b` | `/admin`, `/admin/usuarios`, `/admin/b2b`, `/admin/pagamentos`, `/admin/ia`, `/admin/auditoria`, trilha imutável `admin_auditoria` e atualização de [DEPLOY_E_OPERACAO.md](DEPLOY_E_OPERACAO.md) | RBAC `403` para não-`owner`, todas as mutações auditadas com motivo obrigatório, reconciliação Stripe testada e validação Playwright completa |
 | **S5 — "Entenda melhor com IA" (Vertex AI / Gemini) + Cotas + Cache** | `feat/s5-explicacao-didatica-gemini-ia` | `ADR-0005`, `src/constituicao/ia/` (JSON Schema determinístico de 6 seções + rodapé + validador anti-alucinação + cliente `google-genai` Vertex AI `gemini-4-hydrogen` + cache compartilhado Firestore + cota atômica 5/150/300 + *circuit breaker* mensal), botão **`Entenda melhor com IA`** no leitor, medidor em `/conta` e controles em `/admin/ia` | Validação de schema rigorosa, cache hit sem nova chamada Vertex AI, reler mesmo julgado no mês não consome cota, bloqueio 429 ao atingir limite mensal (com CTA Pro), circuit breaker testado e Playwright 1440/768/360 |
+| **S6.1 — Bloco de Estudo Ativo: Base + Estudado + Cadernos + Barra Contextual** | `feat/s6-1-bloco-estudo-base` | Modelos (`Marcacao`, `Estudado`, `Caderno` + limites em `DireitosPlano`), `RepositorioMemoria` + `RepositorioFirestore` + LGPD, `firestore.rules` (via `firestore-rules-author`), `GET /api/conta/leitor-estado`, `/api/conta/estudados/<slug>`, `/api/conta/cadernos*`, `/conta/cadernos` e barra contextual sóbria no leitor | Limites de plano aplicados no backend, LGPD export/exclusão cobrindo novas subcoleções, `ruff`, `unittest` e Playwright 1440/768/360 |
+| **S6.2 — Bloco de Estudo Ativo: Motor de Grifos (`grifos.js`) + `/conta/grifos`** | `feat/s6-2-grifos-marcacoes` | Rotas `/api/conta/marcacoes*`, motor client-side em JS puro (`TreeWalker` + offset/fallback + 5 cores editoriais + sobreposição + popover + atalho `G`/`Esc`) e listagem em `/conta/grifos` | Ancoragem preservando HTML interno, limites de plano e 200 palavras, `ruff`, `unittest` e Playwright E2E |
+| **S6.3 — Bloco de Estudo Ativo: Remissões Internas da CF/88 (`SCHEMA_VERSION = 3`)** | `feat/s6-3-remissoes-internas-cf88` | Parser determinístico em `ingestao.py` populando `remissoes_internas` (SQLite v3), `GET /api/dispositivos/<slug>/remissoes` e painel inline unificado (*Remissões na CF/88* + *Conexões via STF*) | Schema v3 validado com erro explícito em banco incompatível, zero escrita em `GET`, salto entre Títulos testado no Playwright |
 
 ---
 
