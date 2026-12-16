@@ -94,6 +94,13 @@ class ModelosEDireitosPlanoTest(unittest.TestCase):
         self.assertTrue(d_b2b.eh_pro)
         self.assertEqual(d_b2b.cota_ia_mensal, 300)
 
+        u_owner = Usuario(uid='u-owner', email='owner@example.com', papel='owner', plano='gratuito')
+        d_owner = calcular_direitos_plano(u_owner, agora=agora)
+        self.assertTrue(d_owner.eh_pro)
+        self.assertIsNone(d_owner.limite_favoritos)
+        self.assertTrue(d_owner.pode_notas)
+        self.assertEqual(d_owner.cota_ia_mensal, 150)
+
     def test_competencia_proximo_reset_e_resumo_uso_ia(self):
         self.assertEqual(
             competencia_utc(dt.datetime(2026, 12, 14, 10, 0, tzinfo=dt.UTC)),

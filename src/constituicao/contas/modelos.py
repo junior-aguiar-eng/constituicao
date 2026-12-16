@@ -168,7 +168,8 @@ def calcular_direitos_plano(
         and carencia_ate is not None
         and carencia_ate > ref
     )
-    eh_pro = bool(vigente_normal or em_carencia)
+    eh_owner = usuario.papel == 'owner'
+    eh_pro = bool(eh_owner or vigente_normal or em_carencia)
 
     extra_ia = (
         max(0, int(usuario.cota_ia_extra))

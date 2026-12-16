@@ -151,6 +151,17 @@ def registrar_rotas_painel_conta(
             'favoritos, anotações, alertas do STF e direitos LGPD.',
         )
         papel_efetivo = ident.role if ident.role in {'editor', 'owner'} else usuario.papel
+        owner_sem_assinatura = papel_efetivo == 'owner' and usuario.plano == 'gratuito'
+        rotulo_plano = (
+            'Plano Pro (Proprietário)'
+            if owner_sem_assinatura
+            else ROTULO_PLANO.get(usuario.plano, usuario.plano)
+        )
+        rotulo_status = (
+            'Ativo (Proprietário)'
+            if owner_sem_assinatura
+            else ROTULO_STATUS.get(usuario.status_assinatura, usuario.status_assinatura)
+        )
         return make_response(
             render_template(
                 'conta.html',
@@ -164,10 +175,8 @@ def registrar_rotas_painel_conta(
                 notas=notas,
                 alertas=alertas,
                 secoes=secoes,
-                rotulo_plano=ROTULO_PLANO.get(usuario.plano, usuario.plano),
-                rotulo_status=ROTULO_STATUS.get(
-                    usuario.status_assinatura, usuario.status_assinatura
-                ),
+                rotulo_plano=rotulo_plano,
+                rotulo_status=rotulo_status,
                 pro_ate_br=_formatar_data_iso_br(usuario.pro_ate),
                 carencia_ate_br=_formatar_data_iso_br(usuario.carencia_ate),
                 billing_habilitado=gerenciador_billing.billing_habilitado(),
