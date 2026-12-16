@@ -812,6 +812,18 @@
         headers: { Accept: 'application/json' },
       });
       if (seq !== estado.buscaSeq) return;
+      if (resp.status === 401) {
+        elBuscaPainel.replaceChildren(
+          el(
+            'a',
+            { class: 'busca-item', href: `/entrar?proximo=${encodeURIComponent('/titulo/titulo-1')}` },
+            el('strong', { text: 'Entre gratuitamente para pesquisar na CF/88 e no STF →' }),
+            el('span', { text: 'A consulta completa de dispositivos e julgados requer conta gratuita.' }),
+          ),
+        );
+        elBuscaPainel.hidden = false;
+        return;
+      }
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const dados = await resp.json();
 

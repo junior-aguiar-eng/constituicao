@@ -7,7 +7,16 @@ import secrets
 from collections.abc import Callable
 from typing import Any
 
-from flask import Flask, Response, jsonify, make_response, render_template, request, session
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+)
 
 from .auth_firebase import (
     DURACAO_SESSAO_PADRAO,
@@ -168,15 +177,18 @@ def registrar_rotas_auth(
         }
 
     def _renderizar_auth(modo: str, rota: str, titulo: str, descricao: str) -> Response:
-        seo = seo_pagina_simples(rota, titulo, descricao)
         proximo = (request.args.get('proximo') or '').strip()
         if not proximo.startswith('/') or proximo.startswith('//'):
             proximo = '/titulo/titulo-1'
+        if modo in {'entrar', 'criar'} and gerenciador.obter_identidade_atual() is not None:
+            return make_response(redirect(proximo))
+        seo = seo_pagina_simples(rota, titulo, descricao)
         return make_response(
             render_template(
                 'auth_conta.html',
                 modo=modo,
                 proximo=proximo,
+                saiu=request.args.get('saiu') == '1',
                 firebase_config=_config_firebase_publica(),
                 auth_habilitado=gerenciador.auth_habilitado(),
                 **seo,

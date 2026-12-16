@@ -235,8 +235,10 @@ foreach ($base in $alvos) {
     }
     Invoke-HttpCheck -Url "$base/robots.txt" -StatusEsperado 200 -TrechoEsperado 'Sitemap:' | Out-Null
     Invoke-HttpCheck -Url "$base/sitemap.xml" -StatusEsperado 200 -TrechoEsperado '<urlset' | Out-Null
-    Invoke-HttpCheck -Url "$base/titulo/titulo-1" -StatusEsperado 200 -TrechoEsperado 'Constituição e o Supremo' | Out-Null
-    Invoke-HttpCheck -Url "$base/cf/art-5-inc-lv" -StatusEsperado 200 -TrechoEsperado 'art-5-inc-lv' | Out-Null
+    Invoke-HttpCheck -Url "$base/" -StatusEsperado 200 -TrechoEsperado 'Constituição e o Supremo' | Out-Null
+    Invoke-HttpCheck -Url "$base/sobre" -StatusEsperado 200 -TrechoEsperado 'Constituição e o Supremo' | Out-Null
+    Invoke-HttpCheck -Url "$base/titulo/titulo-1" -StatusEsperado 302 -LocationEsperada '/entrar' | Out-Null
+    Invoke-HttpCheck -Url "$base/cf/art-5-inc-lv" -StatusEsperado 302 -LocationEsperada '/entrar' | Out-Null
     Invoke-HttpCheck -Url "$base/revisao" -StatusEsperado 302 -LocationEsperada '/revisao/entrar' | Out-Null
     Invoke-HttpCheck -Url "$base/planos" -StatusEsperado 200 -TrechoEsperado 'Planos Constituição e o Supremo' | Out-Null
     Invoke-HttpCheck -Url "$base/entrar" -StatusEsperado 200 -TrechoEsperado 'Entrar' | Out-Null

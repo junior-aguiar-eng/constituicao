@@ -121,7 +121,7 @@ class PainelContaProLGPDTest(unittest.TestCase):
         self.repo.salvar_usuario(u)
 
     def test_owner_recebe_plano_pro_e_paginas_publicas_carregam_nav_conta(self):
-        for rota_pub in ('/', '/planos', '/sumulas-vinculantes', '/sobre'):
+        for rota_pub in ('/', '/planos', '/sobre'):
             html_pub = self.client.get(rota_pub).get_data(as_text=True)
             self.assertIn('conta_leitor.js', html_pub, f'conta_leitor.js ausente em {rota_pub}')
 
@@ -233,18 +233,15 @@ class PainelContaProLGPDTest(unittest.TestCase):
         self.assertEqual(len(lista['favoritos']), 12)
 
     def test_recursos_pro_notas_alertas_dossie_e_filtros_avancados(self):
-        # 1. Rota pública de timeline sem filtros Pro continua cacheável e sem Set-Cookie
-        r_pub = self.client.get('/api/dispositivos/item-4/timeline')
-        self.assertEqual(r_pub.status_code, 200)
-        self.assertNotIn('Set-Cookie', r_pub.headers)
+        # 1. No modelo híbrido (auth habilitado), timeline anônima retorna 401 requer_login
+        r_anon = self.client.get('/api/dispositivos/item-4/timeline')
+        self.assertEqual(r_anon.status_code, 401)
+        self.assertTrue(r_anon.get_json().get('requer_login'))
 
-        # Filtro Pro anônimo -> 401
-        r_filt_anon = self.client.get('/api/dispositivos/item-4/timeline?relator=Relator+12')
-        self.assertEqual(r_filt_anon.status_code, 401)
-        self.assertTrue(r_filt_anon.get_json().get('requer_pro'))
-
-        # 2. Usuário Gratuito é bloqueado (403 requer_pro) em notas, alertas, dossiê e filtros Pro
+        # 2. Gratuito acessa timeline básica (200), mas recebe 403 requer_pro nos recursos Pro
         csrf_free = self._logar('tok-free')
+        r_free_tl = self.client.get('/api/dispositivos/item-4/timeline')
+        self.assertEqual(r_free_tl.status_code, 200)
         self.assertEqual(
             self.client.put(
                 '/api/conta/notas/art-1',
