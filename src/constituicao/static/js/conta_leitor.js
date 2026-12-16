@@ -2,7 +2,6 @@
   'use strict';
 
   const arvore = document.getElementById('cf-arvore');
-  if (!arvore) return;
 
   const estadoConta = {
     carregado: false,
@@ -43,6 +42,7 @@
       estadoConta.ehPro = Boolean(dados.direitos && dados.direitos.eh_pro);
       estadoConta.usoIa = dados.uso_ia || null;
       injetarLinkContaTopo();
+      if (!arvore) return;
 
       if (estadoConta.autenticado) {
         const [rFav, rNot] = await Promise.all([
@@ -412,19 +412,21 @@
     topo.insertAdjacentElement('afterend', gaveta);
   }
 
-  let hidratando = false;
-  const obs = new MutationObserver(() => {
-    if (!estadoConta.carregado || hidratando) return;
-    hidratando = true;
-    obs.disconnect();
-    try {
-      hidratarTimelineAberta();
-    } finally {
-      obs.observe(arvore, { childList: true, subtree: true });
-      hidratando = false;
-    }
-  });
-  obs.observe(arvore, { childList: true, subtree: true });
+  if (arvore) {
+    let hidratando = false;
+    const obs = new MutationObserver(() => {
+      if (!estadoConta.carregado || hidratando) return;
+      hidratando = true;
+      obs.disconnect();
+      try {
+        hidratarTimelineAberta();
+      } finally {
+        obs.observe(arvore, { childList: true, subtree: true });
+        hidratando = false;
+      }
+    });
+    obs.observe(arvore, { childList: true, subtree: true });
+  }
 
   inicializarConta();
 })();

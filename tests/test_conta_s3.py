@@ -120,6 +120,30 @@ class PainelContaProLGPDTest(unittest.TestCase):
         u.stripe_subscription_id = sub_id
         self.repo.salvar_usuario(u)
 
+    def test_owner_recebe_plano_pro_e_paginas_publicas_carregam_nav_conta(self):
+        for rota_pub in ('/', '/planos', '/sumulas-vinculantes', '/sobre'):
+            html_pub = self.client.get(rota_pub).get_data(as_text=True)
+            self.assertIn('conta_leitor.js', html_pub, f'conta_leitor.js ausente em {rota_pub}')
+
+        self.auth_fake.registrar_token(
+            'tok-owner',
+            IdentidadeFirebase(
+                uid='uid-owner',
+                email='owner@constituicao.br',
+                nome='Proprietário',
+                role='owner',
+            ),
+        )
+        self._logar('tok-owner')
+        resp_me = self.client.get('/api/conta/me').get_json()
+        self.assertTrue(resp_me['direitos']['eh_pro'])
+        self.assertEqual(resp_me['direitos']['cota_ia_mensal'], 150)
+
+        html_conta = self.client.get('/conta').get_data(as_text=True)
+        self.assertIn('Plano Pro (Proprietário)', html_conta)
+        self.assertIn('Ativo (Proprietário)', html_conta)
+        self.assertNotIn('Plano Gratuito', html_conta)
+
     def test_paginas_conta_exigem_sessao_e_exibem_uso_ia_e_assinatura(self):
         for rota in (
             '/conta',
