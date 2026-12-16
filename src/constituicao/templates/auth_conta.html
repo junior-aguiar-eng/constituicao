@@ -33,8 +33,35 @@
     </div>
   </header>
 
-  <main class="revisao-login-wrap" id="conteudo-auth">
-    <section class="revisao-card-login" aria-labelledby="titulo-auth">
+  <main class="auth-hero-palco" id="conteudo-auth">
+    <div class="auth-hero-grade">
+      <aside class="auth-hero-editorial" aria-label="Apresentação do projeto">
+        <p class="leitor-kicker">Constituição Federal de 1988 · Jurisprudência do STF</p>
+        <h2 class="auth-hero-titulo">A Constituição estudada com a linha do tempo oficial do Supremo.</h2>
+        <p class="auth-hero-texto">
+          Consulte artigos, parágrafos, incisos e alíneas com os precedentes do STF organizados
+          cronologicamente logo abaixo da norma — em um ambiente limpo, sem doutrina comercial.
+        </p>
+        <dl class="auth-hero-pilares">
+          <div class="auth-pilar">
+            <dt>Base constitucional integral</dt>
+            <dd>Preâmbulo, Títulos I a IX e ADCT com busca instantânea por dispositivo, tema ou precedente.</dd>
+          </div>
+          <div class="auth-pilar destaque-ocre">
+            <dt>Precedentes qualificados e marcos de EC</dt>
+            <dd>Súmulas Vinculantes, Controle Concentrado e Repercussão Geral com links diretos às fontes oficiais.</dd>
+          </div>
+          <div class="auth-pilar destaque-terracota">
+            <dt>Estudo sincronizado na sua conta</dt>
+            <dd>Salve dispositivos favoritos, registre anotações e acompanhe sua cota mensal de <em>Entenda melhor com IA</em>.</dd>
+          </div>
+        </dl>
+        <p class="auth-hero-nota">
+          Projeto independente de organização e estudo sobre dados públicos oficiais do STF, sem vínculo institucional com o Tribunal.
+        </p>
+      </aside>
+
+      <section class="revisao-card-login auth-card" aria-labelledby="titulo-auth">
       {% if modo == 'entrar' %}
       <p class="leitor-kicker">Conta · Constituição e o Supremo</p>
       <h1 id="titulo-auth">Entrar na sua conta</h1>
@@ -112,6 +139,7 @@
         {% endif %}
       </div>
     </section>
+    </div>
   </main>
 
   <script id="firebase-config" type="application/json">{{ firebase_config | tojson }}</script>
