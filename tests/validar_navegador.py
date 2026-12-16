@@ -400,6 +400,11 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     page.locator('.cf-grifo-popover .cf-grifo-remover').click()
                     expect(bloco_estudo.locator('mark.cf-grifo')).to_have_count(0)
 
+                    # 8d. Painel inline de Remissões (S6.3) sem overflow
+                    barra_estudo.locator('.btn-estudo-remissoes').click()
+                    expect(bloco_estudo.locator('.gaveta-remissoes')).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/gaveta-remissoes')
+
                     barra_estudo.locator('.btn-estudo-fechar').click()
                     expect(barra_estudo).to_be_hidden()
 

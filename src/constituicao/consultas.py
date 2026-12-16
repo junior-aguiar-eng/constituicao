@@ -1056,3 +1056,134 @@ def listar_dispositivos_destaque(
         }
         for r in rows
     ]
+
+
+def obter_remissoes_dispositivo(
+    identificador: str,
+    *,
+    caminho_banco: Path | None = None,
+) -> dict[str, Any] | None:
+    """Retorna remissões internas da CF/88 (citados e citado_por) + conexões via STF."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        disp = db.execute(
+            """
+            SELECT id, slug, secao_id, rotulo_completo
+            FROM dispositivos
+            WHERE id = ? OR slug = ?
+            LIMIT 1
+            """,
+            (identificador, identificador),
+        ).fetchone()
+        if disp is None:
+            return None
+        disp_id = str(disp['id'])
+
+        rows_citados = db.execute(
+            """
+            SELECT
+                d.slug,
+                d.secao_id,
+                s.rotulo_curto AS secao_rotulo,
+                d.rotulo_completo,
+                d.texto,
+                r.trecho_citado
+            FROM remissoes_internas r
+            JOIN dispositivos d ON d.id = r.destino_id
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE r.origem_id = ?
+            ORDER BY d.ordem ASC
+            LIMIT 25
+            """,
+            (disp_id,),
+        ).fetchall()
+
+        rows_citado_por = db.execute(
+            """
+            SELECT
+                d.slug,
+                d.secao_id,
+                s.rotulo_curto AS secao_rotulo,
+                d.rotulo_completo,
+                d.texto,
+                r.trecho_citado
+            FROM remissoes_internas r
+            JOIN dispositivos d ON d.id = r.origem_id
+            JOIN secoes s ON s.id = d.secao_id
+            WHERE r.destino_id = ?
+            ORDER BY d.ordem ASC
+            LIMIT 20
+            """,
+            (disp_id,),
+        ).fetchall()
+
+        rows_stf = db.execute(
+            """
+            SELECT
+                d2.slug,
+                d2.secao_id,
+                s2.rotulo_curto AS secao_rotulo,
+                d2.rotulo_completo,
+                COUNT(DISTINCT v2.julgado_id) AS compartilhados
+            FROM vinculos v1
+            JOIN vinculos v2
+              ON v2.julgado_id = v1.julgado_id
+             AND v2.dispositivo_id != v1.dispositivo_id
+            JOIN dispositivos d2 ON d2.id = v2.dispositivo_id
+            JOIN secoes s2 ON s2.id = d2.secao_id
+            WHERE v1.dispositivo_id = ?
+            GROUP BY d2.id
+            ORDER BY compartilhados DESC, d2.ordem ASC
+            LIMIT 12
+            """,
+            (disp_id,),
+        ).fetchall()
+
+    def _previa(texto: str) -> str:
+        limpo = ' '.join(str(texto or '').split())
+        return limpo[:180] + ('…' if len(limpo) > 180 else '')
+
+    citados = [
+        {
+            'slug': r['slug'],
+            'secao_id': r['secao_id'],
+            'secao_rotulo': r['secao_rotulo'],
+            'rotulo_completo': r['rotulo_completo'],
+            'trecho_citado': r['trecho_citado'],
+            'previa': _previa(r['texto']),
+        }
+        for r in rows_citados
+    ]
+    citado_por = [
+        {
+            'slug': r['slug'],
+            'secao_id': r['secao_id'],
+            'secao_rotulo': r['secao_rotulo'],
+            'rotulo_completo': r['rotulo_completo'],
+            'trecho_citado': r['trecho_citado'],
+            'previa': _previa(r['texto']),
+        }
+        for r in rows_citado_por
+    ]
+    conexoes_stf = [
+        {
+            'slug': r['slug'],
+            'secao_id': r['secao_id'],
+            'secao_rotulo': r['secao_rotulo'],
+            'rotulo_completo': r['rotulo_completo'],
+            'compartilhados': int(r['compartilhados']),
+        }
+        for r in rows_stf
+    ]
+
+    return {
+        'dispositivo': {
+            'id': disp_id,
+            'slug': disp['slug'],
+            'secao_id': disp['secao_id'],
+            'rotulo_completo': disp['rotulo_completo'],
+        },
+        'citados': citados,
+        'citado_por': citado_por,
+        'conexoes_stf': conexoes_stf,
+        'total': len(citados) + len(citado_por) + len(conexoes_stf),
+    }

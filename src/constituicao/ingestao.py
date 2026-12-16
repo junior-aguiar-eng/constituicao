@@ -15,7 +15,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .db import caminho_banco_padrao, conectar, extrair_marcos_emenda, inicializar_banco
+from .db import (
+    caminho_banco_padrao,
+    conectar,
+    extrair_marcos_emenda,
+    extrair_remissoes_internas,
+    inicializar_banco,
+)
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -1038,6 +1044,17 @@ def ingerir_dados(
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             marcos_ec,
+        )
+        remissoes_int = extrair_remissoes_internas(dispositivos)
+        db.execute('DELETE FROM remissoes_internas')
+        db.executemany(
+            """
+            INSERT OR IGNORE INTO remissoes_internas (
+                origem_id, destino_id, trecho_citado
+            )
+            VALUES (?, ?, ?)
+            """,
+            remissoes_int,
         )
 
         _recalcular_contadores_e_fts(db)

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import datetime as dt
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
+from constituicao import SCHEMA_VERSION
 from constituicao.billing.stripe_client import ProvedorStripeMemoria
 from constituicao.contas.auth_firebase import IdentidadeFirebase, ProvedorAuthMemoria
 from constituicao.contas.modelos import (
@@ -25,6 +27,12 @@ from constituicao.contas.repositorio import (
     LimitePlanoExcedidoError,
     RecursoNaoEncontradoError,
     RepositorioMemoria,
+)
+from constituicao.db import (
+    SchemaIncompativelError,
+    conectar,
+    extrair_remissoes_internas,
+    migrar_banco,
 )
 from constituicao.ingestao import ingerir_dados
 from constituicao.web import criar_app
@@ -412,6 +420,84 @@ class RotasBlocoEstudoS6Test(unittest.TestCase):
         )
         self.assertEqual(r_patch.status_code, 200)
         self.assertEqual(r_patch.get_json()['marcacao']['cor'], 'lavanda')
+
+    def test_remissoes_internas_parser_migracao_v2_v3_e_endpoint(self):
+        disps = [
+            {
+                'id': 'a1',
+                'secao_id': 'titulo-1',
+                'tipo_no': 'artigo',
+                'rotulo': 'Art. 1º',
+                'texto': 'Art. 1º — Princípios fundamentais.',
+            },
+            {
+                'id': 'a10',
+                'secao_id': 'titulo-2',
+                'tipo_no': 'artigo',
+                'rotulo': 'Art. 10',
+                'texto': (
+                    'Art. 10 — Observado o art. 1º e o art. 11, sem prejuízo '
+                    'do art. 12 da Lei nº 13.874.'
+                ),
+            },
+            {
+                'id': 'a11',
+                'secao_id': 'titulo-2',
+                'tipo_no': 'artigo',
+                'rotulo': 'Art. 11',
+                'texto': 'Art. 11 — Regra complementar.',
+            },
+            {
+                'id': 'a12',
+                'secao_id': 'titulo-2',
+                'tipo_no': 'artigo',
+                'rotulo': 'Art. 12',
+                'texto': 'Art. 12 — Nacionalidade.',
+            },
+        ]
+        rems = extrair_remissoes_internas(disps)
+        pares = {(o, d) for o, d, _ in rems}
+        self.assertIn(('a10', 'a1'), pares)
+        self.assertIn(('a10', 'a11'), pares)
+        # Art. 12 da Lei nº 13.874 é lei externa — não deve gerar falso positivo
+        self.assertNotIn(('a10', 'a12'), pares)
+
+        # Simula banco v2 descartável e valida migração explícita v2 -> v3
+        with tempfile.TemporaryDirectory() as tmp:
+            banco_v2 = Path(tmp) / 'v2.sqlite3'
+            payload = _payload_s3()
+            payload['itens'][2]['texto'] = 'Art. 1º — A República observa o disposto no art. 10.'
+            ingerir_dados(payload, banco_v2, ano_maximo=2026)
+
+            raw = sqlite3.connect(banco_v2)
+            try:
+                raw.execute('DROP TABLE remissoes_internas')
+                raw.execute('PRAGMA user_version = 2')
+                raw.commit()
+            finally:
+                raw.close()
+
+            with (
+                self.assertRaises(SchemaIncompativelError),
+                conectar(banco_v2, somente_leitura=True),
+            ):
+                pass
+
+            de_v, para_v = migrar_banco(banco_v2)
+            self.assertEqual((de_v, para_v), (2, SCHEMA_VERSION))
+
+        # Endpoint /api/dispositivos/<slug>/remissoes autenticado
+        self._entrar('tok-free')
+        r_rem = self.client.get('/api/dispositivos/art-1/remissoes')
+        self.assertEqual(r_rem.status_code, 200)
+        dados = r_rem.get_json()
+        self.assertIn('citados', dados)
+        self.assertIn('citado_por', dados)
+        self.assertIn('conexoes_stf', dados)
+        self.assertEqual(
+            self.client.get('/api/dispositivos/slug-inexistente/remissoes').status_code,
+            404,
+        )
 
 
 if __name__ == '__main__':

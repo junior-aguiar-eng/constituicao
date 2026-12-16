@@ -1777,3 +1777,57 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   font-size: 0.88rem;
   line-height: 1.5;
 }
+
+/* ============================================================================
+   Etapa S6.3 — Painel inline de Remissões internas da CF/88 + STF
+   ============================================================================ */
+
+.gaveta-remissoes {
+  gap: 0.75rem;
+}
+
+.remissoes-grupo h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--verde, #0f4c3a);
+}
+
+.remissoes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.remissao-item-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  color: var(--texto, #1f2421);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.remissao-item-link:hover {
+  border-color: var(--verde, #0f4c3a);
+}
+
+.remissao-item-meta {
+  font-size: 0.76rem;
+  color: var(--ocre, #9a6922);
+  font-weight: 500;
+}
+
+.remissao-item-previa {
+  font-size: 0.82rem;
+  color: var(--suave, #56605a);
+  line-height: 1.45;
+}

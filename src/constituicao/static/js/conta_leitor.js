@@ -698,6 +698,92 @@
     slot.append(painel);
   }
 
+  const cacheRemissoes = new Map();
+
+  async function renderizarGavetaRemissoes(slot, slug, btnRemissoes) {
+    slot.replaceChildren(
+      el('div', { class: 'gaveta-estudo-painel gaveta-remissoes' }, el('p', {
+        class: 'gaveta-cadernos-status',
+        text: 'Carregando remissões da CF/88 e conexões do STF…',
+      })),
+    );
+    try {
+      let dados = cacheRemissoes.get(slug);
+      if (!dados) {
+        const resp = await fetch(`/api/dispositivos/${encodeURIComponent(slug)}/remissoes`, {
+          credentials: 'same-origin',
+        });
+        if (!resp.ok) {
+          slot.replaceChildren(
+            el('div', { class: 'gaveta-estudo-aviso', role: 'status' }, el('span', {
+              text: 'Não foi possível carregar as remissões deste dispositivo.',
+            })),
+          );
+          return;
+        }
+        dados = await resp.json();
+        cacheRemissoes.set(slug, dados);
+      }
+
+      if (typeof dados.total === 'number' && dados.total > 0) {
+        btnRemissoes.textContent = `Remissões (${dados.total})`;
+      }
+
+      const painel = el('div', { class: 'gaveta-estudo-painel gaveta-remissoes' });
+      const criarGrupo = (titulo, itens, tipo) => {
+        if (!itens || !itens.length) return null;
+        const ul = el('ul', { class: 'remissoes-lista' });
+        itens.forEach((it) => {
+          const meta =
+            tipo === 'stf'
+              ? `${it.secao_rotulo} · ${it.compartilhados} ${it.compartilhados === 1 ? 'julgado' : 'julgados'} em comum`
+              : `${it.secao_rotulo}${it.trecho_citado ? ` · ${it.trecho_citado}` : ''}`;
+          ul.append(
+            el(
+              'li',
+              {},
+              el(
+                'a',
+                { href: `/cf/${encodeURIComponent(it.slug)}`, class: 'remissao-item-link' },
+                el('strong', { text: it.rotulo_completo }),
+                el('span', { class: 'remissao-item-meta', text: meta }),
+                it.previa ? el('span', { class: 'remissao-item-previa', text: it.previa }) : null,
+              ),
+            ),
+          );
+        });
+        return el('div', { class: 'remissoes-grupo' }, el('h4', { text: titulo }), ul);
+      };
+
+      const g1 = criarGrupo('Dispositivos citados neste texto (CF/88)', dados.citados, 'cf');
+      const g2 = criarGrupo('Citado por outros dispositivos da CF/88', dados.citado_por, 'cf');
+      const g3 = criarGrupo(
+        'Dispositivos conectados via jurisprudência do STF',
+        dados.conexoes_stf,
+        'stf',
+      );
+      if (!g1 && !g2 && !g3) {
+        painel.append(
+          el('p', {
+            class: 'gaveta-cadernos-vazio',
+            text: 'Nenhuma remissão interna ou conexão jurisprudencial registrada para este dispositivo.',
+          }),
+        );
+      } else {
+        if (g1) painel.append(g1);
+        if (g2) painel.append(g2);
+        if (g3) painel.append(g3);
+      }
+      slot.replaceChildren(painel);
+    } catch {
+      slot.replaceChildren(
+        el('div', { class: 'gaveta-estudo-aviso', role: 'status' }, el('span', {
+          text: 'Falha de conexão ao consultar remissões.',
+        })),
+      );
+    }
+  }
+
   function abrirBarraContextual(bloco) {
     if (!estadoConta.autenticado) return;
     if (blocoContextualAtivo === bloco) {
@@ -839,6 +925,25 @@
       renderizarGavetaCadernos(slotGaveta, slug, btnCaderno);
     });
 
+    // 4b. Remissões internas da CF/88 + conexões via STF (S6.3)
+    const btnRemissoes = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-remissoes',
+      text: 'Remissões',
+      'aria-pressed': 'false',
+    });
+    btnRemissoes.addEventListener('click', () => {
+      if (painelAberto === 'remissoes') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        btnRemissoes.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      painelAberto = 'remissoes';
+      btnRemissoes.setAttribute('aria-pressed', 'true');
+      renderizarGavetaRemissoes(slotGaveta, slug, btnRemissoes);
+    });
+
     // 5. Copiar texto
     const btnCopiar = el('button', {
       type: 'button',
@@ -871,7 +976,16 @@
     });
     btnFechar.addEventListener('click', fecharBarraContextual);
 
-    barra.append(btnEstudado, btnFav, btnGrifar, btnNota, btnCaderno, btnCopiar, btnFechar);
+    barra.append(
+      btnEstudado,
+      btnFav,
+      btnGrifar,
+      btnNota,
+      btnCaderno,
+      btnRemissoes,
+      btnCopiar,
+      btnFechar,
+    );
     wrap.append(barra, slotGaveta);
     noDiv.insertAdjacentElement('afterend', wrap);
     bloco.classList.add('dispositivo-em-foco');
