@@ -505,6 +505,7 @@
           ['Órgão julgador', j.orgao || 'STF'],
           ['Relatoria', j.relator || '—'],
         ];
+        if (j.relator_acordao) metaItens.push(['Redator p/ o acórdão', j.relator_acordao]);
         if (j.tema) metaItens.push(['Repercussão geral', j.tema]);
         const dl = criar('dl', { class: 'tl-meta-grid' });
         for (const [dtLabel, ddVal] of metaItens) {

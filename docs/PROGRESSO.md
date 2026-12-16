@@ -121,11 +121,17 @@
   - Verificação local aprovada: banco local migrado (`v2 → v3`), `ruff check`, `ruff format --check`, **98/98 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 - **Publicação S6 em produção (PR #33, `055a8c9`):**
   - `firestore.rules` publicada com `marcacoes`, `estudados` e `cadernos`; banco de produção migrado `v2 → v3` preservando `/revisao` e enviado ao GCS (`sha256=e95d96a08fe9…`); Cloud Run (`constituicao-e-o-supremo-00015-vqf`), Cloud Run Job e Firebase Hosting publicados com **22/22 smoke checks aprovados**.
-- **S7.1 — UX da Barra Contextual, Prévia Inline de Remissões e Badges/Filtro de Emendas Constitucionais (branch `feat/s7-1-ux-barra-remissoes-ec`):**
+- **S7.1 — UX da Barra Contextual, Prévia Inline de Remissões e Badges/Filtro de Emendas Constitucionais (PR #34, `c2679ad`):**
   - Descoberta intuitiva da barra de estudo: botão discreto **`Estudar`** (`.btn-abrir-estudo`, agrupado em `.cf-no-acoes` com `.btn-timeline` quando existente) visível no hover/foco em desktop e sempre acessível em touch, além de `cursor: pointer`, destaque suave no hover e suporte completo ao `tipo_no = 'item_num'`.
   - Prévia inline de remissões: nova rota read-only `GET /api/dispositivos/<slug>/previa` (`obter_previa_dispositivo` em `consultas.py`) e botão **`Ver texto aqui`** na gaveta de Remissões para expandir o texto do artigo citado sem sair do lugar (com cache em memória e link direto `Ir ao dispositivo ↗`).
   - Marcos de Emenda Constitucional no texto da CF/88: `obter_titulo()` anexa `marcos_emenda` por dispositivo e `total_com_ec` por Título; cada dispositivo alterado exibe selo discreto (`EC 45/2004`, etc.) e o cabeçalho do Título traz o filtro **`Somente alterados por EC`** (`#btn-filtro-ec`).
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **99/99 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** (incluindo expansão inline da prévia de remissão) sem erros nem overflow.
+- **S7.2 — Enriquecimento com Espelhos Oficiais do STF (`SCHEMA_VERSION = 4`, branch `feat/s7-2-enriquecimento-espelhos-stf`):**
+  - Incremento de `SCHEMA_VERSION` (`3 → 4`), coluna `julgados.relator_acordao` e migração explícita `v1/v2/v3 → v4` em `db.py`.
+  - Novo módulo determinístico offline `src/constituicao/enriquecimento_stf.py` (100% idempotente, validação de domínio oficial `*.stf.jus.br`, formatação editorial `Min. ...`) cruzando `busca-espelhos-ac-stf.json`, `alternativas-pdfs-confirmadas-stf.json` e `acordaos-complementares-stf.json`.
+  - Banco local `instance/cf-stf.sqlite3` migrado `v3 → v4` e enriquecido: **3.086 julgados casados**, **106 redatores para o acórdão**, **3.046 links oficiais de Acompanhamento processual** e **2.979 links de Inteiro teor (PDF)** adicionados (segunda execução com `0` alterações).
+  - Exibição de **`Redator p/ o acórdão`** em `.tl-meta-grid` (SSR `_timeline_ssr.html` + cliente `app.js`), inclusão do redator no filtro `relator` e na busca textual da timeline, e links `Acompanhamento processual ↗` na ficha do julgado.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **99/99 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

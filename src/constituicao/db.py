@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS julgados (
     tema_rg TEXT,
     orgao TEXT,
     relator TEXT,
+    relator_acordao TEXT,
     data_julgamento TEXT,
     data_publicacao TEXT,
     ano INTEGER,
@@ -391,7 +392,7 @@ def inicializar_banco(caminho: Path) -> None:
 
 
 def migrar_banco(caminho: Path) -> tuple[int, int]:
-    """Migra explicitamente um banco SQLite de versão anterior suportada (`v1 -> v2`).
+    """Migra explicitamente um banco SQLite de versão anterior suportada (`v1/v2/v3 -> v4`).
 
     Retorna `(versao_anterior, versao_atual)`. Falha com `SchemaIncompativelError` para
     versões desconhecidas ou futuras.
@@ -406,7 +407,7 @@ def migrar_banco(caminho: Path) -> tuple[int, int]:
         versao_origem = int(db.execute('PRAGMA user_version').fetchone()[0])
         if versao_origem == SCHEMA_VERSION:
             return versao_origem, SCHEMA_VERSION
-        if versao_origem in {1, 2}:
+        if versao_origem in {1, 2, 3}:
             db.execute('BEGIN IMMEDIATE')
             try:
                 if versao_origem == 1:
@@ -435,23 +436,32 @@ def migrar_banco(caminho: Path) -> tuple[int, int]:
                         marcos,
                     )
 
-                db.executescript(SCHEMA_V3_EXTRA_SQL)
-                rows_disp = [
-                    dict(r)
-                    for r in db.execute(
-                        'SELECT id, secao_id, tipo_no, rotulo, texto FROM dispositivos'
-                    ).fetchall()
-                ]
-                remissoes = extrair_remissoes_internas(rows_disp)
-                db.executemany(
-                    """
-                    INSERT OR IGNORE INTO remissoes_internas (
-                        origem_id, destino_id, trecho_citado
+                if versao_origem <= 2:
+                    db.executescript(SCHEMA_V3_EXTRA_SQL)
+                    rows_disp = [
+                        dict(r)
+                        for r in db.execute(
+                            'SELECT id, secao_id, tipo_no, rotulo, texto FROM dispositivos'
+                        ).fetchall()
+                    ]
+                    remissoes = extrair_remissoes_internas(rows_disp)
+                    db.executemany(
+                        """
+                        INSERT OR IGNORE INTO remissoes_internas (
+                            origem_id, destino_id, trecho_citado
+                        )
+                        VALUES (?, ?, ?)
+                        """,
+                        remissoes,
                     )
-                    VALUES (?, ?, ?)
-                    """,
-                    remissoes,
-                )
+
+                if versao_origem <= 3:
+                    colunas_julgados = {
+                        str(r['name']) for r in db.execute('PRAGMA table_info(julgados)').fetchall()
+                    }
+                    if 'relator_acordao' not in colunas_julgados:
+                        db.execute('ALTER TABLE julgados ADD COLUMN relator_acordao TEXT')
+
                 db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
                 db.commit()
             except BaseException:

@@ -60,6 +60,9 @@
                 <div><dt>Publicação</dt><dd>{{ j.publicacao or '—' }}</dd></div>
                 <div><dt>Órgão julgador</dt><dd>{{ j.orgao or 'STF' }}</dd></div>
                 <div><dt>Relatoria</dt><dd>{{ j.relator or '—' }}</dd></div>
+                {% if j.relator_acordao %}
+                <div><dt>Redator p/ o acórdão</dt><dd>{{ j.relator_acordao }}</dd></div>
+                {% endif %}
                 {% if j.tema %}
                 <div><dt>Repercussão geral</dt><dd>{{ j.tema }}</dd></div>
                 {% endif %}
