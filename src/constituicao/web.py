@@ -68,9 +68,11 @@ from .vigilancia.editorial import (
     CandidatoNaoEncontradoError,
     ConflitoEditorialError,
     EditorialError,
+    buscar_vinculos_publicados,
     decidir_candidato,
     detalhar_candidato,
     listar_candidatos,
+    remover_vinculo_publicado,
     resumo_execucoes_vigilancia,
 )
 
@@ -1436,6 +1438,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         estado_filtro = (request.args.get('estado') or 'pendente').strip()
         prioridade_filtro = (request.args.get('prioridade') or 'todas').strip()
         fonte_filtro = (request.args.get('fonte') or 'todas').strip()
+        q_pub = (request.args.get('q_pub') or '').strip()
         aviso = (request.args.get('aviso') or '').strip() or None
         erro = (request.args.get('erro') or '').strip() or None
 
@@ -1447,6 +1450,9 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             caminho_banco=db_path(),
         )
         resumo_exec = resumo_execucoes_vigilancia(limite=8, caminho_banco=db_path())
+        vinculos_pub = (
+            buscar_vinculos_publicados(q_pub, limite=30, caminho_banco=db_path()) if q_pub else []
+        )
 
         return render_template(
             'revisao.html',
@@ -1455,6 +1461,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             estado_filtro=estado_filtro,
             prioridade_filtro=prioridade_filtro,
             fonte_filtro=fonte_filtro,
+            q_pub=q_pub,
+            vinculos_publicados=vinculos_pub,
             contagens=lista['contagens'],
             candidatos=lista['candidatos'],
             execucoes=resumo_exec['execucoes'],
@@ -1550,6 +1558,97 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             return redirect(url_for('revisao_painel', aviso=msg), code=302)
         except EditorialError as exc:
             return redirect(url_for('revisao_painel', erro=str(exc)), code=302)
+
+    @app.post('/revisao/remover-publicado')
+    def revisao_remover_publicado_form() -> Response:
+        if not _painel_editorial_habilitado():
+            abort(503)
+        revisor_info = _revisor_editorial_atual()
+        if revisor_info is None:
+            if gerenciador_auth.obter_identidade_atual() is not None:
+                abort(403)
+            return redirect(url_for('revisao_entrar'), code=302)
+        if not _validar_csrf(request.form.get('csrf_token')):
+            abort(403)
+
+        disp_id = (request.form.get('dispositivo_id') or '').strip()
+        julg_id = (request.form.get('julgado_id') or '').strip()
+        motivo = (request.form.get('motivo') or '').strip()
+        q_pub = (request.form.get('q_pub') or '').strip()
+
+        try:
+            res = remover_vinculo_publicado(
+                dispositivo_id=disp_id,
+                julgado_id=julg_id,
+                revisor=revisor_info[0],
+                motivo=motivo,
+                caminho_banco=db_path(),
+            )
+            erro_gcs: str | None = None
+            try:
+                sincronizar_se_configurado(db_path())
+            except (
+                PersistenciaGCSError,
+                OSError,
+                sqlite3.Error,
+                SchemaIncompativelError,
+            ) as exc_gcs:
+                app.logger.warning('Falha ao sincronizar snapshot GCS após remoção: %s', exc_gcs)
+                erro_gcs = (
+                    'Julgado removido localmente, mas a sincronização do snapshot com o GCS '
+                    f'falhou ({exc_gcs}).'
+                )
+            aviso = f"Julgado '{res['julgado_titulo']}' removido de /cf/{res['dispositivo_slug']}."
+            return redirect(
+                url_for('revisao_painel', q_pub=q_pub, aviso=aviso, erro=erro_gcs),
+                code=302,
+            )
+        except (ValueError, LookupError) as exc:
+            return redirect(
+                url_for('revisao_painel', q_pub=q_pub, erro=str(exc)),
+                code=302,
+            )
+
+    @app.post('/api/revisao/publicados/remover')
+    def api_revisao_remover_publicado() -> Response | tuple[Response, int]:
+        erro_auth = _exigir_api_revisao()
+        if erro_auth is not None:
+            return erro_auth
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        revisor_info = _revisor_editorial_atual()
+        revisor = str(
+            corpo.get('revisor') or (revisor_info[0] if revisor_info else 'Editor')
+        ).strip()
+        try:
+            res = remover_vinculo_publicado(
+                dispositivo_id=str(corpo.get('dispositivo_id') or ''),
+                julgado_id=str(corpo.get('julgado_id') or ''),
+                revisor=revisor,
+                motivo=str(corpo.get('motivo') or ''),
+                caminho_banco=db_path(),
+            )
+            sincronizado = True
+            aviso_gcs: str | None = None
+            try:
+                sincronizar_se_configurado(db_path())
+            except (
+                PersistenciaGCSError,
+                OSError,
+                sqlite3.Error,
+                SchemaIncompativelError,
+            ) as exc_gcs:
+                sincronizado = False
+                aviso_gcs = f'Falha ao sincronizar snapshot GCS: {exc_gcs}'
+                app.logger.warning(
+                    'Falha ao sincronizar snapshot GCS após remoção API: %s', exc_gcs
+                )
+            return jsonify({**res, 'gcs_sincronizado': sincronizado, 'aviso_gcs': aviso_gcs}), 200
+        except LookupError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
     @app.get('/api/revisao/candidatos')
     def api_revisao_listar() -> tuple[Response, int] | Response:

@@ -69,6 +69,55 @@ class RevisaoEditorialE2ETest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
+    def test_remover_julgado_publicado_recalcula_contadores_fts_e_auditoria(self):
+        app = criar_app(
+            {'TESTING': True, 'DB_PATH': self.banco, 'REVISAO_TOKEN': 'segredo-teste-e4'}
+        )
+        client = app.test_client()
+        headers = {'Authorization': 'Bearer segredo-teste-e4'}
+
+        # Descobre um vínculo publicado existente no banco sintético
+        tl_ini = client.get('/api/dispositivos/item-4/timeline').get_json()
+        self.assertGreater(len(tl_ini['julgados']), 0)
+        julgado_alvo = tl_ini['julgados'][0]['julgado_id']
+
+        # Sem motivo suficiente -> 400
+        r_bad = client.post(
+            '/api/revisao/publicados/remover',
+            json={'dispositivo_id': 'item-4', 'julgado_id': julgado_alvo, 'motivo': 'oi'},
+            headers=headers,
+        )
+        self.assertEqual(r_bad.status_code, 400)
+
+        # Remoção válida via API editorial
+        r_ok = client.post(
+            '/api/revisao/publicados/remover',
+            json={
+                'dispositivo_id': 'item-4',
+                'julgado_id': julgado_alvo,
+                'motivo': 'Remoção de teste editorial auditado',
+            },
+            headers=headers,
+        )
+        self.assertEqual(r_ok.status_code, 200)
+        dados = r_ok.get_json()
+        self.assertTrue(dados['removido'])
+
+        # Timeline do dispositivo não exibe mais o julgado removido
+        tl = client.get('/api/dispositivos/item-4/timeline').get_json()
+        ids_tl = [j['julgado_id'] for j in tl['julgados']]
+        self.assertNotIn(julgado_alvo, ids_tl)
+
+        # Busca no painel /revisao?q_pub= também não encontra o vínculo removido
+        r_login = client.post(
+            '/revisao/entrar',
+            data={'token': 'segredo-teste-e4', 'revisor': 'Revisor Teste'},
+            follow_redirects=False,
+        )
+        self.assertEqual(r_login.status_code, 302)
+        html_busca = client.get(f'/revisao?q_pub={julgado_alvo}').get_data(as_text=True)
+        self.assertIn('Nenhum julgado publicado encontrado', html_busca)
+
     def test_protecao_fail_closed_sem_token(self):
         app = criar_app({'TESTING': True, 'DB_PATH': self.banco, 'REVISAO_TOKEN': ''})
         client = app.test_client()
