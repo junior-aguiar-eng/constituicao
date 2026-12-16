@@ -373,20 +373,13 @@ def resumo_execucoes_vigilancia(
     }
 
 
-def _recalcular_dispositivo_secao_e_fts(
+def _recalcular_contadores_dispositivo_e_secao(
     db: sqlite3.Connection,
     *,
     dispositivo_id: str,
     secao_id: str,
-    vinculo_id: int,
-    julgado_id: str,
-    titulo: str,
-    tema_rg: str | None,
-    relator: str | None,
-    sintese: str,
-    citacao: str,
 ) -> None:
-    """Atualiza contadores do dispositivo/seção e reindexa FTS5 atomicamente."""
+    """Recalcula contadores agregados do dispositivo e da seção."""
     db.execute(
         """
         UPDATE dispositivos
@@ -436,6 +429,22 @@ def _recalcular_dispositivo_secao_e_fts(
         (secao_id,),
     )
 
+
+def _recalcular_dispositivo_secao_e_fts(
+    db: sqlite3.Connection,
+    *,
+    dispositivo_id: str,
+    secao_id: str,
+    vinculo_id: int,
+    julgado_id: str,
+    titulo: str,
+    tema_rg: str | None,
+    relator: str | None,
+    sintese: str,
+    citacao: str,
+) -> None:
+    """Atualiza contadores do dispositivo/seção e reindexa FTS5 atomicamente."""
+    _recalcular_contadores_dispositivo_e_secao(db, dispositivo_id=dispositivo_id, secao_id=secao_id)
     db.execute('DELETE FROM fts_julgados WHERE vinculo_id = ?', (vinculo_id,))
     db.execute(
         """
@@ -738,3 +747,195 @@ def decidir_candidato(
         vinculo_id=vinculo_id,
         realizada_em=agora,
     )
+
+
+def buscar_vinculos_publicados(
+    termo: str,
+    *,
+    limite: int = 30,
+    caminho_banco: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Busca somente leitura em vínculos já publicados para gestão editorial."""
+    q = termo.strip()
+    if not q:
+        return []
+    like = f'%{q}%'
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT
+                v.id AS vinculo_id,
+                v.dispositivo_id,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo AS dispositivo_rotulo,
+                v.julgado_id,
+                j.titulo AS julgado_titulo,
+                j.data_julgamento,
+                j.ano,
+                v.categoria_stf,
+                v.vinculante,
+                v.sintese
+            FROM vinculos v
+            JOIN dispositivos d ON d.id = v.dispositivo_id
+            JOIN julgados j ON j.id_canonico = v.julgado_id
+            WHERE d.slug LIKE ?
+               OR d.rotulo_completo LIKE ?
+               OR j.titulo LIKE ?
+               OR j.id_canonico LIKE ?
+               OR v.sintese LIKE ?
+            ORDER BY COALESCE(j.ano, 0) DESC, v.vinculante DESC, j.titulo ASC
+            LIMIT ?
+            """,
+            (like, like, like, like, like, max(1, min(int(limite), 100))),
+        ).fetchall()
+    return [
+        {
+            'vinculo_id': int(r['vinculo_id']),
+            'dispositivo_id': str(r['dispositivo_id']),
+            'dispositivo_slug': str(r['dispositivo_slug']),
+            'dispositivo_rotulo': str(r['dispositivo_rotulo']),
+            'julgado_id': str(r['julgado_id']),
+            'julgado_titulo': str(r['julgado_titulo']),
+            'data_julgamento': r['data_julgamento'],
+            'ano': int(r['ano']) if r['ano'] is not None else None,
+            'categoria_stf': str(r['categoria_stf']),
+            'vinculante': bool(r['vinculante']),
+            'sintese': str(r['sintese'] or ''),
+        }
+        for r in rows
+    ]
+
+
+def remover_vinculo_publicado(
+    *,
+    dispositivo_id: str,
+    julgado_id: str,
+    revisor: str,
+    motivo: str,
+    caminho_banco: Path | None = None,
+) -> dict[str, Any]:
+    """Remove um vínculo publicado da linha do tempo com auditoria imutável e reindexação FTS5."""
+    revisor_limpo = revisor.strip()
+    motivo_limpo = motivo.strip()
+    if not revisor_limpo:
+        raise ValueError('Revisor obrigatório para remover julgado publicado.')
+    if len(motivo_limpo) < 5:
+        raise ValueError('Informe um motivo editorial com pelo menos 5 caracteres.')
+
+    disp_ident = dispositivo_id.strip()
+    julg_ident = julgado_id.strip()
+    if not disp_ident or not julg_ident:
+        raise ValueError('Dispositivo e julgado são obrigatórios.')
+
+    agora = dt.datetime.now(dt.UTC).replace(microsecond=0).isoformat()
+
+    with conectar(caminho_banco, somente_leitura=False) as db:
+        row = db.execute(
+            """
+            SELECT
+                v.id AS vinculo_id,
+                v.dispositivo_id,
+                d.secao_id,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo AS dispositivo_rotulo,
+                v.julgado_id,
+                j.titulo AS julgado_titulo,
+                v.categoria_stf,
+                v.sintese
+            FROM vinculos v
+            JOIN dispositivos d ON d.id = v.dispositivo_id
+            JOIN julgados j ON j.id_canonico = v.julgado_id
+            WHERE (v.dispositivo_id = ? OR d.slug = ?)
+              AND v.julgado_id = ?
+            LIMIT 1
+            """,
+            (disp_ident, disp_ident, julg_ident),
+        ).fetchone()
+        if row is None:
+            raise LookupError(
+                f"Vínculo não encontrado para dispositivo '{disp_ident}' e julgado '{julg_ident}'."
+            )
+
+        vinculo_id = int(row['vinculo_id'])
+        disp_real = str(row['dispositivo_id'])
+        secao_id = str(row['secao_id'])
+        disp_slug = str(row['dispositivo_slug'])
+        julg_titulo = str(row['julgado_titulo'])
+
+        snapshot = {
+            'acao': 'remover_publicado',
+            'vinculo_id': vinculo_id,
+            'dispositivo_id': disp_real,
+            'dispositivo_slug': disp_slug,
+            'dispositivo_rotulo': str(row['dispositivo_rotulo']),
+            'julgado_id': julg_ident,
+            'julgado_titulo': julg_titulo,
+            'categoria_stf': str(row['categoria_stf']),
+            'sintese': str(row['sintese'] or ''),
+        }
+
+        db.execute('DELETE FROM fts_julgados WHERE vinculo_id = ?', (vinculo_id,))
+        db.execute('DELETE FROM vinculos WHERE id = ?', (vinculo_id,))
+
+        restantes = int(
+            db.execute(
+                'SELECT COUNT(*) FROM vinculos WHERE julgado_id = ?',
+                (julg_ident,),
+            ).fetchone()[0]
+        )
+        julgado_removido = False
+        if restantes == 0:
+            db.execute('DELETE FROM fontes_julgado WHERE julgado_id = ?', (julg_ident,))
+            db.execute('DELETE FROM julgados WHERE id_canonico = ?', (julg_ident,))
+            julgado_removido = True
+
+        _recalcular_contadores_dispositivo_e_secao(db, dispositivo_id=disp_real, secao_id=secao_id)
+
+        chave_aud = f'remocao_manual|{disp_real}|{julg_ident}|{agora}'
+        db.execute(
+            """
+            INSERT OR IGNORE INTO vigilancia_candidatos (
+                chave, fonte, processo_chave, dispositivo_id_sugerido,
+                precisa_granularidade, prioridade, estado, dados_json,
+                coletado_em, atualizado_em
+            )
+            VALUES (?, 'remocao_manual', ?, ?, 0, 'alta', 'rejeitado', ?, ?, ?)
+            """,
+            (
+                chave_aud,
+                julg_ident,
+                disp_real,
+                json.dumps(snapshot, ensure_ascii=False),
+                agora,
+                agora,
+            ),
+        )
+        db.execute(
+            """
+            INSERT INTO vigilancia_revisoes (
+                candidato_chave, decisao, dispositivo_id_final,
+                revisor, motivo, snapshot_json, realizada_em
+            )
+            VALUES (?, 'remover_publicado', ?, ?, ?, ?, ?)
+            """,
+            (
+                chave_aud,
+                disp_real,
+                revisor_limpo,
+                motivo_limpo,
+                json.dumps(snapshot, ensure_ascii=False),
+                agora,
+            ),
+        )
+
+    return {
+        'removido': True,
+        'dispositivo_id': disp_real,
+        'dispositivo_slug': disp_slug,
+        'julgado_id': julg_ident,
+        'julgado_titulo': julg_titulo,
+        'julgado_orfao_removido': julgado_removido,
+        'revisor': revisor_limpo,
+        'motivo': motivo_limpo,
+        'chave_auditoria': chave_aud,
+    }

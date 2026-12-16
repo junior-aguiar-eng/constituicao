@@ -182,6 +182,57 @@
     </section>
     {% endif %}
 
+    <section class="revisao-execucoes" aria-label="Gerenciar julgados publicados na linha do tempo">
+      <h2>Gerenciar julgados já publicados</h2>
+      <p class="revisao-sub">Busque por artigo/slug (ex.: <code>art-5-inc-lv</code>) ou título do julgado (ex.: <code>RE 1624991</code>) para desvincular e remover da linha do tempo com registro auditável.</p>
+      <form method="get" action="{{ url_for('revisao_painel') }}" class="revisao-filtros">
+        <input type="hidden" name="estado" value="{{ estado_filtro }}">
+        <input type="hidden" name="prioridade" value="{{ prioridade_filtro }}">
+        <input type="hidden" name="fonte" value="{{ fonte_filtro }}">
+        <label class="revisao-campo">
+          <span>Buscar publicado</span>
+          <input type="search" name="q_pub" value="{{ q_pub or '' }}" placeholder="Ex.: art-5-inc-lv, ADI 5090 ou RE 1624991">
+        </label>
+        <button type="submit" class="btn-titulo-anterior">Buscar</button>
+      </form>
+
+      {% if q_pub %}
+        {% if not vinculos_publicados %}
+        <p class="revisao-sub">Nenhum julgado publicado encontrado para <strong>{{ q_pub }}</strong>.</p>
+        {% else %}
+        <div class="revisao-lista">
+          {% for vp in vinculos_publicados %}
+          <article class="revisao-item">
+            <div class="revisao-item-topo">
+              <div class="revisao-badges">
+                <span class="badge-cat">{{ vp.categoria_stf }}</span>
+                {% if vp.ano %}<span class="badge-cat">{{ vp.ano }}</span>{% endif %}
+              </div>
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=vp.dispositivo_slug) }}" target="_blank" rel="noopener noreferrer">/cf/{{ vp.dispositivo_slug }} ↗</a>
+            </div>
+            <h3 class="revisao-item-titulo">{{ vp.julgado_titulo }}</h3>
+            <p class="revisao-item-disp"><strong>{{ vp.dispositivo_rotulo }}</strong></p>
+            {% if vp.sintese %}<p class="tl-sintese">{{ vp.sintese }}</p>{% endif %}
+            <form method="post" action="{{ url_for('revisao_remover_publicado_form') }}" class="revisao-acoes">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="dispositivo_id" value="{{ vp.dispositivo_id }}">
+              <input type="hidden" name="julgado_id" value="{{ vp.julgado_id }}">
+              <input type="hidden" name="q_pub" value="{{ q_pub }}">
+              <label class="revisao-campo">
+                <span>Motivo da remoção (obrigatório, mín. 5 caracteres)</span>
+                <input type="text" name="motivo" required minlength="5" placeholder="Ex.: Duplicado / Vinculado ao inciso incorreto">
+              </label>
+              <div class="revisao-botoes">
+                <button type="submit" class="btn-titulo-anterior">Remover da linha do tempo</button>
+              </div>
+            </form>
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
     {% if execucoes %}
     <section class="revisao-execucoes" aria-label="Últimas execuções da Camada 1">
       <h2>Últimas execuções da sentinela</h2>
