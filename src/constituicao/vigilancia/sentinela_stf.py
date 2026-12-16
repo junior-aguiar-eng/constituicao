@@ -192,7 +192,7 @@ def normalizar_documento_stf(doc: dict[str, Any]) -> dict[str, Any]:
 
     leg_raw = doc.get('documental_legislacao_citada_texto') or doc.get('legislacao_citada_texto')
     if isinstance(leg_raw, list):
-        leg_texto = '\n'.join(str(item) for item in leg_raw if item)
+        leg_texto: str | list[str] = [str(item) for item in leg_raw if item]
     else:
         leg_texto = str(leg_raw or '')
 

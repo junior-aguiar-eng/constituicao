@@ -30,11 +30,19 @@ RE_BLOCO_CF = re.compile(
     r'\b(?:CF[-/\s]*1988|ADCT[-/\s]*1988)\b([^\n;.]*)',
     re.IGNORECASE,
 )
+RE_BLOCO_STF_CF = re.compile(
+    r'\b(?:LEG-FED\s+(?:CF|ADCT)\s+ANO-1988|CF[-/\s]*1988|ADCT[-/\s]*1988)\b',
+    re.IGNORECASE,
+)
 RE_ADCT = re.compile(r'\bADCT\b', re.IGNORECASE)
 RE_ART = re.compile(r'\bART[-\s]*0*([0-9]+(?:-[A-Z]+)?|[A-Z])\b', re.IGNORECASE)
 RE_PAR = re.compile(r'\bPAR[-\s]*(UNICO|0*[0-9]+(?:-[A-Z]+)?|[IVX]+)\b', re.IGNORECASE)
 RE_INC = re.compile(r'\bINC[-\s]*(0*[0-9]+|[IVXLCDM]+)\b', re.IGNORECASE)
 RE_LET = re.compile(r'\bLET[-\s]*([A-Z])\b', re.IGNORECASE)
+RE_TOKEN_DISP = re.compile(
+    r'\b(?P<tipo>ART|PAR|INC|LET)[-\s]*(?P<valor>UNICO|0*[0-9]+(?:-[A-Z]+)?|[IVXLCDM]+|[A-Z])\b',
+    re.IGNORECASE,
+)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -124,65 +132,121 @@ def gerar_chave_candidato(fonte: str, *partes: str) -> str:
     return f'{base[:100]}-{digito}'
 
 
+def _normalizar_par_token(par_raw: str) -> str:
+    up = par_raw.upper()
+    if up in {'UNICO', '0', '00000'}:
+        return 'unico'
+    return up.lstrip('0') or 'unico'
+
+
+def _normalizar_inc_token(inc_raw: str) -> str | None:
+    up = inc_raw.upper()
+    if up.isdigit():
+        num_inc = int(up)
+        if 1 <= num_inc <= 399:
+            return inteiro_para_romano(num_inc)
+        return None
+    return up
+
+
+def _extrair_refs_de_trecho(
+    trecho: str,
+    *,
+    eh_adct: bool,
+    vistas: set[tuple[bool, str, str | None, str | None, str | None]],
+    refs: list[ReferenciaCF],
+) -> None:
+    artigo: str | None = None
+    paragrafo: str | None = None
+    inciso: str | None = None
+    alinea: str | None = None
+    pendente = False
+    bruto_compacto = re.sub(r'\s+', ' ', trecho).strip()
+
+    def _emitir() -> None:
+        nonlocal pendente
+        if not pendente or not artigo:
+            return
+        assinatura = (eh_adct, artigo, paragrafo, inciso, alinea)
+        if assinatura not in vistas:
+            vistas.add(assinatura)
+            refs.append(
+                ReferenciaCF(
+                    adct=eh_adct,
+                    artigo=artigo,
+                    paragrafo=paragrafo,
+                    inciso=inciso,
+                    alinea=alinea,
+                    texto_bruto=bruto_compacto,
+                )
+            )
+        pendente = False
+
+    for m in RE_TOKEN_DISP.finditer(trecho):
+        tipo = m.group('tipo').upper()
+        valor = m.group('valor')
+        if tipo == 'ART':
+            _emitir()
+            artigo = valor.upper().lstrip('0') or '0'
+            paragrafo = None
+            inciso = None
+            alinea = None
+            pendente = True
+        elif tipo == 'PAR' and artigo:
+            if paragrafo is not None or inciso is not None or alinea is not None:
+                _emitir()
+            paragrafo = _normalizar_par_token(valor)
+            inciso = None
+            alinea = None
+            pendente = True
+        elif tipo == 'INC' and artigo:
+            if inciso is not None or alinea is not None:
+                _emitir()
+            inciso = _normalizar_inc_token(valor)
+            alinea = None
+            pendente = True
+        elif tipo == 'LET' and artigo:
+            if alinea is not None:
+                _emitir()
+            alinea = valor.lower()
+            pendente = True
+
+    _emitir()
+
+
 def extrair_referencias_cf(legislacao_citada: str | list[str] | None) -> list[ReferenciaCF]:
     """Extrai referências determinísticas `CF-1988 ART/PAR/INC/LET` da legislação citada."""
     if not legislacao_citada:
         return []
+
     if isinstance(legislacao_citada, list):
-        linhas = [str(item) for item in legislacao_citada if item]
+        blocos = [str(item) for item in legislacao_citada if item]
     else:
-        linhas = re.split(r'[\r\n;]+', str(legislacao_citada))
+        bruto = str(legislacao_citada)
+        if re.search(r'\bLEG-[A-Z]+\b', bruto, re.IGNORECASE):
+            blocos = [
+                b for b in re.split(r'(?=\bLEG-[A-Z]+\b)', bruto, flags=re.IGNORECASE) if b.strip()
+            ]
+        else:
+            blocos = re.split(r'[\r\n;]+', bruto)
 
     refs: list[ReferenciaCF] = []
     vistas: set[tuple[bool, str, str | None, str | None, str | None]] = set()
 
-    for linha in linhas:
-        for m_bloco in RE_BLOCO_CF.finditer(linha):
-            trecho_completo = m_bloco.group(0).strip()
-            eh_adct = bool(RE_ADCT.search(trecho_completo))
-            m_art = RE_ART.search(trecho_completo)
-            if not m_art:
-                continue
-            artigo = m_art.group(1).upper()
+    for bloco in blocos:
+        # 1. Formato real multilinha da API do STF (`LEG-FED CF ANO-1988 ... CF-1988`)
+        if re.search(r'\bLEG-FED\s+(?:CF|ADCT)\s+ANO-1988\b', bloco, re.IGNORECASE):
+            eh_adct = bool(RE_ADCT.search(bloco))
+            _extrair_refs_de_trecho(bloco, eh_adct=eh_adct, vistas=vistas, refs=refs)
+            continue
 
-            paragrafo: str | None = None
-            m_par = RE_PAR.search(trecho_completo)
-            if m_par:
-                par_raw = m_par.group(1).upper()
-                if par_raw in {'UNICO', '0', '00000'}:
-                    paragrafo = 'unico'
-                else:
-                    paragrafo = par_raw.lstrip('0') or 'unico'
+        # 2. Formato compacto em linha (`CF-1988 ART-00005 INC-00055`)
+        for linha in re.split(r'[\r\n;]+', bloco):
+            for m_bloco in RE_BLOCO_CF.finditer(linha):
+                trecho = m_bloco.group(0).strip()
+                eh_adct = bool(RE_ADCT.search(trecho))
+                _extrair_refs_de_trecho(trecho, eh_adct=eh_adct, vistas=vistas, refs=refs)
 
-            inciso: str | None = None
-            m_inc = RE_INC.search(trecho_completo)
-            if m_inc:
-                inc_raw = m_inc.group(1).upper()
-                if inc_raw.isdigit():
-                    num_inc = int(inc_raw)
-                    if 1 <= num_inc <= 399:
-                        inciso = inteiro_para_romano(num_inc)
-                else:
-                    inciso = inc_raw
-
-            alinea: str | None = None
-            m_let = RE_LET.search(trecho_completo)
-            if m_let:
-                alinea = m_let.group(1).lower()
-
-            assinatura = (eh_adct, artigo, paragrafo, inciso, alinea)
-            if assinatura not in vistas:
-                vistas.add(assinatura)
-                refs.append(
-                    ReferenciaCF(
-                        adct=eh_adct,
-                        artigo=artigo,
-                        paragrafo=paragrafo,
-                        inciso=inciso,
-                        alinea=alinea,
-                        texto_bruto=trecho_completo,
-                    )
-                )
     return refs
 
 

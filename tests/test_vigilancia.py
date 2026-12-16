@@ -82,6 +82,26 @@ def _payload_para_vigilancia() -> dict:
 
 
 class ParserEResolucaoCFTest(unittest.TestCase):
+    def test_parser_bloco_multilinha_real_api_stf_extrai_multiplas_referencias(self):
+        blocos_reais = [
+            (
+                'LEG-FED   CF        ANO-1988\r\n'
+                '          ART-00037 INC-00001 INC-00009 ART-00102\r\n'
+                '          INC-00003 LET-A  \r\n'
+                '                CF-1988 CONSTITUIÇÃO FEDERAL\r\n'
+            ),
+            ('LEG-FED   LEI-008745       ANO-1993\r\n          ART-00002 INC-00001\r\n'),
+        ]
+        refs = extrair_referencias_cf(blocos_reais)
+        self.assertEqual(
+            [(r.adct, r.artigo, r.paragrafo, r.inciso, r.alinea) for r in refs],
+            [
+                (False, '37', None, 'I', None),
+                (False, '37', None, 'IX', None),
+                (False, '102', None, 'III', 'a'),
+            ],
+        )
+
     def test_parser_e_resolucao_inciso_alinea_paragrafo_e_fallback(self):
         refs = extrair_referencias_cf(
             [
