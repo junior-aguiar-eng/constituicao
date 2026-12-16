@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 16/12/2026
-**Branch de referência:** `main` (`0aba1ef`)
+**Branch de referência:** `main` (`9bf40aa`)
 
 ## Concluído
 
@@ -91,8 +91,11 @@
   - `conta_leitor.js` incluído em `inicio.html`, `indices.html`, `planos.html` e `pagina_editorial.html`, mantendo o link `Minha conta` / `Entrar` em todas as páginas públicas sem quebrar o cache CDN do HTML.
 - **PR #22 (`0aba1ef` — Navegação sem flicker):**
   - Hidratação imediata do link `Minha conta` / `Entrar` via `sessionStorage` (`cf_nav_conta_estado`) antes do `fetch('/api/conta/me')`, sincronizada no login (`auth.js`), logout e exclusão (`conta.js`).
+- **PR #24 (`c277c34`) e PR #25 (`9bf40aa`) — Refinamento editorial do cabeçalho e hero arquitetônico no login:**
+  - Cabeçalho `.topo` atualizado com filete superior de 3px em verde institucional, superfície branca translúcida, hover suave nos links e acabamento de botão editorial em `Minha conta` / `Entrar`.
+  - Telas de autenticação (`/entrar`, `/criar-conta`, `/recuperar-senha`) em grade ampla (`max-width: 92rem`) sobre background full-bleed verde institucional com SVG vetorial sutil inspirado na colunata do STF (validado visualmente em Chrome DevTools em `1920×1080`, `1440×920` e `360×800`).
 - **Publicação em produção concluída:**
-  - Cloud Run revisão `constituicao-e-o-supremo-00006-tft` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **18/18 smoke checks aprovados**.
+  - Cloud Run revisão `constituicao-e-o-supremo-00008-rr4` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **18/18 smoke checks aprovados**.
   - Produção operando com Firebase Auth, Firestore e Vertex AI ativos (`auth_habilitado: true`), e cobrança Stripe oculta (`billing_habilitado: false`) até abertura comercial.
 
 ## Próximo passo
