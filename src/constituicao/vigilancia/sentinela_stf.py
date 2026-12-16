@@ -76,36 +76,40 @@ def montar_consulta_stf(
     pagina: int,
     tamanho_pagina: int,
 ) -> dict[str, Any]:
-    """Constrói payload determinístico com filtro rígido para CF-1988."""
-    filtros: list[dict[str, Any]] = [
-        {'field': 'legislacao_citada_texto', 'value': 'CF-1988'},
+    """Constrói payload Elasticsearch DSL determinístico com filtro rígido para CF-1988."""
+    must: list[dict[str, Any]] = [
+        {'term': {'base': 'acordaos'}},
+        {'match_phrase': {'documental_legislacao_citada_texto': 'CF-1988'}},
     ]
     if desde:
-        filtros.append({'field': 'publicacao_data', 'gte': desde})
+        must.append({'range': {'publicacao_data': {'gte': desde}}})
     return {
-        'base': 'acordaos',
-        'query': 'legislacao_citada_texto:"CF-1988"',
-        'filters': filtros,
-        'page': pagina,
-        'pageSize': tamanho_pagina,
-        'sort': 'publicacao_data:asc',
+        'query': {'bool': {'must': must}},
+        'from': max(0, (pagina - 1) * tamanho_pagina),
+        'size': tamanho_pagina,
+        'sort': [{'publicacao_data': {'order': 'asc' if desde else 'desc'}}],
     }
+
+
+def _extrair_hits_es(bloco_hits: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+    hits = bloco_hits.get('hits') or []
+    total_raw = bloco_hits.get('total', len(hits))
+    total = (
+        int(total_raw.get('value', len(hits))) if isinstance(total_raw, dict) else int(total_raw)
+    )
+    docs = [h.get('_source', h) for h in hits if isinstance(h, dict)]
+    return docs, total
 
 
 def extrair_documentos_resposta(resposta: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
     """Extrai lista de documentos e total de hits de respostas da API do STF."""
+    result = resposta.get('result')
+    if isinstance(result, dict) and isinstance(result.get('hits'), dict):
+        return _extrair_hits_es(result['hits'])
     if 'hits' in resposta and isinstance(resposta['hits'], dict):
-        hits = resposta['hits'].get('hits') or []
-        total_raw = resposta['hits'].get('total', len(hits))
-        total = (
-            int(total_raw.get('value', len(hits)))
-            if isinstance(total_raw, dict)
-            else int(total_raw)
-        )
-        docs = [h.get('_source', h) for h in hits if isinstance(h, dict)]
-        return docs, total
-    if 'result' in resposta and isinstance(resposta['result'], list):
-        docs = [d for d in resposta['result'] if isinstance(d, dict)]
+        return _extrair_hits_es(resposta['hits'])
+    if isinstance(result, list):
+        docs = [d for d in result if isinstance(d, dict)]
         total = int(resposta.get('total', len(docs)))
         return docs, total
     if 'documentos' in resposta and isinstance(resposta['documentos'], list):
@@ -155,8 +159,10 @@ def _classificar_prioridade_e_categoria(doc: dict[str, Any]) -> tuple[str, str]:
 
 def normalizar_documento_stf(doc: dict[str, Any]) -> dict[str, Any]:
     """Padroniza os campos de um documento devolvido pela API do STF."""
-    classe = str(doc.get('classe') or '').strip()
-    numero = str(doc.get('numero') or '').strip()
+    classe = str(
+        doc.get('classe') or doc.get('processo_classe_processual_unificada_classe_sigla') or ''
+    ).strip()
+    numero = str(doc.get('numero') or doc.get('processo_numero') or '').strip()
     titulo = str(doc.get('titulo') or '').strip()
     if not titulo and classe and numero:
         titulo = f'{classe} {numero}'
@@ -175,9 +181,20 @@ def normalizar_documento_stf(doc: dict[str, Any]) -> dict[str, Any]:
         else (str(tema_rg) if tema_rg else None)
     )
 
-    url = str(doc.get('url') or '').strip()
+    url = str(
+        doc.get('url')
+        or doc.get('inteiro_teor_url')
+        or doc.get('acompanhamento_processual_url')
+        or ''
+    ).strip()
     if not url and doc.get('id'):
         url = f'https://jurisprudencia.stf.jus.br/pages/search/{doc["id"]}/false'
+
+    leg_raw = doc.get('documental_legislacao_citada_texto') or doc.get('legislacao_citada_texto')
+    if isinstance(leg_raw, list):
+        leg_texto = '\n'.join(str(item) for item in leg_raw if item)
+    else:
+        leg_texto = str(leg_raw or '')
 
     return {
         'id_stf': str(doc.get('id') or '').strip() or None,
@@ -190,8 +207,13 @@ def normalizar_documento_stf(doc: dict[str, Any]) -> dict[str, Any]:
         'data_julgamento': data_julg,
         'data_publicacao': data_pub,
         'tema_rg': tema_fmt,
-        'ementa': str(doc.get('ementa') or doc.get('ementa_texto') or '').strip(),
-        'legislacao_citada_texto': doc.get('legislacao_citada_texto') or '',
+        'ementa': str(
+            doc.get('ementa')
+            or doc.get('ementa_texto')
+            or doc.get('documental_tese_tema_texto')
+            or ''
+        ).strip(),
+        'legislacao_citada_texto': leg_texto,
         'url': url or None,
     }
 

@@ -140,7 +140,7 @@ class SentinelaDiffERadarTest(unittest.TestCase):
 
         # 1. Lote novo: 1 ADI (Art. 1º, III), 1 HC sem CF-1988, 1 RE Turma (Art. 12, I, c)
         def transporte_ok(payload: dict) -> dict:
-            self.assertEqual(payload['page'], 1)
+            self.assertEqual(payload['from'], 0)
             return {
                 'hits': {
                     'total': {'value': 3},
@@ -216,7 +216,7 @@ class SentinelaDiffERadarTest(unittest.TestCase):
 
         # 3. Lote parcial (página 1 ok, página 2 falha) -> preserva pág. 1 e CLI retorna código 2
         def transporte_parcial(payload: dict) -> dict:
-            if payload['page'] == 1:
+            if payload['from'] == 0:
                 return {
                     'total': 50,
                     'documentos': [

@@ -274,16 +274,25 @@ def executar_radar_processos(
     if documentos_recentes is not None:
         docs = documentos_recentes
     else:
-        filtros: list[dict[str, Any]] = []
+        must: list[dict[str, Any]] = [
+            {'term': {'base': 'acordaos'}},
+            {
+                'bool': {
+                    'should': [
+                        {'match_phrase': {'orgao_julgador': 'Tribunal Pleno'}},
+                        {'term': {'is_repercussao_geral': True}},
+                    ],
+                    'minimum_should_match': 1,
+                }
+            },
+        ]
         if cursor_anterior:
-            filtros.append({'field': 'publicacao_data', 'gte': cursor_anterior})
+            must.append({'range': {'publicacao_data': {'gte': cursor_anterior}}})
         payload = {
-            'base': 'acordaos',
-            'query': 'orgao_julgador:"Tribunal Pleno" OR repercussao_geral:true',
-            'filters': filtros,
-            'page': 1,
-            'pageSize': tamanho_pagina,
-            'sort': 'publicacao_data:asc',
+            'query': {'bool': {'must': must}},
+            'from': 0,
+            'size': tamanho_pagina,
+            'sort': [{'publicacao_data': {'order': 'asc' if cursor_anterior else 'desc'}}],
         }
         try:
             resposta = transporte(payload)
