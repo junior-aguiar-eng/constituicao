@@ -19,6 +19,7 @@ from .modelos import (
     Nota,
     OrgB2B,
     RegistroAuditoriaAdmin,
+    RegistroEstudoDiario,
     ResumoUsoIA,
     Usuario,
     agora_utc_iso,
@@ -151,6 +152,20 @@ class RepositorioContas(Protocol):
     ) -> Caderno: ...
     def remover_item_caderno(self, uid: str, caderno_id: str, dispositivo_slug: str) -> Caderno: ...
 
+    def listar_estudo_diario(
+        self, uid: str, *, limite_dias: int = 35
+    ) -> list[RegistroEstudoDiario]: ...
+    def registrar_sessao_estudo(
+        self,
+        uid: str,
+        *,
+        data_iso: str,
+        segundos: int = 0,
+        dispositivos: int = 0,
+        pomodoros: int = 0,
+        sessoes: int = 1,
+    ) -> RegistroEstudoDiario: ...
+
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA: ...
     def reservar_cota_ia(
         self, uid: str, competencia: str, chave_julgado: str, *, limite: int
@@ -225,6 +240,7 @@ class RepositorioMemoria:
         self._marcacoes: dict[str, dict[str, Marcacao]] = {}
         self._estudados: dict[str, dict[str, Estudado]] = {}
         self._cadernos: dict[str, dict[str, Caderno]] = {}
+        self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
         self._cache_ia: dict[str, ExplicacaoIACache] = {}
         self._metricas_ia: dict[str, dict[str, Any]] = {}
@@ -284,6 +300,7 @@ class RepositorioMemoria:
             self._marcacoes.pop(uid, None)
             self._estudados.pop(uid, None)
             self._cadernos.pop(uid, None)
+            self._estudo_diario.pop(uid, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
             for k in chaves_uso:
                 self._uso_ia.pop(k, None)
@@ -493,6 +510,45 @@ class RepositorioMemoria:
             atual.itens = [i for i in atual.itens if i.dispositivo_slug != dispositivo_slug]
             atual.atualizado_em = agora_utc_iso()
             return copy.deepcopy(atual)
+
+    def listar_estudo_diario(
+        self, uid: str, *, limite_dias: int = 35
+    ) -> list[RegistroEstudoDiario]:
+        with self._lock:
+            itens = [copy.deepcopy(r) for r in self._estudo_diario.get(uid, {}).values()]
+        itens.sort(key=lambda r: r.data, reverse=True)
+        return itens[: max(1, int(limite_dias))]
+
+    def registrar_sessao_estudo(
+        self,
+        uid: str,
+        *,
+        data_iso: str,
+        segundos: int = 0,
+        dispositivos: int = 0,
+        pomodoros: int = 0,
+        sessoes: int = 1,
+    ) -> RegistroEstudoDiario:
+        with self._lock:
+            mapa = self._estudo_diario.setdefault(uid, {})
+            atual = mapa.get(data_iso)
+            novo = RegistroEstudoDiario(
+                data=data_iso,
+                segundos_estudados=(atual.segundos_estudados if atual else 0)
+                + max(0, int(segundos)),
+                dispositivos_estudados=(
+                    (atual.dispositivos_estudados if atual else 0) + max(0, int(dispositivos))
+                ),
+                pomodoros_concluidos=(
+                    (atual.pomodoros_concluidos if atual else 0) + max(0, int(pomodoros))
+                ),
+                sessoes_registradas=(
+                    (atual.sessoes_registradas if atual else 0) + max(0, int(sessoes))
+                ),
+                atualizado_em=agora_utc_iso(),
+            )
+            mapa[novo.data] = novo
+            return copy.deepcopy(novo)
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         with self._lock:

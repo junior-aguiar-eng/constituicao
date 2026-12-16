@@ -138,6 +138,13 @@
   - Leitor (`leitor.html`, `conta_leitor.js`, `app.css`): barra sóbria de progresso em tempo real no topo do Título (`<progress>` nativo 100% compatível com CSP `style-src 'self'`, mostrando artigos estudados + subdivisões) e marcador discreto `✓` nos artigos já estudados no sumário lateral esquerdo (`#toc-sublista-ativa`).
   - `/conta/estudados` (`conta.html`): cartão de progresso global na CF/88 + grade responsiva dos 11 Títulos com barras nativas e link direto para continuar estudando cada Título.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, `test_progresso_por_titulo_e_global_s7_3` (99/99 testes rastreados aprovados; única falha local foi `test_fundacao.py` sobre o arquivo não rastreado `docs/PLANO_CONCURSO_IA.md`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros, violações de CSP nem overflow.
+- **S7.4 — Meta Diária de Estudo, Cronômetro / Pomodoro Persistente e Ritmo de Estudo (branch `feat/s7-4-meta-cronometro-pomodoro`):**
+  - Modelos e persistência (`modelos.py`, `repositorio.py`, `repositorio_firestore.py`): `meta_diaria_minutos` (`5..480`) e `meta_diaria_dispositivos` (`1..100`) em `Usuario`, dataclass `RegistroEstudoDiario` (`usuarios/{uid}/estudo_diario/{YYYY-MM-DD}`), função pura `calcular_ritmo_estudo()` (sequência consecutiva de dias + resumo 7/30 dias), transações Firestore + exclusão e exportação LGPD completas.
+  - `firestore.rules` atualizada via subagente especialista `firestore-rules-author` com `match /estudo_diario/{data}` (`allow read: if isOwner(uid); allow write: if false;`).
+  - Rotas Flask (`rotas_painel_conta.py`): `GET /api/conta/ritmo-estudo`, `PUT /api/conta/meta-estudo` (CSRF), `POST /api/conta/sessoes-estudo` (CSRF) e incremento automático de `dispositivos_estudados` ao marcar um dispositivo como estudado.
+  - Cronômetro persistente (`static/js/cronometro.js`, `leitor.html`, `app.css`): botão discreto **`Estudar`** no cabeçalho do leitor com modos Livre, Pomodoro 25 min e Bloco 50 min, persistência em `localStorage` ao navegar entre Títulos, progresso diário nativo (`<progress>`) e salvamento na nuvem.
+  - Painel `/conta` (`conta.html`, `conta.js`): cartão **Ritmo e meta diária** com progresso de hoje (minutos + dispositivos), histórico visual dos últimos 7 dias e formulário para ajustar metas.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, `test_meta_diaria_sessoes_cronometro_ritmo_e_lgpd_s7_4` (11/11 em `test_bloco_estudo_s6.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem violações de CSP, erros nem overflow.
 
 ## Próximo passo
 

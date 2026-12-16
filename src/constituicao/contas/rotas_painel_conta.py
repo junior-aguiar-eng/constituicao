@@ -42,7 +42,9 @@ from .modelos import (
     Usuario,
     agora_utc_iso,
     calcular_direitos_plano,
+    calcular_ritmo_estudo,
     competencia_utc,
+    data_hoje_iso,
 )
 from .repositorio import (
     LimitePlanoExcedidoError,
@@ -156,6 +158,12 @@ def registrar_rotas_painel_conta(
         estudados = repo.listar_estudados(usuario.uid)
         cadernos = repo.listar_cadernos(usuario.uid)
         marcacoes = repo.listar_marcacoes(usuario.uid)
+        registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
+        ritmo_estudo = calcular_ritmo_estudo(
+            registros_estudo,
+            meta_diaria_minutos=usuario.meta_diaria_minutos,
+            meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
         secoes = listar_secoes(caminho_banco=db_path())
         artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path())
         estudados_por_secao: dict[str, set[str]] = {}
@@ -228,6 +236,7 @@ def registrar_rotas_painel_conta(
                 notas=notas,
                 alertas=alertas,
                 estudados=estudados,
+                ritmo_estudo=ritmo_estudo,
                 progresso_global=progresso_global,
                 progresso_secoes=progresso_secoes,
                 cadernos=cadernos,
@@ -503,7 +512,129 @@ def registrar_rotas_painel_conta(
             rotulo_completo=disp['rotulo_completo'],
         )
         ativo = repo.alternar_estudado(usuario.uid, estudado)
+        if ativo:
+            repo.registrar_sessao_estudo(
+                usuario.uid,
+                data_iso=data_hoje_iso(),
+                segundos=0,
+                dispositivos=1,
+                pomodoros=0,
+                sessoes=0,
+            )
         return jsonify({'dispositivo_slug': disp['slug'], 'estudado': ativo}), 200
+
+    # --- APIs de Ritmo, Meta Diária e Cronômetro de Estudo (S7.4) ---
+
+    @app.get('/api/conta/ritmo-estudo')
+    def api_conta_ritmo_estudo() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, _, repo = ctx
+        registros = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
+        ritmo = calcular_ritmo_estudo(
+            registros,
+            meta_diaria_minutos=usuario.meta_diaria_minutos,
+            meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
+        return jsonify(ritmo), 200
+
+    @app.put('/api/conta/meta-estudo')
+    def api_conta_meta_estudo() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        try:
+            meta_min = int(corpo.get('meta_diaria_minutos', 30))
+            meta_disp = int(corpo.get('meta_diaria_dispositivos', 3))
+        except (TypeError, ValueError):
+            return jsonify(
+                {'erro': 'Valores de meta devem ser números inteiros.', 'codigo': 400}
+            ), 400
+        if not (5 <= meta_min <= 480):
+            return (
+                jsonify(
+                    {
+                        'erro': 'Meta diária de minutos deve ficar entre 5 e 480 minutos.',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+        if not (1 <= meta_disp <= 100):
+            return (
+                jsonify(
+                    {
+                        'erro': 'Meta diária de dispositivos deve ficar entre 1 e 100.',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+        _, usuario, _, repo = ctx
+        usuario.meta_diaria_minutos = meta_min
+        usuario.meta_diaria_dispositivos = meta_disp
+        repo.salvar_usuario(usuario)
+        registros = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
+        ritmo = calcular_ritmo_estudo(
+            registros,
+            meta_diaria_minutos=usuario.meta_diaria_minutos,
+            meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
+        return jsonify({'ok': True, 'ritmo': ritmo}), 200
+
+    @app.post('/api/conta/sessoes-estudo')
+    def api_conta_registrar_sessao_estudo() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        try:
+            segundos = int(corpo.get('segundos') or 0)
+            pomodoros = int(corpo.get('pomodoros') or 0)
+        except (TypeError, ValueError):
+            return jsonify({'erro': 'Duração inválida.', 'codigo': 400}), 400
+        if not (10 <= segundos <= 14_400):
+            return (
+                jsonify(
+                    {
+                        'erro': 'A sessão deve ter entre 10 segundos e 4 horas (14.400 s).',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+        if not (0 <= pomodoros <= 10):
+            return jsonify({'erro': 'Quantidade de pomodoros inválida.', 'codigo': 400}), 400
+        data_iso = str(corpo.get('data') or '').strip() or data_hoje_iso()
+        _, usuario, _, repo = ctx
+        try:
+            registro = repo.registrar_sessao_estudo(
+                usuario.uid,
+                data_iso=data_iso,
+                segundos=segundos,
+                dispositivos=0,
+                pomodoros=pomodoros,
+                sessoes=1,
+            )
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        registros = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
+        ritmo = calcular_ritmo_estudo(
+            registros,
+            meta_diaria_minutos=usuario.meta_diaria_minutos,
+            meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
+        return jsonify({'registro': registro.to_dict(), 'ritmo': ritmo}), 201
 
     # --- APIs de Cadernos Temáticos (S6.1) ---
 
@@ -1057,6 +1188,9 @@ def registrar_rotas_painel_conta(
             'marcacoes': [m.to_dict() for m in repo.listar_marcacoes(usuario.uid)],
             'estudados': [e.to_dict() for e in repo.listar_estudados(usuario.uid)],
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
+            'estudo_diario': [
+                r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=365)
+            ],
         }
         resp = jsonify(pacote)
         resp.headers['Content-Disposition'] = (

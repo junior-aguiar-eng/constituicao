@@ -566,6 +566,92 @@ class RotasBlocoEstudoS6Test(unittest.TestCase):
         self.assertIn('conta-progresso-grid', html_conta)
         self.assertIn('100%', html_conta)
 
+    def test_meta_diaria_sessoes_cronometro_ritmo_e_lgpd_s7_4(self):
+        from constituicao.contas.modelos import RegistroEstudoDiario, calcular_ritmo_estudo
+
+        # Teste unitário da sequência consecutiva
+        regs = [
+            RegistroEstudoDiario(
+                data='2026-12-16', segundos_estudados=1800, pomodoros_concluidos=1
+            ),
+            RegistroEstudoDiario(
+                data='2026-12-15', segundos_estudados=600, dispositivos_estudados=3
+            ),
+            RegistroEstudoDiario(data='2026-12-14', segundos_estudados=1800),
+            RegistroEstudoDiario(data='2026-12-12', segundos_estudados=1800),
+        ]
+        ritmo_calc = calcular_ritmo_estudo(
+            regs, meta_diaria_minutos=30, meta_diaria_dispositivos=3, hoje_iso='2026-12-16'
+        )
+        self.assertEqual(ritmo_calc['sequencia_atual'], 3)
+        self.assertTrue(ritmo_calc['hoje']['meta_atingida'])
+        self.assertEqual(ritmo_calc['total_minutos_7d'], 100)
+
+        # Anônimo recebe 401
+        self.assertEqual(self.client.get('/api/conta/ritmo-estudo').status_code, 401)
+
+        csrf = self._entrar('tok-free')
+
+        # Atualiza meta diária
+        r_meta_bad = self.client.put(
+            '/api/conta/meta-estudo',
+            json={'meta_diaria_minutos': 2, 'meta_diaria_dispositivos': 3},
+            headers={'X-CSRF-Token': csrf},
+        )
+        self.assertEqual(r_meta_bad.status_code, 400)
+
+        r_meta = self.client.put(
+            '/api/conta/meta-estudo',
+            json={'meta_diaria_minutos': 25, 'meta_diaria_dispositivos': 2},
+            headers={'X-CSRF-Token': csrf},
+        )
+        self.assertEqual(r_meta.status_code, 200)
+        self.assertEqual(r_meta.get_json()['ritmo']['meta']['meta_diaria_minutos'], 25)
+
+        # Registra sessão de 25 min (1500s) + 1 pomodoro
+        self.assertEqual(
+            self.client.post(
+                '/api/conta/sessoes-estudo',
+                json={'segundos': 5},
+                headers={'X-CSRF-Token': csrf},
+            ).status_code,
+            400,
+        )
+        r_ses = self.client.post(
+            '/api/conta/sessoes-estudo',
+            json={'segundos': 1500, 'pomodoros': 1},
+            headers={'X-CSRF-Token': csrf},
+        )
+        self.assertEqual(r_ses.status_code, 201)
+        dados_ses = r_ses.get_json()
+        self.assertEqual(dados_ses['ritmo']['hoje']['minutos_estudados'], 25)
+        self.assertEqual(dados_ses['ritmo']['hoje']['pomodoros_concluidos'], 1)
+        self.assertTrue(dados_ses['ritmo']['hoje']['meta_atingida'])
+        self.assertGreaterEqual(dados_ses['ritmo']['sequencia_atual'], 1)
+
+        # Marcar estudado incrementa dispositivos_estudados do dia
+        r_est = self.client.post(
+            '/api/conta/estudados/art-1', json={}, headers={'X-CSRF-Token': csrf}
+        )
+        self.assertEqual(r_est.status_code, 200)
+        r_ritmo = self.client.get('/api/conta/ritmo-estudo')
+        self.assertEqual(r_ritmo.status_code, 200)
+        self.assertGreaterEqual(r_ritmo.get_json()['hoje']['dispositivos_estudados'], 1)
+
+        # Exportação LGPD inclui estudo_diario
+        r_lgpd = self.client.get('/api/conta/exportar-lgpd')
+        self.assertEqual(r_lgpd.status_code, 200)
+        pacote = r_lgpd.get_json()
+        self.assertIn('estudo_diario', pacote)
+        self.assertEqual(len(pacote['estudo_diario']), 1)
+
+        # Páginas /conta e /titulo/titulo-1 renderizam UI da S7.4
+        html_conta = self.client.get('/conta').get_data(as_text=True)
+        self.assertIn('Ritmo e meta diária', html_conta)
+        self.assertIn('form-meta-estudo', html_conta)
+        html_leitor = self.client.get('/titulo/titulo-1').get_data(as_text=True)
+        self.assertIn('cronometro.js', html_leitor)
+
 
 if __name__ == '__main__':
     unittest.main()
