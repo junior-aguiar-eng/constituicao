@@ -80,6 +80,22 @@
             ? dEstado.cadernos_resumo
             : [];
           aplicarIndicadoresEstudo();
+          if (window.CFGrifos) {
+            window.CFGrifos.inicializar({
+              arvore,
+              marcacoes: dEstado.marcacoes || [],
+              coresPermitidas:
+                (dEstado.direitos && dEstado.direitos.cores_marcacao_permitidas) || ['palha'],
+              csrfToken: estadoConta.csrfToken,
+              aoAlterarContagem: (slug, total) => {
+                if (!blocoContextualAtivo || blocoContextualAtivo.dataset.dispositivoSlug !== slug) {
+                  return;
+                }
+                const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+                if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug, total);
+              },
+            });
+          }
         }
       }
       hidratarTimelineAberta();
@@ -468,10 +484,28 @@
   }
 
   function fecharBarraContextual() {
+    if (window.CFGrifos) window.CFGrifos.desativarModo();
     if (!blocoContextualAtivo) return;
     blocoContextualAtivo.querySelectorAll('.barra-estudo-wrap').forEach((n) => n.remove());
     blocoContextualAtivo.classList.remove('dispositivo-em-foco');
     blocoContextualAtivo = null;
+  }
+
+  function atualizarRotuloGrifar(btnGrifar, bloco, slug, totalOverride = null) {
+    const ativo = Boolean(window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(bloco));
+    const total =
+      totalOverride !== null
+        ? totalOverride
+        : window.CFGrifos
+          ? window.CFGrifos.contarNoSlug(slug)
+          : 0;
+    btnGrifar.classList.toggle('ativo', ativo);
+    btnGrifar.setAttribute('aria-pressed', String(ativo));
+    if (ativo) {
+      btnGrifar.textContent = total > 0 ? `Grifando (${total})` : 'Grifando · selecione o texto';
+    } else {
+      btnGrifar.textContent = total > 0 ? `Grifar (${total})` : 'Grifar (G)';
+    }
   }
 
   function renderizarGavetaNotaContextual(slot, slug, btnNota) {
@@ -757,6 +791,19 @@
       }
     });
 
+    // 2b. Grifar (S6.2)
+    const btnGrifar = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-grifar',
+      title: 'Ativar modo grifar (atalho G)',
+    });
+    atualizarRotuloGrifar(btnGrifar, bloco, slug);
+    btnGrifar.addEventListener('click', () => {
+      if (!window.CFGrifos) return;
+      window.CFGrifos.ativarModo(bloco);
+      atualizarRotuloGrifar(btnGrifar, bloco, slug);
+    });
+
     // 3. Nota
     const btnNota = el('button', {
       type: 'button',
@@ -824,7 +871,7 @@
     });
     btnFechar.addEventListener('click', fecharBarraContextual);
 
-    barra.append(btnEstudado, btnFav, btnNota, btnCaderno, btnCopiar, btnFechar);
+    barra.append(btnEstudado, btnFav, btnGrifar, btnNota, btnCaderno, btnCopiar, btnFechar);
     wrap.append(barra, slotGaveta);
     noDiv.insertAdjacentElement('afterend', wrap);
     bloco.classList.add('dispositivo-em-foco');
@@ -840,6 +887,7 @@
       if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
       const bloco = textoAlvo.closest('.cf-bloco[data-dispositivo-slug]');
       if (!bloco) return;
+      if (window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(bloco)) return;
       const tipo = bloco.dataset.dispositivoTipo || '';
       if (!TIPOS_ESTUDAVEIS.has(tipo)) return;
       abrirBarraContextual(bloco);
@@ -847,7 +895,33 @@
 
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && blocoContextualAtivo) {
+        if (window.CFGrifos && window.CFGrifos.estaAtivoNoBloco(blocoContextualAtivo)) {
+          window.CFGrifos.desativarModo();
+          const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+          const slug = blocoContextualAtivo.dataset.dispositivoSlug || '';
+          if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug);
+          return;
+        }
         fecharBarraContextual();
+        return;
+      }
+      if (
+        (ev.key === 'g' || ev.key === 'G') &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        blocoContextualAtivo &&
+        window.CFGrifos
+      ) {
+        const alvo = ev.target;
+        if (alvo && alvo.closest && alvo.closest('input, textarea, select, [contenteditable="true"]')) {
+          return;
+        }
+        ev.preventDefault();
+        window.CFGrifos.ativarModo(blocoContextualAtivo);
+        const btnG = blocoContextualAtivo.querySelector('.btn-estudo-grifar');
+        const slug = blocoContextualAtivo.dataset.dispositivoSlug || '';
+        if (btnG) atualizarRotuloGrifar(btnG, blocoContextualAtivo, slug);
       }
     });
   }

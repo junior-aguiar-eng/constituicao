@@ -246,6 +246,18 @@
     });
   });
 
+  document.querySelectorAll('[data-remover-marcacao]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removerMarcacao;
+      try {
+        await apiJson(`/api/conta/marcacoes/${encodeURIComponent(id)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
   const formPerfil = document.getElementById('form-perfil-lgpd');
   if (formPerfil) {
     formPerfil.addEventListener('submit', async (ev) => {

@@ -315,6 +315,104 @@ class RotasBlocoEstudoS6Test(unittest.TestCase):
         )
         self.assertEqual(r_del.status_code, 200)
 
+    def test_fluxo_marcacoes_grifos_cores_limites_e_pagina_conta(self):
+        # Anônimo bloqueado
+        self.assertEqual(self.client.get('/api/conta/marcacoes').status_code, 401)
+
+        csrf_free = self._entrar('tok-free')
+        # CSRF obrigatório
+        self.assertEqual(
+            self.client.post(
+                '/api/conta/marcacoes', json={'dispositivo_slug': 'art-1'}
+            ).status_code,
+            403,
+        )
+        # Cor Pro bloqueada no plano gratuito
+        r_cor_pro = self.client.post(
+            '/api/conta/marcacoes',
+            json={
+                'dispositivo_slug': 'art-1',
+                'posicao_inicio': 0,
+                'posicao_fim': 9,
+                'texto_selecionado': 'República',
+                'cor': 'salvia',
+            },
+            headers={'X-CSRF-Token': csrf_free},
+        )
+        self.assertEqual(r_cor_pro.status_code, 403)
+        self.assertTrue(r_cor_pro.get_json()['requer_pro'])
+
+        # Cor padrão 'palha' aceita no gratuito
+        r_ok = self.client.post(
+            '/api/conta/marcacoes',
+            json={
+                'dispositivo_slug': 'art-1',
+                'posicao_inicio': 0,
+                'posicao_fim': 9,
+                'texto_selecionado': 'República',
+                'cor': 'palha',
+            },
+            headers={'X-CSRF-Token': csrf_free},
+        )
+        self.assertEqual(r_ok.status_code, 201)
+        grf_id = r_ok.get_json()['marcacao']['id']
+
+        # Substituição de sobreposto funciona via substituir_ids
+        r_sub = self.client.post(
+            '/api/conta/marcacoes',
+            json={
+                'dispositivo_slug': 'art-1',
+                'posicao_inicio': 0,
+                'posicao_fim': 19,
+                'texto_selecionado': 'República Federativa',
+                'cor': 'palha',
+                'substituir_ids': [grf_id],
+            },
+            headers={'X-CSRF-Token': csrf_free},
+        )
+        self.assertEqual(r_sub.status_code, 201)
+        novo_id = r_sub.get_json()['marcacao']['id']
+
+        r_list = self.client.get('/api/conta/marcacoes?secao_id=titulo-1')
+        self.assertEqual(r_list.status_code, 200)
+        self.assertEqual([m['id'] for m in r_list.get_json()['marcacoes']], [novo_id])
+
+        # Página HTML /conta/grifos exibe o grifo
+        r_html = self.client.get('/conta/grifos')
+        self.assertEqual(r_html.status_code, 200)
+        self.assertIn('República Federativa', r_html.get_data(as_text=True))
+
+        # Remover grifo
+        r_del = self.client.delete(
+            f'/api/conta/marcacoes/{novo_id}',
+            headers={'X-CSRF-Token': csrf_free},
+        )
+        self.assertEqual(r_del.status_code, 200)
+
+        # Usuário Pro pode criar e trocar para todas as 5 cores
+        csrf_pro = self._entrar('tok-pro')
+        r_pro = self.client.post(
+            '/api/conta/marcacoes',
+            json={
+                'dispositivo_slug': 'art-1',
+                'posicao_inicio': 0,
+                'posicao_fim': 9,
+                'texto_selecionado': 'República',
+                'cor': 'salvia',
+            },
+            headers={'X-CSRF-Token': csrf_pro},
+        )
+        self.assertEqual(r_pro.status_code, 201)
+        pro_id = r_pro.get_json()['marcacao']['id']
+
+        r_patch = self.client.patch(
+            f'/api/conta/marcacoes/{pro_id}',
+            json={'cor': 'lavanda'},
+            headers={'X-CSRF-Token': csrf_pro},
+        )
+        self.assertEqual(r_patch.status_code, 200)
+        self.assertEqual(r_patch.get_json()['marcacao']['cor'], 'lavanda')
+
 
 if __name__ == '__main__':
     unittest.main()

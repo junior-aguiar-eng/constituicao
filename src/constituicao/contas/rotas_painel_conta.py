@@ -27,6 +27,7 @@ from ..consultas import (
 )
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .modelos import (
+    COR_MARCACAO_PADRAO,
     LIMITE_CARACTERES_NOTA,
     TIPOS_ALERTA_VALIDOS,
     Alerta,
@@ -35,6 +36,7 @@ from .modelos import (
     Estudado,
     Favorito,
     ItemCaderno,
+    Marcacao,
     Nota,
     Usuario,
     agora_utc_iso,
@@ -230,6 +232,10 @@ def registrar_rotas_painel_conta(
             'estudados', '/conta/estudados', 'Dispositivos estudados · Minha conta'
         )
 
+    @app.get('/conta/grifos')
+    def pagina_conta_grifos() -> Response:
+        return _renderizar_aba_conta('grifos', '/conta/grifos', 'Grifos e marcações · Minha conta')
+
     @app.get('/conta/privacidade')
     def pagina_conta_privacidade() -> Response:
         return _renderizar_aba_conta(
@@ -273,6 +279,132 @@ def registrar_rotas_painel_conta(
             ),
             200,
         )
+
+    # --- APIs de Grifos / Marcações (S6.2) ---
+
+    @app.get('/api/conta/marcacoes')
+    def api_conta_listar_marcacoes() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        secao_id = (request.args.get('secao_id') or '').strip() or None
+        itens = [m.to_dict() for m in repo.listar_marcacoes(usuario.uid, secao_id=secao_id)]
+        return (
+            jsonify(
+                {
+                    'marcacoes': itens,
+                    'total': len(itens),
+                    'limite_marcacoes': direitos.limite_marcacoes,
+                    'cores_permitidas': list(direitos.cores_marcacao_permitidas),
+                }
+            ),
+            200,
+        )
+
+    @app.post('/api/conta/marcacoes')
+    def api_conta_criar_marcacao() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        slug = str(corpo.get('dispositivo_slug') or '').strip()
+        if not slug:
+            return jsonify({'erro': 'Campo dispositivo_slug obrigatório.', 'codigo': 400}), 400
+        disp = obter_dispositivo_por_slug(slug, caminho_banco=db_path())
+        if disp is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+
+        _, usuario, direitos, repo = ctx
+        cor = str(corpo.get('cor') or COR_MARCACAO_PADRAO).strip().lower()
+        if cor not in direitos.cores_marcacao_permitidas:
+            return _erro_requer_pro(f'Grifos na cor "{cor}" são recurso')
+
+        substituir_raw = corpo.get('substituir_ids')
+        substituir_ids = (
+            [str(x).strip() for x in substituir_raw if str(x).strip()]
+            if isinstance(substituir_raw, list)
+            else []
+        )
+
+        try:
+            marcacao = Marcacao(
+                id=f'grf-{secrets.token_hex(6)}',
+                dispositivo_slug=disp['slug'],
+                secao_id=disp['secao_id'],
+                rotulo_completo=disp['rotulo_completo'],
+                posicao_inicio=int(corpo.get('posicao_inicio', -1)),
+                posicao_fim=int(corpo.get('posicao_fim', -1)),
+                texto_selecionado=str(corpo.get('texto_selecionado') or ''),
+                cor=cor,
+            )
+        except (TypeError, ValueError) as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+
+        try:
+            salva = repo.salvar_marcacao(
+                usuario.uid,
+                marcacao,
+                limite=direitos.limite_marcacoes,
+                substituir_ids=substituir_ids,
+            )
+        except LimitePlanoExcedidoError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        return jsonify({'marcacao': salva.to_dict()}), 201
+
+    @app.patch('/api/conta/marcacoes/<marcacao_id>')
+    def api_conta_atualizar_cor_marcacao(marcacao_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        _, usuario, direitos, repo = ctx
+        cor = str(corpo.get('cor') or '').strip().lower()
+        if not cor:
+            return jsonify({'erro': 'Campo cor obrigatório.', 'codigo': 400}), 400
+        if cor not in direitos.cores_marcacao_permitidas:
+            return _erro_requer_pro(f'Grifos na cor "{cor}" são recurso')
+
+        try:
+            atualizada = repo.atualizar_cor_marcacao(usuario.uid, marcacao_id.strip(), cor)
+        except RecursoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify({'marcacao': atualizada.to_dict()}), 200
+
+    @app.delete('/api/conta/marcacoes/<marcacao_id>')
+    def api_conta_remover_marcacao(marcacao_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_marcacao(usuario.uid, marcacao_id.strip())
+        return jsonify({'ok': True}), 200
 
     # --- APIs de Dispositivos Estudados (S6.1) ---
 

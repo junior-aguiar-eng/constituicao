@@ -110,6 +110,10 @@
   - Rotas Flask `GET /api/conta/leitor-estado` (escopada ao Título ativo), `POST /api/conta/estudados/<slug>`, CRUD de `/api/conta/cadernos*`, páginas `/conta/cadernos` e `/conta/estudados`, e inclusão das 3 novas subcoleções na exportação LGPD (`/api/conta/exportar-lgpd`).
   - Barra contextual sóbria no leitor (`conta_leitor.js` + `app.css`) exibida sob demanda ao clicar no dispositivo (Estudado, Favorito, Nota inline, Cadernos inline + criação rápida e Copiar texto), além de correção de overflow horizontal em 360 px na timeline autenticada.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **96/96 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+- **S6.2 — Bloco de Estudo Ativo: Motor de Grifos (`grifos.js`) + `/conta/grifos` (branch `feat/s6-2-grifos-marcacoes`):**
+  - Rotas Flask `GET/POST /api/conta/marcacoes`, `PATCH/DELETE /api/conta/marcacoes/<id>` (CSRF, validação SQLite, limite de 20 grifos + cor `palha` no Gratuito, ilimitado + 5 cores editoriais no Pro e consolidação de sobreposições via `substituir_ids`) e aba `/conta/grifos`.
+  - Motor client-side em JS puro (`static/js/grifos.js`) com ancoragem por offset de `textContent` + fallback por `texto_selecionado` (±300 chars), `TreeWalker(NodeFilter.SHOW_TEXT)` envolvendo apenas nós de texto em `<mark class="cf-grifo">`, limite de 200 palavras (`Intl.Segmenter("pt-BR")`), UI otimista com rollback, popover flutuante de cores/remoção e atalho `G`/`Esc` na barra contextual.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **97/97 testes `unittest`** e **Playwright E2E criando e removendo grifos em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

@@ -52,6 +52,7 @@
         <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
         <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
         <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ estudados|length }})</a>
+        <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
         <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
         <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
         <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
@@ -124,6 +125,10 @@
         <div class="conta-metrica">
           <strong>{{ cadernos|length }} / {{ direitos.limite_cadernos }}</strong>
           <span>Cadernos temáticos</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ marcacoes|length }}{% if direitos.limite_marcacoes %} / {{ direitos.limite_marcacoes }}{% endif %}</strong>
+          <span>Grifos salvos</span>
         </div>
         <div class="conta-metrica">
           <strong>{{ notas|length }}</strong>
@@ -362,6 +367,42 @@
         </ul>
         {% else %}
         <p class="conta-vazio">Nenhum dispositivo marcado como estudado ainda. No leitor da CF/88, clique em qualquer artigo, parágrafo, inciso ou alínea para marcar.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'grifos' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <h2>Grifos e marcações</h2>
+          <span class="conta-badge-limite">
+            {% if direitos.limite_marcacoes %}
+              {{ marcacoes|length }} de {{ direitos.limite_marcacoes }} (Gratuito · 1 cor)
+            {% else %}
+              {{ marcacoes|length }} salvos · Ilimitado · 5 cores (Pro)
+            {% endif %}
+          </span>
+        </div>
+        {% if marcacoes %}
+        <ul class="conta-lista-cards" id="lista-grifos">
+          {% for grf in marcacoes %}
+          <li class="conta-item-card">
+            <div>
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=grf.dispositivo_slug) }}" class="conta-item-titulo">
+                <strong>{{ grf.rotulo_completo }}</strong>
+              </a>
+              <p class="conta-grifo-trecho">
+                <mark class="cf-grifo" data-cor="{{ grf.cor }}">{{ grf.texto_selecionado }}</mark>
+              </p>
+            </div>
+            <div class="conta-item-acoes">
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=grf.dispositivo_slug) }}" class="btn-acao-discreta">Abrir na CF/88</a>
+              <button type="button" class="btn-acao-discreta" data-remover-marcacao="{{ grf.id }}">Remover</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhum grifo salvo ainda. No leitor da CF/88, clique em um dispositivo, ative <strong>Grifar (G)</strong> e selecione o trecho desejado.</p>
         {% endif %}
       </section>
 

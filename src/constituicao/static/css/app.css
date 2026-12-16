@@ -1685,3 +1685,95 @@ h1, h2, h3, h4, p { margin: 0; }
     width: 100%;
   }
 }
+
+/* ============================================================================
+   Etapa S6.2 — Motor de Grifos / Marcações (paleta editorial sóbria)
+   ============================================================================ */
+
+mark.cf-grifo {
+  background-color: #f6edc2;
+  color: inherit;
+  padding: 0.04em 0.14em;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+mark.cf-grifo[data-cor="palha"] { background-color: #f6edc2; }
+mark.cf-grifo[data-cor="salvia"] { background-color: #d9efe5; }
+mark.cf-grifo[data-cor="nevoa"] { background-color: #dcebf7; }
+mark.cf-grifo[data-cor="terracota"] { background-color: #f7dfd9; }
+mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
+
+.cf-bloco.modo-grifar-ativo > .cf-no .cf-texto {
+  cursor: text;
+  outline: 1px dashed rgba(15, 76, 58, 0.35);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.cf-grifo-popover {
+  position: fixed;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 20, 0.12);
+}
+
+.cf-grifo-cores {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.cf-grifo-cor-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.cf-grifo-cor-btn:hover {
+  transform: scale(1.1);
+}
+
+.cf-grifo-cor-btn.ativa {
+  border-color: var(--verde, #0f4c3a);
+}
+
+.cf-grifo-cor-btn.bloqueada {
+  opacity: 0.45;
+}
+
+.cf-grifo-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.55rem 0.9rem;
+  background: #ffffff;
+  color: var(--texto, #1f2421);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 20, 0.12);
+  font-size: 0.84rem;
+}
+
+.conta-grifo-trecho {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}

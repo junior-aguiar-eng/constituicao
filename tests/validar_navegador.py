@@ -333,6 +333,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         '/conta/favoritos',
                         '/conta/cadernos',
                         '/conta/estudados',
+                        '/conta/grifos',
                         '/conta/notas',
                         '/conta/alertas',
                         '/conta/privacidade',
@@ -366,12 +367,39 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         selo.evaluate("el => el.scrollIntoView({block: 'center'})")
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}-ia.png'))
 
-                    # 8c. Barra contextual de estudo (S6.1) sem overflow
+                    # 8c. Barra contextual de estudo (S6.1) e grifo E2E (S6.2) sem overflow
                     bloco_estudo = page.locator('.cf-bloco[data-dispositivo-tipo="artigo"]').first
                     bloco_estudo.locator('.cf-texto').click()
                     barra_estudo = bloco_estudo.locator('.barra-estudo-contextual')
                     expect(barra_estudo).to_be_visible()
                     _checar_sem_overflow(page, f'{nome_vp}/barra-estudo-contextual')
+
+                    barra_estudo.locator('.btn-estudo-grifar').click()
+                    bloco_estudo.locator('.cf-texto').evaluate(
+                        """el => {
+                            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                            let n = walker.nextNode();
+                            while (n && n.textContent.trim().length < 5) n = walker.nextNode();
+                            if (!n) return;
+                            const r = document.createRange();
+                            r.setStart(n, 0);
+                            r.setEnd(n, Math.min(8, n.textContent.length));
+                            const s = window.getSelection();
+                            s.removeAllRanges();
+                            s.addRange(r);
+                            el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+                        }"""
+                    )
+                    pop_conf = page.locator('.cf-grifo-popover')
+                    expect(pop_conf).to_be_visible()
+                    pop_conf.locator('button', has_text='Grifar').click()
+                    mark_el = bloco_estudo.locator('mark.cf-grifo').first
+                    expect(mark_el).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/grifo-criado')
+                    mark_el.click()
+                    page.locator('.cf-grifo-popover .cf-grifo-remover').click()
+                    expect(bloco_estudo.locator('mark.cf-grifo')).to_have_count(0)
+
                     barra_estudo.locator('.btn-estudo-fechar').click()
                     expect(barra_estudo).to_be_hidden()
 
