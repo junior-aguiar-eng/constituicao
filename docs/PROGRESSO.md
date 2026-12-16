@@ -105,6 +105,11 @@
 - **Publicação em produção concluída:**
   - Cloud Run revisão `constituicao-e-o-supremo-00011-s9f` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **22/22 smoke checks aprovados**.
   - Produção operando com Firebase Auth, Firestore, Vertex AI e vigilância semanal ativos (`auth_habilitado: true`), e cobrança Stripe oculta (`billing_habilitado: false`) até abertura comercial.
+- **S6.1 — Bloco de Estudo Ativo: Base + Estudado + Cadernos + Barra Contextual (branch `feat/s6-1-bloco-estudo-base`):**
+  - Modelos de domínio (`Marcacao`, `Estudado`, `ItemCaderno`, `Caderno` e limites em `DireitosPlano`), `RepositorioMemoria` e `RepositorioFirestore` (incluindo exclusão LGPD completa), e `firestore.rules` atualizada via subagente `firestore-rules-author`.
+  - Rotas Flask `GET /api/conta/leitor-estado` (escopada ao Título ativo), `POST /api/conta/estudados/<slug>`, CRUD de `/api/conta/cadernos*`, páginas `/conta/cadernos` e `/conta/estudados`, e inclusão das 3 novas subcoleções na exportação LGPD (`/api/conta/exportar-lgpd`).
+  - Barra contextual sóbria no leitor (`conta_leitor.js` + `app.css`) exibida sob demanda ao clicar no dispositivo (Estudado, Favorito, Nota inline, Cadernos inline + criação rápida e Copiar texto), além de correção de overflow horizontal em 360 px na timeline autenticada.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **96/96 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

@@ -4,10 +4,10 @@ rules_version = '2';
 // Constituição e o Supremo — Cloud Firestore Security Rules
 // Arquitetura backend-first (default-deny):
 // Todas as mutações (contas, faturamento Stripe, papéis, B2B, favoritos,
-// notas, alertas, cache/cotas de IA e auditoria) ocorrem exclusivamente no
-// backend Flask autenticado via Firebase Admin SDK (`firebase-admin`), que
-// ignora estas regras e impõe limites de plano, integridade de schema e
-// transações atômicas.
+// notas, alertas, marcações, estudados, cadernos, cache/cotas de IA e
+// auditoria) ocorrem exclusivamente no backend Flask autenticado via
+// Firebase Admin SDK (`firebase-admin`), que ignora estas regras e impõe
+// limites de plano, integridade de schema e transações atômicas.
 // ============================================================================
 //
 // Modelo de dados assumido (ver docs/PLANO_SAAS_PRO.md):
@@ -33,6 +33,17 @@ rules_version = '2';
 // - usuarios/{uid}/uso_ia/{competencia}
 //     competencia (YYYY-MM), consumidos (int), limite (int),
 //     desbloqueados (list<string>), atualizado_em (timestamp)
+// - usuarios/{uid}/marcacoes/{marcacaoId}
+//     id (string), dispositivo_slug (string), rotulo_completo (string),
+//     inicio_offset (int), fim_offset (int), texto_selecionado (string),
+//     cor (string), comentario (string | null),
+//     criado_em (timestamp), atualizado_em (timestamp)
+// - usuarios/{uid}/estudados/{slug}
+//     dispositivo_slug (string), rotulo_completo (string), secao_id (string),
+//     estudado_em (timestamp)
+// - usuarios/{uid}/cadernos/{cadernoId}
+//     id (string), nome (string), descricao (string), cor (string),
+//     itens (list<string>), criado_em (timestamp), atualizado_em (timestamp)
 // - organizacoes_b2b/{orgId}
 //     nome, cnpj, dominio_email, limite_assentos (int), assentos_usados (int),
 //     status ('ativo' | 'suspenso' | 'encerrado'), stripe_customer_id,
@@ -99,6 +110,27 @@ service cloud.firestore {
       match /uso_ia/{competencia} {
         // Escrita via backend Admin SDK para impedir que o cliente zere ou
         // manipule sua própria cota mensal de explicações por IA.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /marcacoes/{marcacaoId} {
+        // Escrita exclusiva via backend Flask Admin SDK para impor limite de
+        // plano, cores válidas e validação de schema/offsets dos grifos.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /estudados/{slug} {
+        // Escrita exclusiva via backend Flask Admin SDK para validar a
+        // existência de dispositivo_slug no SQLite.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /cadernos/{cadernoId} {
+        // Escrita exclusiva via backend Flask Admin SDK para impor limites de
+        // cadernos e itens por plano.
         allow read: if isOwner(uid);
         allow write: if false;
       }

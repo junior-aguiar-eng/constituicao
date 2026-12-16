@@ -151,16 +151,24 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         ),
                     )
 
-                    # 1. Abre capa editorial na raiz / e navega para Título I
+                    # 1. Abre capa editorial na raiz / (pública) e autentica leitor (ADR-0006)
                     page.goto(f'{base_url}/', wait_until='networkidle')
                     assert 'Constituição e o Supremo' in page.locator('.marca-nome').inner_text()
                     assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
                     assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/capa')
 
+                    resp_leitor = page.request.post(
+                        f'{base_url}/api/auth/sessao',
+                        data={'idToken': 'tok-playwright-e2e', 'aceitouTermos': True},
+                        headers={'X-Requested-With': 'fetch'},
+                    )
+                    assert resp_leitor.status == 200
+
                     page.locator('.capa-acoes .btn-proximo-titulo').click()
                     page.wait_for_load_state('networkidle')
                     assert '/titulo/titulo-1' in page.url, f'URL inesperada: {page.url}'
+                    assert '/entrar' not in page.url, f'Redirecionamento indevido: {page.url}'
                     assert page.locator('.tl-ano-no').count() == 0, 'Bolinha proibida encontrada!'
                     assert 'projeto independente' in page.locator('.rodape-editorial').inner_text()
                     _checar_sem_overflow(page, f'{nome_vp}/titulo-1')
@@ -301,6 +309,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                             page.screenshot(path=str(salvar_screenshots / 'desktop-ec.png'))
 
                     # 7. Painel editorial protegido (/revisao/entrar -> /revisao)
+                    context.clear_cookies()
                     page.goto(f'{base_url}/revisao', wait_until='networkidle')
                     assert '/revisao/entrar' in page.url
                     _checar_sem_overflow(page, f'{nome_vp}/revisao-login')
@@ -322,6 +331,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     for rota_conta in (
                         '/conta',
                         '/conta/favoritos',
+                        '/conta/cadernos',
+                        '/conta/estudados',
                         '/conta/notas',
                         '/conta/alertas',
                         '/conta/privacidade',
@@ -354,6 +365,15 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     if salvar_screenshots:
                         selo.evaluate("el => el.scrollIntoView({block: 'center'})")
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}-ia.png'))
+
+                    # 8c. Barra contextual de estudo (S6.1) sem overflow
+                    bloco_estudo = page.locator('.cf-bloco[data-dispositivo-tipo="artigo"]').first
+                    bloco_estudo.locator('.cf-texto').click()
+                    barra_estudo = bloco_estudo.locator('.barra-estudo-contextual')
+                    expect(barra_estudo).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/barra-estudo-contextual')
+                    barra_estudo.locator('.btn-estudo-fechar').click()
+                    expect(barra_estudo).to_be_hidden()
 
                     # 9. Painel do proprietário (/admin* como owner)
                     resp_owner = page.request.post(

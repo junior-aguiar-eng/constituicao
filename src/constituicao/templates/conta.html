@@ -50,6 +50,8 @@
       <nav class="conta-abas" aria-label="Seções da conta">
         <a href="{{ url_for('pagina_conta_visao_geral') }}"{% if aba_ativa == 'geral' %} aria-current="page"{% endif %}>Visão geral</a>
         <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
+        <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
+        <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ estudados|length }})</a>
         <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
         <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
         <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
@@ -114,6 +116,14 @@
         <div class="conta-metrica">
           <strong>{{ favoritos|length }}{% if direitos.limite_favoritos %} / {{ direitos.limite_favoritos }}{% endif %}</strong>
           <span>Favoritos salvos</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ estudados|length }}</strong>
+          <span>Dispositivos estudados</span>
+        </div>
+        <div class="conta-metrica">
+          <strong>{{ cadernos|length }} / {{ direitos.limite_cadernos }}</strong>
+          <span>Cadernos temáticos</span>
         </div>
         <div class="conta-metrica">
           <strong>{{ notas|length }}</strong>
@@ -277,6 +287,81 @@
         {% else %}
         <p class="conta-vazio">Nenhum alerta configurado ainda.</p>
         {% endif %}
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'cadernos' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <h2>Cadernos de estudo</h2>
+          <span class="conta-badge-limite">
+            {{ cadernos|length }} de {{ direitos.limite_cadernos }} caderno{{ 's' if direitos.limite_cadernos != 1 else '' }} · até {{ direitos.limite_itens_caderno }} dispositivos por caderno
+          </span>
+        </div>
+
+        <form class="conta-form-inline" id="form-novo-caderno">
+          <input type="text" name="titulo" maxlength="80" placeholder="Nome do novo caderno (ex.: Direitos Fundamentais)" required>
+          <button type="submit" class="btn-proximo-titulo">Criar caderno</button>
+        </form>
+
+        {% if cadernos %}
+        <ul class="conta-lista-cards" id="lista-cadernos">
+          {% for cad in cadernos %}
+          <li class="conta-item-card conta-caderno-card">
+            <div class="conta-caderno-corpo">
+              <strong class="conta-item-titulo">{{ cad.titulo }}</strong>
+              <p class="conta-item-meta">
+                {{ cad.itens|length }} dispositivo{{ 's' if cad.itens|length != 1 else '' }}
+              </p>
+              {% if cad.itens %}
+              <ul class="conta-caderno-itens">
+                {% for it in cad.itens %}
+                <li>
+                  <a href="{{ url_for('ver_dispositivo', slug_dispositivo=it.dispositivo_slug) }}">{{ it.rotulo_completo }}</a>
+                  <button type="button" class="btn-acao-discreta" data-remover-item-caderno="{{ cad.id }}" data-slug="{{ it.dispositivo_slug }}">Remover</button>
+                </li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              <p class="conta-item-meta">Nenhum dispositivo vinculado ainda. Clique em qualquer dispositivo no leitor para adicionar.</p>
+              {% endif %}
+            </div>
+            <div class="conta-item-acoes">
+              <button type="button" class="btn-acao-discreta" data-remover-caderno="{{ cad.id }}">Excluir caderno</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Você ainda não criou nenhum caderno temático.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'estudados' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <h2>Dispositivos estudados</h2>
+          <span class="conta-badge-limite">{{ estudados|length }} marcado{{ 's' if estudados|length != 1 else '' }}</span>
+        </div>
+        {% if estudados %}
+        <ul class="conta-lista-cards" id="lista-estudados">
+          {% for est in estudados %}
+          <li class="conta-item-card">
+            <div>
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=est.dispositivo_slug) }}" class="conta-item-titulo">
+                <strong>{{ est.rotulo_completo }}</strong>
+              </a>
+              <p class="conta-item-meta">Seção: {{ est.secao_id }}</p>
+            </div>
+            <div class="conta-item-acoes">
+              <a href="{{ url_for('ver_dispositivo', slug_dispositivo=est.dispositivo_slug) }}" class="btn-acao-discreta">Abrir na CF/88</a>
+              <button type="button" class="btn-acao-discreta" data-desmarcar-estudado="{{ est.dispositivo_slug }}">Desmarcar</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhum dispositivo marcado como estudado ainda. No leitor da CF/88, clique em qualquer artigo, parágrafo, inciso ou alínea para marcar.</p>
         {% endif %}
       </section>
 

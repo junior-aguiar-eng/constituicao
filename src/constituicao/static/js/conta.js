@@ -190,6 +190,62 @@
     });
   });
 
+  const formNovoCaderno = document.getElementById('form-novo-caderno');
+  if (formNovoCaderno) {
+    formNovoCaderno.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formNovoCaderno);
+      try {
+        await apiJson('/api/conta/cadernos', 'POST', {
+          titulo: String(fd.get('titulo') || '').trim(),
+        });
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-remover-caderno]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removerCaderno;
+      try {
+        await apiJson(`/api/conta/cadernos/${encodeURIComponent(id)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-remover-item-caderno]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const cadId = btn.dataset.removerItemCaderno;
+      const slug = btn.dataset.slug || '';
+      try {
+        await apiJson(
+          `/api/conta/cadernos/${encodeURIComponent(cadId)}/itens/${encodeURIComponent(slug)}`,
+          'DELETE',
+        );
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-desmarcar-estudado]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.desmarcarEstudado;
+      try {
+        await apiJson(`/api/conta/estudados/${encodeURIComponent(slug)}`, 'POST', {});
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
   const formPerfil = document.getElementById('form-perfil-lgpd');
   if (formPerfil) {
     formPerfil.addEventListener('submit', async (ev) => {

@@ -21,6 +21,16 @@ LIMITE_ALERTAS_PRO = 50
 LIMITE_CARACTERES_NOTA = 10_000
 LIMITE_ETIQUETAS_FAVORITO = 5
 
+CORES_MARCACAO_VALIDAS: tuple[str, ...] = ('palha', 'salvia', 'nevoa', 'terracota', 'lavanda')
+COR_MARCACAO_PADRAO = 'palha'
+LIMITE_PALAVRAS_MARCACAO = 200
+LIMITE_MARCACOES_GRATUITO = 20
+LIMITE_CADERNOS_GRATUITO = 1
+LIMITE_ITENS_CADERNO_GRATUITO = 20
+LIMITE_CADERNOS_PRO = 30
+LIMITE_ITENS_CADERNO_PRO = 500
+LIMITE_TITULO_CADERNO = 80
+
 COTA_IA_GRATUITO_PADRAO = 5
 COTA_IA_PRO_PADRAO = 150
 COTA_IA_B2B_PADRAO = 300
@@ -137,9 +147,15 @@ class DireitosPlano:
     pode_filtros_avancados: bool
     pode_exportar_dossie: bool
     cota_ia_mensal: int
+    limite_marcacoes: int | None = LIMITE_MARCACOES_GRATUITO
+    cores_marcacao_permitidas: tuple[str, ...] = (COR_MARCACAO_PADRAO,)
+    limite_cadernos: int = LIMITE_CADERNOS_GRATUITO
+    limite_itens_caderno: int = LIMITE_ITENS_CADERNO_GRATUITO
 
     def to_dict(self) -> dict[str, Any]:
-        return dataclasses.asdict(self)
+        dados = dataclasses.asdict(self)
+        dados['cores_marcacao_permitidas'] = list(self.cores_marcacao_permitidas)
+        return dados
 
 
 def calcular_direitos_plano(
@@ -188,6 +204,10 @@ def calcular_direitos_plano(
             pode_filtros_avancados=True,
             pode_exportar_dossie=True,
             cota_ia_mensal=cota,
+            limite_marcacoes=None,
+            cores_marcacao_permitidas=CORES_MARCACAO_VALIDAS,
+            limite_cadernos=LIMITE_CADERNOS_PRO,
+            limite_itens_caderno=LIMITE_ITENS_CADERNO_PRO,
         )
 
     return DireitosPlano(
@@ -199,6 +219,10 @@ def calcular_direitos_plano(
         pode_filtros_avancados=False,
         pode_exportar_dossie=False,
         cota_ia_mensal=cota_gratuito + extra_ia,
+        limite_marcacoes=LIMITE_MARCACOES_GRATUITO,
+        cores_marcacao_permitidas=(COR_MARCACAO_PADRAO,),
+        limite_cadernos=LIMITE_CADERNOS_GRATUITO,
+        limite_itens_caderno=LIMITE_ITENS_CADERNO_GRATUITO,
     )
 
 
@@ -328,6 +352,163 @@ class Alerta:
             ativo=bool(dados.get('ativo', True)),
             ultimo_envio_em=dados.get('ultimo_envio_em'),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class Marcacao:
+    """Grifo/destaque de trecho textual ancorado por offsets no dispositivo (Etapa S6)."""
+
+    id: str
+    dispositivo_slug: str
+    secao_id: str
+    rotulo_completo: str
+    posicao_inicio: int
+    posicao_fim: int
+    texto_selecionado: str
+    cor: str = COR_MARCACAO_PADRAO
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.secao_id = self.secao_id.strip()
+        self.rotulo_completo = self.rotulo_completo.strip()[:160]
+        self.posicao_inicio = int(self.posicao_inicio)
+        self.posicao_fim = int(self.posicao_fim)
+        self.texto_selecionado = self.texto_selecionado.strip()
+        self.cor = self.cor.strip().lower()
+        if not self.id or not self.dispositivo_slug:
+            raise ValueError('Marcação exige id e dispositivo_slug válidos.')
+        if self.posicao_inicio < 0 or self.posicao_fim <= self.posicao_inicio:
+            raise ValueError(
+                'Intervalo de marcação inválido (posicao_fim deve ser > posicao_inicio).'
+            )
+        if not self.texto_selecionado:
+            raise ValueError('Texto selecionado da marcação não pode ser vazio.')
+        palavras = [p for p in self.texto_selecionado.split() if p]
+        if len(palavras) > LIMITE_PALAVRAS_MARCACAO:
+            raise ValueError(f'Marcação excede o limite de {LIMITE_PALAVRAS_MARCACAO} palavras.')
+        if self.cor not in CORES_MARCACAO_VALIDAS:
+            raise ValueError(f"Cor de marcação inválida: '{self.cor}'.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> Marcacao:
+        return cls(
+            id=str(dados['id']),
+            dispositivo_slug=str(dados['dispositivo_slug']),
+            secao_id=str(dados.get('secao_id') or ''),
+            rotulo_completo=str(dados.get('rotulo_completo') or ''),
+            posicao_inicio=int(dados['posicao_inicio']),
+            posicao_fim=int(dados['posicao_fim']),
+            texto_selecionado=str(dados['texto_selecionado']),
+            cor=str(dados.get('cor') or COR_MARCACAO_PADRAO),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class Estudado:
+    """Marcação de dispositivo estudado pelo usuário (Etapa S6)."""
+
+    dispositivo_slug: str
+    secao_id: str
+    rotulo_completo: str
+    estudado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.secao_id = self.secao_id.strip()
+        self.rotulo_completo = self.rotulo_completo.strip()[:160]
+        if not self.dispositivo_slug:
+            raise ValueError('Estudado exige dispositivo_slug válido.')
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> Estudado:
+        return cls(
+            dispositivo_slug=str(dados['dispositivo_slug']),
+            secao_id=str(dados.get('secao_id') or ''),
+            rotulo_completo=str(dados.get('rotulo_completo') or ''),
+            estudado_em=str(dados.get('estudado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class ItemCaderno:
+    """Dispositivo vinculado a um caderno temático do usuário."""
+
+    dispositivo_slug: str
+    secao_id: str
+    rotulo_completo: str
+    adicionado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.secao_id = self.secao_id.strip()
+        self.rotulo_completo = self.rotulo_completo.strip()[:160]
+        if not self.dispositivo_slug:
+            raise ValueError('Item de caderno exige dispositivo_slug válido.')
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> ItemCaderno:
+        return cls(
+            dispositivo_slug=str(dados['dispositivo_slug']),
+            secao_id=str(dados.get('secao_id') or ''),
+            rotulo_completo=str(dados.get('rotulo_completo') or ''),
+            adicionado_em=str(dados.get('adicionado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class Caderno:
+    """Caderno temático de estudo contendo dispositivos da CF/88 (Etapa S6)."""
+
+    id: str
+    titulo: str
+    itens: list[ItemCaderno] = dataclasses.field(default_factory=list)
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.titulo = self.titulo.strip()[:LIMITE_TITULO_CADERNO]
+        if not self.id:
+            raise ValueError('Caderno exige id válido.')
+        if not self.titulo:
+            raise ValueError('Título do caderno não pode ser vazio.')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'id': self.id,
+            'titulo': self.titulo,
+            'itens': [i.to_dict() for i in self.itens],
+            'criado_em': self.criado_em,
+            'atualizado_em': self.atualizado_em,
+        }
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> Caderno:
+        itens_brutos = dados.get('itens') or []
+        itens = [
+            i if isinstance(i, ItemCaderno) else ItemCaderno.from_dict(i) for i in itens_brutos
+        ]
+        return cls(
+            id=str(dados['id']),
+            titulo=str(dados['titulo']),
+            itens=itens,
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
         )
 
 

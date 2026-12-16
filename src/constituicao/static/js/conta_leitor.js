@@ -31,7 +31,10 @@
     usoIa: null,
     favoritos: new Set(),
     notas: new Map(),
+    estudados: new Set(),
+    cadernos: [],
   };
+  let blocoContextualAtivo = null;
 
   function el(tag, attrs = {}, ...filhos) {
     const node = document.createElement(tag);
@@ -63,17 +66,20 @@
       if (!arvore) return;
 
       if (estadoConta.autenticado) {
-        const [rFav, rNot] = await Promise.all([
-          fetch('/api/conta/favoritos', { credentials: 'same-origin' }),
-          fetch('/api/conta/notas', { credentials: 'same-origin' }),
-        ]);
-        if (rFav.ok) {
-          const dFav = await rFav.json();
-          (dFav.favoritos || []).forEach((f) => estadoConta.favoritos.add(f.dispositivo_slug));
-        }
-        if (rNot.ok) {
-          const dNot = await rNot.json();
-          (dNot.notas || []).forEach((n) => estadoConta.notas.set(n.dispositivo_slug, n.conteudo_md));
+        const secaoId = arvore.dataset.secaoId || '';
+        const urlEstado = secaoId
+          ? `/api/conta/leitor-estado?secao_id=${encodeURIComponent(secaoId)}`
+          : '/api/conta/leitor-estado';
+        const rEstado = await fetch(urlEstado, { credentials: 'same-origin' });
+        if (rEstado.ok) {
+          const dEstado = await rEstado.json();
+          (dEstado.favoritos || []).forEach((s) => estadoConta.favoritos.add(s));
+          Object.entries(dEstado.notas || {}).forEach(([k, v]) => estadoConta.notas.set(k, v));
+          (dEstado.estudados || []).forEach((s) => estadoConta.estudados.add(s));
+          estadoConta.cadernos = Array.isArray(dEstado.cadernos_resumo)
+            ? dEstado.cadernos_resumo
+            : [];
+          aplicarIndicadoresEstudo();
         }
       }
       hidratarTimelineAberta();
@@ -442,6 +448,408 @@
     });
 
     topo.insertAdjacentElement('afterend', gaveta);
+  }
+
+  const TIPOS_ESTUDAVEIS = new Set([
+    'artigo',
+    'paragrafo',
+    'inciso',
+    'alinea',
+    'item',
+    'preambulo',
+  ]);
+
+  function aplicarIndicadoresEstudo() {
+    if (!arvore) return;
+    arvore.querySelectorAll('.cf-bloco[data-dispositivo-slug]').forEach((bloco) => {
+      const slug = bloco.dataset.dispositivoSlug || '';
+      bloco.classList.toggle('dispositivo-estudado', estadoConta.estudados.has(slug));
+    });
+  }
+
+  function fecharBarraContextual() {
+    if (!blocoContextualAtivo) return;
+    blocoContextualAtivo.querySelectorAll('.barra-estudo-wrap').forEach((n) => n.remove());
+    blocoContextualAtivo.classList.remove('dispositivo-em-foco');
+    blocoContextualAtivo = null;
+  }
+
+  function renderizarGavetaNotaContextual(slot, slug, btnNota) {
+    slot.replaceChildren();
+    if (!estadoConta.ehPro) {
+      slot.append(
+        el(
+          'div',
+          { class: 'gaveta-estudo-aviso', role: 'status' },
+          el('span', { text: 'Anotações privadas por dispositivo fazem parte do Plano Pro.' }),
+          el('a', { href: '/planos', class: 'btn-acao-discreta', text: 'Ver planos →' }),
+        ),
+      );
+      return;
+    }
+    const form = el('form', { class: 'gaveta-nota-pro gaveta-estudo-painel' });
+    const area = el('textarea', {
+      rows: '3',
+      placeholder: 'Sua anotação privada (Markdown) para este dispositivo…',
+    });
+    area.value = estadoConta.notas.get(slug) || '';
+    const barra = el('div', { class: 'gaveta-nota-acoes' });
+    const status = el('span', { class: 'gaveta-nota-status' });
+    const btnSalvar = el('button', {
+      type: 'submit',
+      class: 'btn-acao-discreta',
+      text: 'Salvar nota',
+    });
+    barra.append(status, btnSalvar);
+    form.append(area, barra);
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const texto = area.value.trim();
+      if (!texto) return;
+      btnSalvar.disabled = true;
+      try {
+        const resp = await fetch(`/api/conta/notas/${encodeURIComponent(slug)}`, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: JSON.stringify({ conteudo_md: texto }),
+        });
+        if (resp.ok) {
+          estadoConta.notas.set(slug, texto);
+          btnNota.textContent = 'Nota ✓';
+          btnNota.setAttribute('aria-pressed', 'true');
+          status.textContent = 'Nota salva na nuvem.';
+        } else {
+          status.textContent = 'Erro ao salvar anotação.';
+        }
+      } finally {
+        btnSalvar.disabled = false;
+      }
+    });
+    slot.append(form);
+  }
+
+  function renderizarGavetaCadernos(slot, slug, btnCaderno) {
+    slot.replaceChildren();
+    const painel = el('div', { class: 'gaveta-cadernos gaveta-estudo-painel' });
+    const status = el('p', { class: 'gaveta-cadernos-status', role: 'status' });
+    const lista = el('div', { class: 'gaveta-cadernos-lista' });
+
+    const atualizarBotaoCaderno = () => {
+      const qtd = estadoConta.cadernos.filter((c) => (c.slugs || []).includes(slug)).length;
+      btnCaderno.textContent = qtd > 0 ? `Cadernos (${qtd})` : 'Caderno';
+      btnCaderno.setAttribute('aria-pressed', String(qtd > 0));
+    };
+
+    const desenharLista = () => {
+      lista.replaceChildren();
+      if (!estadoConta.cadernos.length) {
+        lista.append(
+          el('p', {
+            class: 'gaveta-cadernos-vazio',
+            text: 'Você ainda não tem cadernos. Crie o primeiro abaixo.',
+          }),
+        );
+        return;
+      }
+      estadoConta.cadernos.forEach((cad) => {
+        const vinculado = (cad.slugs || []).includes(slug);
+        const chk = el('input', { type: 'checkbox' });
+        chk.checked = vinculado;
+        const lbl = el(
+          'label',
+          { class: 'caderno-opcao' },
+          chk,
+          el('span', { class: 'caderno-opcao-titulo', text: cad.titulo }),
+          el('span', {
+            class: 'caderno-opcao-meta',
+            text: `${(cad.slugs || []).length} ${(cad.slugs || []).length === 1 ? 'item' : 'itens'}`,
+          }),
+        );
+        chk.addEventListener('change', async () => {
+          chk.disabled = true;
+          status.textContent = '';
+          const marcar = chk.checked;
+          try {
+            const url = marcar
+              ? `/api/conta/cadernos/${encodeURIComponent(cad.id)}/itens`
+              : `/api/conta/cadernos/${encodeURIComponent(cad.id)}/itens/${encodeURIComponent(slug)}`;
+            const resp = await fetch(url, {
+              method: marcar ? 'POST' : 'DELETE',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': estadoConta.csrfToken,
+              },
+              body: marcar ? JSON.stringify({ dispositivo_slug: slug }) : undefined,
+            });
+            const dados = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+              chk.checked = !marcar;
+              status.textContent = dados.erro || 'Não foi possível atualizar o caderno.';
+              return;
+            }
+            if (marcar) {
+              if (!cad.slugs.includes(slug)) cad.slugs.push(slug);
+            } else {
+              cad.slugs = cad.slugs.filter((s) => s !== slug);
+            }
+            atualizarBotaoCaderno();
+            desenharLista();
+          } finally {
+            chk.disabled = false;
+          }
+        });
+        lista.append(lbl);
+      });
+    };
+
+    desenharLista();
+
+    const formCriar = el('form', { class: 'gaveta-cadernos-form' });
+    const inputTitulo = el('input', {
+      type: 'text',
+      maxlength: '80',
+      placeholder: 'Novo caderno (ex.: Controle de Constitucionalidade)',
+      required: true,
+    });
+    const btnCriar = el('button', {
+      type: 'submit',
+      class: 'btn-acao-discreta',
+      text: 'Criar',
+    });
+    const linkGerenciar = el('a', {
+      href: '/conta/cadernos',
+      class: 'gaveta-cadernos-link',
+      text: 'Gerenciar cadernos →',
+    });
+    formCriar.append(inputTitulo, btnCriar);
+    formCriar.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const titulo = inputTitulo.value.trim();
+      if (!titulo) return;
+      btnCriar.disabled = true;
+      status.textContent = '';
+      try {
+        const resp = await fetch('/api/conta/cadernos', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: JSON.stringify({ titulo }),
+        });
+        const dados = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          status.textContent = dados.erro || 'Não foi possível criar o caderno.';
+          return;
+        }
+        const novo = dados.caderno;
+        if (novo) {
+          estadoConta.cadernos.unshift({ id: novo.id, titulo: novo.titulo, slugs: [] });
+          inputTitulo.value = '';
+          desenharLista();
+        }
+      } finally {
+        btnCriar.disabled = false;
+      }
+    });
+
+    painel.append(lista, formCriar, status, linkGerenciar);
+    slot.append(painel);
+  }
+
+  function abrirBarraContextual(bloco) {
+    if (!estadoConta.autenticado) return;
+    if (blocoContextualAtivo === bloco) {
+      fecharBarraContextual();
+      return;
+    }
+    fecharBarraContextual();
+
+    const slug = bloco.dataset.dispositivoSlug || '';
+    const rotulo = bloco.dataset.rotuloCompleto || '';
+    const noDiv = bloco.querySelector('.cf-no');
+    if (!slug || !noDiv) return;
+
+    const wrap = el('div', {
+      class: 'barra-estudo-wrap',
+      role: 'region',
+      'aria-label': `Ferramentas de estudo para ${rotulo || slug}`,
+    });
+    const barra = el('div', { class: 'barra-estudo-contextual' });
+    const slotGaveta = el('div', { class: 'barra-estudo-slot' });
+    let painelAberto = null;
+
+    // 1. Estudado
+    const btnEstudado = el('button', { type: 'button', class: 'btn-estudo' });
+    const syncEstudado = () => {
+      const ok = estadoConta.estudados.has(slug);
+      btnEstudado.textContent = ok ? '✓ Estudado' : 'Marcar estudado';
+      btnEstudado.setAttribute('aria-pressed', String(ok));
+      btnEstudado.classList.toggle('ativo', ok);
+      bloco.classList.toggle('dispositivo-estudado', ok);
+    };
+    syncEstudado();
+    btnEstudado.addEventListener('click', async () => {
+      btnEstudado.disabled = true;
+      try {
+        const resp = await fetch(`/api/conta/estudados/${encodeURIComponent(slug)}`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': estadoConta.csrfToken,
+          },
+          body: '{}',
+        });
+        const dados = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          if (dados.estudado) estadoConta.estudados.add(slug);
+          else estadoConta.estudados.delete(slug);
+          syncEstudado();
+        }
+      } finally {
+        btnEstudado.disabled = false;
+      }
+    });
+
+    // 2. Favorito
+    const btnFav = el('button', { type: 'button', class: 'btn-estudo' });
+    const syncFav = () => {
+      const ok = estadoConta.favoritos.has(slug);
+      btnFav.textContent = ok ? 'Salvo ✓' : 'Favoritar';
+      btnFav.setAttribute('aria-pressed', String(ok));
+      btnFav.classList.toggle('ativo', ok);
+    };
+    syncFav();
+    btnFav.addEventListener('click', async () => {
+      const jaSalvo = estadoConta.favoritos.has(slug);
+      btnFav.disabled = true;
+      try {
+        const resp = await fetch(
+          jaSalvo ? `/api/conta/favoritos/${encodeURIComponent(slug)}` : '/api/conta/favoritos',
+          {
+            method: jaSalvo ? 'DELETE' : 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': estadoConta.csrfToken,
+            },
+            body: jaSalvo ? undefined : JSON.stringify({ dispositivo_slug: slug }),
+          },
+        );
+        const dados = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (dados.requer_pro) window.location.assign('/planos');
+          return;
+        }
+        if (jaSalvo) estadoConta.favoritos.delete(slug);
+        else estadoConta.favoritos.add(slug);
+        syncFav();
+      } finally {
+        btnFav.disabled = false;
+      }
+    });
+
+    // 3. Nota
+    const btnNota = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: estadoConta.notas.has(slug) ? 'Nota ✓' : 'Anotar',
+      'aria-pressed': String(estadoConta.notas.has(slug)),
+    });
+    btnNota.addEventListener('click', () => {
+      if (painelAberto === 'nota') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        return;
+      }
+      painelAberto = 'nota';
+      renderizarGavetaNotaContextual(slotGaveta, slug, btnNota);
+    });
+
+    // 4. Caderno
+    const qtdCad = estadoConta.cadernos.filter((c) => (c.slugs || []).includes(slug)).length;
+    const btnCaderno = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: qtdCad > 0 ? `Cadernos (${qtdCad})` : 'Caderno',
+      'aria-pressed': String(qtdCad > 0),
+    });
+    btnCaderno.addEventListener('click', () => {
+      if (painelAberto === 'caderno') {
+        slotGaveta.replaceChildren();
+        painelAberto = null;
+        return;
+      }
+      painelAberto = 'caderno';
+      renderizarGavetaCadernos(slotGaveta, slug, btnCaderno);
+    });
+
+    // 5. Copiar texto
+    const btnCopiar = el('button', {
+      type: 'button',
+      class: 'btn-estudo',
+      text: 'Copiar texto',
+    });
+    btnCopiar.addEventListener('click', async () => {
+      const pTexto = bloco.querySelector('.cf-texto');
+      const texto = (pTexto && (pTexto.innerText || pTexto.textContent) || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const completo = rotulo ? `${rotulo} (CF/88) — ${texto}` : texto;
+      try {
+        await navigator.clipboard.writeText(completo);
+        btnCopiar.textContent = 'Copiado ✓';
+        setTimeout(() => {
+          btnCopiar.textContent = 'Copiar texto';
+        }, 1600);
+      } catch {
+        btnCopiar.textContent = 'Falha ao copiar';
+      }
+    });
+
+    // 6. Fechar
+    const btnFechar = el('button', {
+      type: 'button',
+      class: 'btn-estudo btn-estudo-fechar',
+      'aria-label': 'Fechar barra de estudo',
+      text: '×',
+    });
+    btnFechar.addEventListener('click', fecharBarraContextual);
+
+    barra.append(btnEstudado, btnFav, btnNota, btnCaderno, btnCopiar, btnFechar);
+    wrap.append(barra, slotGaveta);
+    noDiv.insertAdjacentElement('afterend', wrap);
+    bloco.classList.add('dispositivo-em-foco');
+    blocoContextualAtivo = bloco;
+  }
+
+  if (arvore) {
+    arvore.addEventListener('click', (ev) => {
+      if (!estadoConta.autenticado) return;
+      const textoAlvo = ev.target.closest('.cf-texto');
+      if (!textoAlvo) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+      const bloco = textoAlvo.closest('.cf-bloco[data-dispositivo-slug]');
+      if (!bloco) return;
+      const tipo = bloco.dataset.dispositivoTipo || '';
+      if (!TIPOS_ESTUDAVEIS.has(tipo)) return;
+      abrirBarraContextual(bloco);
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && blocoContextualAtivo) {
+        fecharBarraContextual();
+      }
+    });
   }
 
   if (arvore) {

@@ -30,15 +30,22 @@ from .modelos import (
     LIMITE_CARACTERES_NOTA,
     TIPOS_ALERTA_VALIDOS,
     Alerta,
+    Caderno,
     DireitosPlano,
+    Estudado,
     Favorito,
+    ItemCaderno,
     Nota,
     Usuario,
     agora_utc_iso,
     calcular_direitos_plano,
     competencia_utc,
 )
-from .repositorio import LimitePlanoExcedidoError, RepositorioContas
+from .repositorio import (
+    LimitePlanoExcedidoError,
+    RecursoNaoEncontradoError,
+    RepositorioContas,
+)
 from .rotas_conta import (
     GerenciadorSessaoFirebase,
     _garantir_csrf_sessao,
@@ -143,6 +150,9 @@ def registrar_rotas_painel_conta(
         favoritos = repo.listar_favoritos(usuario.uid)
         notas = repo.listar_notas(usuario.uid)
         alertas = repo.listar_alertas(usuario.uid)
+        estudados = repo.listar_estudados(usuario.uid)
+        cadernos = repo.listar_cadernos(usuario.uid)
+        marcacoes = repo.listar_marcacoes(usuario.uid)
         secoes = listar_secoes(caminho_banco=db_path())
         seo = seo_pagina_simples(
             rota,
@@ -174,6 +184,9 @@ def registrar_rotas_painel_conta(
                 favoritos=favoritos,
                 notas=notas,
                 alertas=alertas,
+                estudados=estudados,
+                cadernos=cadernos,
+                marcacoes=marcacoes,
                 secoes=secoes,
                 rotulo_plano=rotulo_plano,
                 rotulo_status=rotulo_status,
@@ -207,11 +220,232 @@ def registrar_rotas_painel_conta(
     def pagina_conta_alertas() -> Response:
         return _renderizar_aba_conta('alertas', '/conta/alertas', 'Alertas do STF · Minha conta')
 
+    @app.get('/conta/cadernos')
+    def pagina_conta_cadernos() -> Response:
+        return _renderizar_aba_conta('cadernos', '/conta/cadernos', 'Cadernos · Minha conta')
+
+    @app.get('/conta/estudados')
+    def pagina_conta_estudados() -> Response:
+        return _renderizar_aba_conta(
+            'estudados', '/conta/estudados', 'Dispositivos estudados · Minha conta'
+        )
+
     @app.get('/conta/privacidade')
     def pagina_conta_privacidade() -> Response:
         return _renderizar_aba_conta(
             'privacidade', '/conta/privacidade', 'Privacidade e LGPD · Minha conta'
         )
+
+    # --- Hidratação unificada do leitor (S6.1) ---
+
+    @app.get('/api/conta/leitor-estado')
+    def api_conta_leitor_estado() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        secao_id = (request.args.get('secao_id') or '').strip() or None
+        favoritos = [f.dispositivo_slug for f in repo.listar_favoritos(usuario.uid)]
+        notas = {n.dispositivo_slug: n.conteudo_md for n in repo.listar_notas(usuario.uid)}
+        estudados = [
+            e.dispositivo_slug for e in repo.listar_estudados(usuario.uid, secao_id=secao_id)
+        ]
+        marcacoes = [m.to_dict() for m in repo.listar_marcacoes(usuario.uid, secao_id=secao_id)]
+        cadernos = repo.listar_cadernos(usuario.uid)
+        cadernos_resumo = [
+            {
+                'id': c.id,
+                'titulo': c.titulo,
+                'slugs': [i.dispositivo_slug for i in c.itens],
+            }
+            for c in cadernos
+        ]
+        return (
+            jsonify(
+                {
+                    'favoritos': favoritos,
+                    'notas': notas,
+                    'estudados': estudados,
+                    'marcacoes': marcacoes,
+                    'cadernos_resumo': cadernos_resumo,
+                    'direitos': direitos.to_dict(),
+                }
+            ),
+            200,
+        )
+
+    # --- APIs de Dispositivos Estudados (S6.1) ---
+
+    @app.post('/api/conta/estudados/<slug>')
+    def api_conta_alternar_estudado(slug: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        disp = obter_dispositivo_por_slug(slug.strip(), caminho_banco=db_path())
+        if disp is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+        _, usuario, _, repo = ctx
+        estudado = Estudado(
+            dispositivo_slug=disp['slug'],
+            secao_id=disp['secao_id'],
+            rotulo_completo=disp['rotulo_completo'],
+        )
+        ativo = repo.alternar_estudado(usuario.uid, estudado)
+        return jsonify({'dispositivo_slug': disp['slug'], 'estudado': ativo}), 200
+
+    # --- APIs de Cadernos Temáticos (S6.1) ---
+
+    @app.get('/api/conta/cadernos')
+    def api_conta_listar_cadernos() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        itens = [c.to_dict() for c in repo.listar_cadernos(usuario.uid)]
+        return (
+            jsonify(
+                {
+                    'cadernos': itens,
+                    'total': len(itens),
+                    'limite_cadernos': direitos.limite_cadernos,
+                    'limite_itens_caderno': direitos.limite_itens_caderno,
+                }
+            ),
+            200,
+        )
+
+    @app.post('/api/conta/cadernos')
+    def api_conta_criar_caderno() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        titulo = str(corpo.get('titulo') or '').strip()
+        if not titulo:
+            return jsonify({'erro': 'Título do caderno é obrigatório.', 'codigo': 400}), 400
+        _, usuario, direitos, repo = ctx
+        try:
+            caderno = Caderno(id=f'cad-{secrets.token_hex(6)}', titulo=titulo)
+            salvo = repo.criar_caderno(
+                usuario.uid, caderno, limite_cadernos=direitos.limite_cadernos
+            )
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        except LimitePlanoExcedidoError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        return jsonify({'caderno': salvo.to_dict()}), 201
+
+    @app.patch('/api/conta/cadernos/<caderno_id>')
+    def api_conta_renomear_caderno(caderno_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        titulo = str(corpo.get('titulo') or '').strip()
+        if not titulo:
+            return jsonify({'erro': 'Título do caderno é obrigatório.', 'codigo': 400}), 400
+        _, usuario, _, repo = ctx
+        try:
+            atualizado = repo.renomear_caderno(usuario.uid, caderno_id.strip(), titulo)
+        except RecursoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify({'caderno': atualizado.to_dict()}), 200
+
+    @app.delete('/api/conta/cadernos/<caderno_id>')
+    def api_conta_remover_caderno(caderno_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_caderno(usuario.uid, caderno_id.strip())
+        return jsonify({'ok': True}), 200
+
+    @app.post('/api/conta/cadernos/<caderno_id>/itens')
+    def api_conta_adicionar_item_caderno(caderno_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        slug = str(corpo.get('dispositivo_slug') or '').strip()
+        if not slug:
+            return jsonify({'erro': 'Campo dispositivo_slug obrigatório.', 'codigo': 400}), 400
+        disp = obter_dispositivo_por_slug(slug, caminho_banco=db_path())
+        if disp is None:
+            return jsonify(
+                {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
+            ), 404
+        _, usuario, direitos, repo = ctx
+        item = ItemCaderno(
+            dispositivo_slug=disp['slug'],
+            secao_id=disp['secao_id'],
+            rotulo_completo=disp['rotulo_completo'],
+        )
+        try:
+            atualizado = repo.adicionar_item_caderno(
+                usuario.uid,
+                caderno_id.strip(),
+                item,
+                limite_itens=direitos.limite_itens_caderno,
+            )
+        except RecursoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except LimitePlanoExcedidoError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        return jsonify({'caderno': atualizado.to_dict()}), 200
+
+    @app.delete('/api/conta/cadernos/<caderno_id>/itens/<slug>')
+    def api_conta_remover_item_caderno(caderno_id: str, slug: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        try:
+            atualizado = repo.remover_item_caderno(usuario.uid, caderno_id.strip(), slug.strip())
+        except RecursoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        return jsonify({'caderno': atualizado.to_dict()}), 200
 
     # --- APIs de Favoritos ---
 
@@ -612,6 +846,9 @@ def registrar_rotas_painel_conta(
             'favoritos': [f.to_dict() for f in repo.listar_favoritos(usuario.uid)],
             'notas': [n.to_dict() for n in repo.listar_notas(usuario.uid)],
             'alertas': [a.to_dict() for a in repo.listar_alertas(usuario.uid)],
+            'marcacoes': [m.to_dict() for m in repo.listar_marcacoes(usuario.uid)],
+            'estudados': [e.to_dict() for e in repo.listar_estudados(usuario.uid)],
+            'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
         }
         resp = jsonify(pacote)
         resp.headers['Content-Disposition'] = (
