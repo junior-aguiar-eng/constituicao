@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import hmac
+import mimetypes
 import os
 import re
 import secrets
@@ -816,7 +817,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'Disallow: /saude\n'
             f'Sitemap: {base}/sitemap.xml\n'
         )
-        return Response(conteudo, mimetype='text/plain; charset=utf-8')
+        return Response(conteudo, mimetype='text/plain')
 
     @app.get('/sitemap.xml')
     def sitemap_xml() -> Response:
