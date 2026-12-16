@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 16/12/2026
-**Branch de referência:** `main` (`9bf40aa`)
+**Branch de referência:** `main` (`b8e5301`)
 
 ## Concluído
 
@@ -94,9 +94,17 @@
 - **PR #24 (`c277c34`) e PR #25 (`9bf40aa`) — Refinamento editorial do cabeçalho e hero arquitetônico no login:**
   - Cabeçalho `.topo` atualizado com filete superior de 3px em verde institucional, superfície branca translúcida, hover suave nos links e acabamento de botão editorial em `Minha conta` / `Entrar`.
   - Telas de autenticação (`/entrar`, `/criar-conta`, `/recuperar-senha`) em grade ampla (`max-width: 92rem`) sobre background full-bleed verde institucional com SVG vetorial sutil inspirado na colunata do STF (validado visualmente em Chrome DevTools em `1920×1080`, `1440×920` e `360×800`).
+- **PR #27 (`bd43027`) e [ADR-0006](adr/0006-acesso-hibrido-capa-aberta-e-leitor-autenticado.md) — Modelo híbrido e expulsão no logout:**
+  - Vitrine pública cacheável (`/`, `/planos`, `/sobre`, `/privacidade`, `/termos`, `/contato`, `/sitemap.xml`) e área do leitor (`/titulo/*`, `/cf/*`, índices e busca) protegida por conta gratuita quando o Firebase Auth está ativo (`302 /entrar?proximo=...` em HTML e `401` nas APIs).
+  - Logout em `conta.js` redireciona via `window.location.replace('/entrar?saiu=1')` com confirmação explícita de saída.
+- **PR #28 (`bd5dbeb`) — Redesign editorial e logo Colunata do STF:**
+  - Fontes contemporâneas self-hosted em `static/fonts/` (**Inter** + **Source Serif 4**, `.woff2` variable), paleta mais luminosa (`#fafaf8` + `#0f4c3a` + `#9a6922`), novo símbolo jurídico da Colunata do STF centralizado em `templates/_marca.html` e CTA `Minha conta` / `Entrar` ancorado à extrema direita do cabeçalho (inclusive em mobile 360px).
+- **PR #29 (`b8e5301`) — Vigilância semanal automática na nuvem ativa e validada:**
+  - Consultas de `sentinela_stf.py` e `radar_processos.py` adaptadas ao Elasticsearch DSL real de `jurisprudencia.stf.jus.br/api/search/search` (`documental_legislacao_citada_texto`, `result.hits.hits`).
+  - Cloud Run Job `constituicao-e-o-supremo-vigilancia` (`southamerica-east1`) e Cloud Scheduler `constituicao-vigilancia-semanal` (`0 6 * * 1`, `America/Sao_Paulo`, `ENABLED`) provisionados e validados com execução real (`constituicao-e-o-supremo-vigilancia-n9dgh`, `exit 0`, 75 acórdãos coletados, cursor `2026-12-04` e snapshot sincronizado ao GCS `sha256=7eef6579bd5e…`).
 - **Publicação em produção concluída:**
-  - Cloud Run revisão `constituicao-e-o-supremo-00008-rr4` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **18/18 smoke checks aprovados**.
-  - Produção operando com Firebase Auth, Firestore e Vertex AI ativos (`auth_habilitado: true`), e cobrança Stripe oculta (`billing_habilitado: false`) até abertura comercial.
+  - Cloud Run revisão `constituicao-e-o-supremo-00011-s9f` (`southamerica-east1`) e Firebase Hosting publicados com **88 testes** (`unittest`), `ruff check`, `ruff format --check` e **22/22 smoke checks aprovados**.
+  - Produção operando com Firebase Auth, Firestore, Vertex AI e vigilância semanal ativos (`auth_habilitado: true`), e cobrança Stripe oculta (`billing_habilitado: false`) até abertura comercial.
 
 ## Próximo passo
 
