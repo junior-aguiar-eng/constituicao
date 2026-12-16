@@ -860,85 +860,99 @@ h1, h2, h3, h4, p { margin: 0; }
 /* Autenticação Firebase Auth (/entrar, /criar-conta, /recuperar-senha — Etapa S1) */
 .auth-hero-palco {
   position: relative;
+  overflow: hidden;
   min-height: calc(100vh - var(--topo-h) - 3px);
   display: flex;
   align-items: center;
-  padding: clamp(2rem, 4.5vw, 3.8rem) clamp(.9rem, 2vw, 1.5rem);
-  background:
-    linear-gradient(180deg, rgba(23, 75, 58, 0.065) 0%, rgba(246, 247, 243, 0.92) 48%, var(--fundo) 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(23, 75, 58, 0.028) 0,
-      rgba(23, 75, 58, 0.028) 1px,
-      transparent 1px,
-      transparent 5.5rem
-    );
+  padding: clamp(2.5rem, 5vw, 4.5rem) clamp(1.25rem, 3.5vw, 3.5rem);
+  background: linear-gradient(135deg, #103529 0%, #174b3a 48%, #1e5b47 100%);
+}
+.auth-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 .auth-hero-grade {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 68rem;
+  max-width: 92rem;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 26.5rem);
-  gap: clamp(1.75rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1.25fr) minmax(26rem, 31rem);
+  gap: clamp(2.25rem, 5vw, 5.5rem);
   align-items: center;
 }
 .auth-hero-editorial {
   display: grid;
-  gap: 1.15rem;
-  padding-right: .5rem;
+  gap: 1.35rem;
+  color: #f6f7f3;
+}
+.auth-hero-editorial .leitor-kicker {
+  color: #e5cfb1;
+  letter-spacing: .09em;
 }
 .auth-hero-titulo {
-  font: 500 clamp(1.75rem, 3vw, 2.35rem)/1.16 var(--serif);
-  letter-spacing: -.018em;
-  color: var(--texto);
-  max-width: 24ch;
+  font: 500 clamp(2rem, 3.4vw, 3.05rem)/1.12 var(--serif);
+  letter-spacing: -.02em;
+  color: #ffffff;
+  max-width: 22ch;
 }
 .auth-hero-texto {
-  font-size: .96rem;
-  line-height: 1.62;
-  color: var(--suave);
-  max-width: 46ch;
+  font-size: clamp(1rem, 1.15vw, 1.12rem);
+  line-height: 1.65;
+  color: rgba(246, 247, 243, 0.84);
+  max-width: 52ch;
 }
 .auth-hero-pilares {
-  margin: .35rem 0 0;
+  margin: .45rem 0 0;
   display: grid;
-  gap: .85rem;
-}
-.auth-pilar {
-  padding: .15rem 0 .15rem .95rem;
-  border-left: 3px solid var(--verde-escuro);
-}
-.auth-pilar.destaque-ocre { border-left-color: var(--ocre); }
-.auth-pilar.destaque-terracota { border-left-color: var(--terracota); }
-.auth-pilar dt {
-  font-size: .86rem;
-  font-weight: 700;
-  color: var(--texto);
-}
-.auth-pilar dd {
-  margin: .15rem 0 0;
-  font-size: .84rem;
-  line-height: 1.5;
-  color: var(--suave);
-}
-.auth-hero-nota {
-  margin-top: .25rem;
-  padding-top: .85rem;
-  border-top: 1px solid var(--linha);
-  font-size: .78rem;
-  line-height: 1.5;
-  color: var(--sutil);
+  gap: 1.05rem;
   max-width: 50ch;
 }
-.auth-card {
-  border-top: 3px solid var(--verde-escuro);
-  box-shadow: 0 14px 36px rgba(23, 75, 58, 0.085);
+.auth-pilar {
+  padding: .2rem 0 .2rem 1.05rem;
+  border-left: 3px solid #90c2ab;
 }
-@media (max-width: 860px) {
+.auth-pilar.destaque-ocre { border-left-color: #e5cfb1; }
+.auth-pilar.destaque-terracota { border-left-color: #d97752; }
+.auth-pilar dt {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+.auth-pilar dd {
+  margin: .2rem 0 0;
+  font-size: .9rem;
+  line-height: 1.52;
+  color: rgba(246, 247, 243, 0.78);
+}
+.auth-hero-nota {
+  margin-top: .35rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(246, 247, 243, 0.16);
+  font-size: .82rem;
+  line-height: 1.52;
+  color: rgba(246, 247, 243, 0.64);
+  max-width: 54ch;
+}
+.auth-card {
+  padding: clamp(1.75rem, 2.5vw, 2.4rem);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 4px solid var(--terracota);
+  box-shadow: 0 24px 60px rgba(7, 24, 18, 0.34);
+}
+.auth-card h1 { font-size: clamp(1.65rem, 2vw, 1.95rem); }
+.auth-card .revisao-campo input { height: 2.65rem; font-size: .94rem; }
+.auth-card .btn-google-auth { height: 2.75rem; font-size: .94rem; }
+.auth-card .btn-proximo-titulo { height: 2.75rem; justify-content: center; font-size: .94rem; }
+@media (max-width: 920px) {
   .auth-hero-palco { align-items: start; }
-  .auth-hero-grade { grid-template-columns: 1fr; gap: 1.75rem; max-width: 34rem; }
-  .auth-hero-editorial { order: 2; padding-right: 0; }
+  .auth-hero-grade { grid-template-columns: 1fr; gap: 2rem; max-width: 34rem; }
+  .auth-hero-editorial { order: 2; }
   .auth-card { order: 1; }
 }
 .btn-google-auth {
