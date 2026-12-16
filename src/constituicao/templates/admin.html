@@ -14,20 +14,13 @@
   <header class="topo">
     <div class="topo-interno">
       <div class="barra">
-        <a href="{{ url_for('inicio') }}" class="marca" aria-label="Constituição e o Supremo">
-          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="6" fill="#174b3a"/>
-            <path d="M9 8h6v16H9z" fill="#f6f7f3"/>
-            <path d="M17 15h6v9h-6z" fill="#c4623c"/>
-          </svg>
-          <span class="marca-nome">Constituição e o Supremo</span>
-        </a>
+        {% include '_marca.html' %}
         <nav class="nav-principal" aria-label="Navegação principal">
           <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
           <a href="{{ url_for('revisao_painel') }}">Revisão STF</a>
-          <a href="{{ url_for('pagina_conta_visao_geral') }}">Minha conta</a>
           <a href="{{ url_for('pagina_admin_dashboard') }}" aria-current="page">Admin</a>
         </nav>
+        <a href="{{ url_for('pagina_conta_visao_geral') }}" class="nav-conta-link">Minha conta</a>
       </div>
     </div>
   </header>
