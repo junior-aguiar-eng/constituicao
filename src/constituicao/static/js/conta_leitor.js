@@ -83,24 +83,24 @@
   }
 
   function aplicarLinkContaTopo(autenticado) {
-    const nav = document.querySelector('.nav-principal');
-    if (!nav) return;
+    const barra = document.querySelector('.topo .barra');
+    if (!barra) return;
     const href = autenticado ? '/conta' : '/entrar';
     const texto = autenticado ? 'Minha conta' : 'Entrar';
-    const existente = nav.querySelector('.nav-conta-link');
+    const existente = barra.querySelector('.nav-conta-link');
     if (existente) {
       existente.setAttribute('href', href);
       existente.textContent = texto;
       return;
     }
-    nav.append(el('a', { class: 'nav-conta-link', href, text: texto }));
+    barra.append(el('a', { class: 'nav-conta-link', href, text: texto }));
   }
 
   function injetarLinkContaTopo() {
     if (!estadoConta.authHabilitado) {
       salvarEstadoNavCache(null);
-      const nav = document.querySelector('.nav-principal');
-      const existente = nav && nav.querySelector('.nav-conta-link');
+      const barra = document.querySelector('.topo .barra');
+      const existente = barra && barra.querySelector('.nav-conta-link');
       if (existente) existente.remove();
       return;
     }
