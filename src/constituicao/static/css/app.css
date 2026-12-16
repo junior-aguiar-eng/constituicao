@@ -1831,3 +1831,167 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   color: var(--suave, #56605a);
   line-height: 1.45;
 }
+
+/* --- Etapa S7.3: Progresso por Título no Leitor e Grade Global em /conta/estudados --- */
+.leitor-progresso {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+}
+
+.leitor-progresso-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.leitor-progresso-texto {
+  font-weight: 600;
+  color: var(--texto, #1f2421);
+}
+
+.leitor-progresso-link {
+  color: var(--verde, #0f4c3a);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.leitor-progresso-link:hover {
+  text-decoration: underline;
+}
+
+.leitor-progresso-nativa {
+  display: block;
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 76, 58, 0.1);
+  overflow: hidden;
+}
+
+.leitor-progresso-nativa::-webkit-progress-bar {
+  background: rgba(15, 76, 58, 0.1);
+  border-radius: 999px;
+}
+
+.leitor-progresso-nativa::-webkit-progress-value {
+  background: var(--verde, #0f4c3a);
+  border-radius: 999px;
+}
+
+.leitor-progresso-nativa::-moz-progress-bar {
+  background: var(--verde, #0f4c3a);
+  border-radius: 999px;
+}
+
+#toc-sublista-ativa a.toc-estudado > span:first-child::before {
+  content: '✓ ';
+  color: var(--verde, #0f4c3a);
+  font-weight: 700;
+}
+
+.conta-progresso-global {
+  padding: 1rem 1.15rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 10px;
+  margin-bottom: 1.15rem;
+}
+
+.conta-progresso-global-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.9rem;
+}
+
+.conta-progresso-global-topo span {
+  font-size: 0.83rem;
+  color: var(--suave, #56605a);
+}
+
+.conta-progresso-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.conta-progresso-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.8rem 0.9rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--texto, #1f2421);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+
+.conta-progresso-card:hover {
+  border-color: var(--verde, #0f4c3a);
+  box-shadow: 0 2px 8px rgba(15, 76, 58, 0.06);
+}
+
+.conta-progresso-card.concluido {
+  border-color: rgba(15, 76, 58, 0.45);
+  background: rgba(15, 76, 58, 0.03);
+}
+
+.conta-progresso-card-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.conta-progresso-pct {
+  font-weight: 700;
+  color: var(--verde, #0f4c3a);
+  font-size: 0.82rem;
+}
+
+.conta-progresso-faixa {
+  font-size: 0.76rem;
+  color: var(--suave, #56605a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conta-progresso-meta {
+  font-size: 0.76rem;
+  color: var(--suave, #56605a);
+}
+
+.conta-subtitulo-lista {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .conta-progresso-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .leitor-progresso {
+    display: none !important;
+  }
+}

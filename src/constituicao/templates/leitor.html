@@ -106,7 +106,7 @@
               <li class="sub-cap sub-{{ item.tipo_no }}">{{ item.rotulo }}</li>
               {% else %}
               <li>
-                <a href="#{{ item.id }}" data-toc-artigo="{{ item.id }}">
+                <a href="#{{ item.id }}" data-toc-artigo="{{ item.id }}" data-toc-slug="{{ item.slug }}">
                   <span>{{ item.rotulo }}</span>
                   {% if item.total_julgados > 0 %}
                   <span class="toc-badge">{{ item.total_julgados }}</span>
@@ -147,6 +147,13 @@
           {% if secao.total_vinculantes > 0 %}
           <span>{{ secao.total_vinculantes }} vinculante{{ 's' if secao.total_vinculantes != 1 else '' }}</span>
           {% endif %}
+        </div>
+        <div class="leitor-progresso" id="leitor-progresso" data-total-artigos="{{ secao.total_artigos }}" hidden>
+          <div class="leitor-progresso-topo">
+            <span class="leitor-progresso-texto" id="leitor-progresso-texto">0 de {{ secao.total_artigos }} artigos estudados · 0%</span>
+            <a href="{{ url_for('pagina_conta_estudados') }}" class="leitor-progresso-link">Ver progresso global →</a>
+          </div>
+          <progress class="leitor-progresso-nativa" id="leitor-progresso-barra" value="0" max="100" aria-label="Progresso de estudo neste título">0%</progress>
         </div>
       </header>
 

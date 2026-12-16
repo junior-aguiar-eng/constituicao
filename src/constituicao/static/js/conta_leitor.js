@@ -475,12 +475,52 @@
     'preambulo',
   ]);
 
+  function atualizarProgressoLeitor() {
+    if (!arvore || !estadoConta.autenticado) return;
+    const blocosArtigos = arvore.querySelectorAll(
+      '.cf-bloco[data-dispositivo-tipo="artigo"][data-dispositivo-slug], .cf-bloco[data-dispositivo-tipo="preambulo"][data-dispositivo-slug]',
+    );
+    const totalArtigos = blocosArtigos.length;
+    let artigosEstudados = 0;
+    blocosArtigos.forEach((b) => {
+      if (estadoConta.estudados.has(b.dataset.dispositivoSlug || '')) artigosEstudados += 1;
+    });
+
+    let totalDispsEstudados = 0;
+    arvore.querySelectorAll('.cf-bloco[data-dispositivo-slug]').forEach((b) => {
+      if (estadoConta.estudados.has(b.dataset.dispositivoSlug || '')) totalDispsEstudados += 1;
+    });
+
+    const pct = totalArtigos > 0 ? Math.round((artigosEstudados / totalArtigos) * 100) : 0;
+    const box = document.getElementById('leitor-progresso');
+    const txt = document.getElementById('leitor-progresso-texto');
+    const barra = document.getElementById('leitor-progresso-barra');
+    if (box && txt && barra && totalArtigos > 0) {
+      const unidade = totalArtigos === 1 ? 'artigo' : 'artigos';
+      const subdiv = totalDispsEstudados - artigosEstudados;
+      const extraSub = subdiv > 0 ? ` (+${subdiv} subdivis${subdiv === 1 ? 'ão' : 'ões'})` : '';
+      txt.textContent = `${artigosEstudados} de ${totalArtigos} ${unidade} estudados · ${pct}%${extraSub}`;
+      barra.value = pct;
+      barra.textContent = `${pct}%`;
+      box.hidden = false;
+    }
+
+    document.querySelectorAll('#toc-sublista-ativa a[data-toc-slug]').forEach((link) => {
+      const slugToc = link.dataset.tocSlug || '';
+      const est = estadoConta.estudados.has(slugToc);
+      link.classList.toggle('toc-estudado', est);
+      if (est) link.setAttribute('data-estudado', 'true');
+      else link.removeAttribute('data-estudado');
+    });
+  }
+
   function aplicarIndicadoresEstudo() {
     if (!arvore) return;
     arvore.querySelectorAll('.cf-bloco[data-dispositivo-slug]').forEach((bloco) => {
       const slug = bloco.dataset.dispositivoSlug || '';
       bloco.classList.toggle('dispositivo-estudado', estadoConta.estudados.has(slug));
     });
+    atualizarProgressoLeitor();
   }
 
   function fecharBarraContextual() {
@@ -833,6 +873,7 @@
           if (dados.estudado) estadoConta.estudados.add(slug);
           else estadoConta.estudados.delete(slug);
           syncEstudado();
+          atualizarProgressoLeitor();
         }
       } finally {
         btnEstudado.disabled = false;

@@ -499,6 +499,51 @@ class RotasBlocoEstudoS6Test(unittest.TestCase):
             404,
         )
 
+    def test_progresso_por_titulo_e_global_s7_3(self):
+        from constituicao.consultas import listar_secoes, obter_titulo
+
+        secoes = listar_secoes(caminho_banco=self.banco)
+        self.assertTrue(all('total_artigos' in s for s in secoes))
+        titulo1 = obter_titulo('titulo-1', caminho_banco=self.banco)
+        self.assertIsNotNone(titulo1)
+        self.assertGreaterEqual(titulo1['secao']['total_artigos'], 1)
+
+        csrf = self._entrar('tok-free')
+
+        # Marca art-1 como estudado
+        r_est = self.client.post(
+            '/api/conta/estudados/art-1',
+            json={},
+            headers={'X-CSRF-Token': csrf},
+        )
+        self.assertEqual(r_est.status_code, 200)
+        self.assertTrue(r_est.get_json()['estudado'])
+
+        # /api/conta/leitor-estado devolve progresso da seção e global
+        r_estado = self.client.get('/api/conta/leitor-estado?secao_id=titulo-1')
+        self.assertEqual(r_estado.status_code, 200)
+        estado = r_estado.get_json()
+        self.assertIn('progresso_secao', estado)
+        self.assertIn('progresso_global', estado)
+        self.assertEqual(estado['progresso_secao']['artigos_estudados'], 1)
+        self.assertEqual(estado['progresso_secao']['percentual'], 100)
+        self.assertGreaterEqual(estado['progresso_global']['artigos_estudados'], 1)
+
+        # Leitor renderiza barra #leitor-progresso e data-toc-slug
+        r_leitor = self.client.get('/titulo/titulo-1')
+        self.assertEqual(r_leitor.status_code, 200)
+        html_leitor = r_leitor.get_data(as_text=True)
+        self.assertIn('id="leitor-progresso"', html_leitor)
+        self.assertIn('data-toc-slug="art-1"', html_leitor)
+
+        # /conta/estudados renderiza progresso global e grade por Título
+        r_conta = self.client.get('/conta/estudados')
+        self.assertEqual(r_conta.status_code, 200)
+        html_conta = r_conta.get_data(as_text=True)
+        self.assertIn('Progresso na Constituição', html_conta)
+        self.assertIn('conta-progresso-grid', html_conta)
+        self.assertIn('100%', html_conta)
+
 
 if __name__ == '__main__':
     unittest.main()
