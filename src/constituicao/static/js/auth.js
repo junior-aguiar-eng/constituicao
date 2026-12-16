@@ -75,6 +75,11 @@
     if (!resp.ok) {
       throw new Error(dados.erro || 'Não foi possível iniciar a sessão no servidor.');
     }
+    try {
+      window.sessionStorage.setItem('cf_nav_conta_estado', 'autenticado');
+    } catch {
+      // Ignora indisponibilidade de sessionStorage
+    }
     window.location.assign(proximo);
   }
 

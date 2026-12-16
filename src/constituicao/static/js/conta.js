@@ -49,6 +49,11 @@
     btnSair.addEventListener('click', async () => {
       try {
         await apiJson('/api/auth/sair', 'POST', {});
+        try {
+          window.sessionStorage.setItem('cf_nav_conta_estado', 'anonimo');
+        } catch {
+          // Ignora indisponibilidade de sessionStorage
+        }
         window.location.assign('/');
       } catch (err) {
         mostrarErro(err.message);
@@ -210,6 +215,11 @@
       const confirmacao = String(fd.get('confirmacao') || '').trim();
       try {
         await apiJson('/api/conta/excluir', 'POST', { confirmacao });
+        try {
+          window.sessionStorage.setItem('cf_nav_conta_estado', 'anonimo');
+        } catch {
+          // Ignora indisponibilidade de sessionStorage
+        }
         window.location.assign('/');
       } catch (err) {
         mostrarErro(err.message);

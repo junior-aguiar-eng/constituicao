@@ -1,7 +1,25 @@
 (() => {
   'use strict';
 
+  const CHAVE_NAV_CONTA = 'cf_nav_conta_estado';
   const arvore = document.getElementById('cf-arvore');
+
+  function lerEstadoNavCache() {
+    try {
+      return window.sessionStorage.getItem(CHAVE_NAV_CONTA);
+    } catch {
+      return null;
+    }
+  }
+
+  function salvarEstadoNavCache(valor) {
+    try {
+      if (valor) window.sessionStorage.setItem(CHAVE_NAV_CONTA, valor);
+      else window.sessionStorage.removeItem(CHAVE_NAV_CONTA);
+    } catch {
+      // Ignora indisponibilidade de sessionStorage
+    }
+  }
 
   const estadoConta = {
     carregado: false,
@@ -64,16 +82,30 @@
     }
   }
 
-  function injetarLinkContaTopo() {
-    if (!estadoConta.authHabilitado) return;
+  function aplicarLinkContaTopo(autenticado) {
     const nav = document.querySelector('.nav-principal');
-    if (!nav || nav.querySelector('.nav-conta-link')) return;
-    const link = el('a', {
-      class: 'nav-conta-link',
-      href: estadoConta.autenticado ? '/conta' : '/entrar',
-      text: estadoConta.autenticado ? 'Minha conta' : 'Entrar',
-    });
-    nav.append(link);
+    if (!nav) return;
+    const href = autenticado ? '/conta' : '/entrar';
+    const texto = autenticado ? 'Minha conta' : 'Entrar';
+    const existente = nav.querySelector('.nav-conta-link');
+    if (existente) {
+      existente.setAttribute('href', href);
+      existente.textContent = texto;
+      return;
+    }
+    nav.append(el('a', { class: 'nav-conta-link', href, text: texto }));
+  }
+
+  function injetarLinkContaTopo() {
+    if (!estadoConta.authHabilitado) {
+      salvarEstadoNavCache(null);
+      const nav = document.querySelector('.nav-principal');
+      const existente = nav && nav.querySelector('.nav-conta-link');
+      if (existente) existente.remove();
+      return;
+    }
+    salvarEstadoNavCache(estadoConta.autenticado ? 'autenticado' : 'anonimo');
+    aplicarLinkContaTopo(estadoConta.autenticado);
   }
 
   function chaveJulgado(dispositivoId, julgadoId) {
@@ -426,6 +458,11 @@
       }
     });
     obs.observe(arvore, { childList: true, subtree: true });
+  }
+
+  const navCache = lerEstadoNavCache();
+  if (navCache === 'autenticado' || navCache === 'anonimo') {
+    aplicarLinkContaTopo(navCache === 'autenticado');
   }
 
   inicializarConta();
