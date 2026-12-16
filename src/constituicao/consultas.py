@@ -304,6 +304,7 @@ def obter_timeline_dispositivo(
                 j.tema_rg,
                 j.orgao,
                 j.relator,
+                j.relator_acordao,
                 j.data_julgamento,
                 j.data_publicacao,
                 j.ano,
@@ -364,7 +365,10 @@ def obter_timeline_dispositivo(
                 continue
             if categoria not in {'todas', 'vinculantes', ''} and r['cat_curto'] != categoria:
                 continue
-            if relator_norm and relator_norm not in _normalizar_busca(r['relator'] or ''):
+            if relator_norm and (
+                relator_norm not in _normalizar_busca(r['relator'] or '')
+                and relator_norm not in _normalizar_busca(r['relator_acordao'] or '')
+            ):
                 continue
             if orgao_norm and orgao_norm not in _normalizar_busca(r['orgao'] or ''):
                 continue
@@ -388,6 +392,7 @@ def obter_timeline_dispositivo(
                             r['citacao'] or '',
                             r['tema_rg'] or '',
                             r['relator'] or '',
+                            r['relator_acordao'] or '',
                             r['mesmo_sentido'] or '',
                         ]
                     )
@@ -517,6 +522,7 @@ def obter_timeline_dispositivo(
                 'ano': r['ano'],
                 'publicacao': r['data_publicacao'],
                 'relator': r['relator'],
+                'relator_acordao': r['relator_acordao'],
                 'orgao': r['orgao'],
                 'tema': r['tema_rg'],
                 'tipo_ato': r['tipo_ato'],
@@ -828,6 +834,7 @@ def listar_temas_repercussao_geral(
                 j.tema_rg,
                 j.orgao,
                 j.relator,
+                j.relator_acordao,
                 j.data_julgamento,
                 j.data_publicacao,
                 j.ano,
