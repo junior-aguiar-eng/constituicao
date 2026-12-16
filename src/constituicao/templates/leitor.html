@@ -147,6 +147,9 @@
           {% if secao.total_vinculantes > 0 %}
           <span>{{ secao.total_vinculantes }} vinculante{{ 's' if secao.total_vinculantes != 1 else '' }}</span>
           {% endif %}
+          {% if secao.total_com_ec > 0 %}
+          <button type="button" class="btn-filtro-ec" id="btn-filtro-ec" aria-pressed="false">Somente alterados por EC ({{ secao.total_com_ec }})</button>
+          {% endif %}
         </div>
       </header>
 
@@ -167,9 +170,10 @@
             data-total-vinculantes="{{ no.total_vinculantes }}"
             data-ano-min="{{ no.ano_min or '' }}"
             data-ano-max="{{ no.ano_max or '' }}"
+            data-tem-ec="{{ '1' if no.marcos_emenda else '0' }}"
           >
             <div class="cf-no{{ ' tem-julgados' if no.total_julgados > 0 else '' }}">
-              <p class="cf-texto">{% if lead %}<span class="lead">{{ lead }}</span>{{ resto }}{% else %}{{ no.texto }}{% endif %}</p>
+              <p class="cf-texto">{% if lead %}<span class="lead">{{ lead }}</span>{{ resto }}{% else %}{{ no.texto }}{% endif %}{% if no.marcos_emenda %} <span class="cf-ec-badge" title="Alterado por {{ no.marcos_emenda | map(attribute='rotulo') | join(', ') }}">{{ no.marcos_emenda[-1].rotulo }}{% if no.marcos_emenda|length > 1 %} (+{{ no.marcos_emenda|length - 1 }}){% endif %}</span>{% endif %}</p>
               {% if no.total_julgados > 0 %}
               {% set periodo = (no.ano_min|string if no.ano_min == no.ano_max else (no.ano_min|string ~ '–' ~ no.ano_max|string)) if (no.ano_min and no.ano_max) else '' %}
               <button
