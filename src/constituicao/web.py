@@ -305,6 +305,7 @@ def _parse_int_param(nome: str, padrao: int, *, minimo: int, maximo: int) -> int
 
 def criar_app(config: dict[str, Any] | None = None) -> Flask:
     """Factory principal da aplicação Flask (rotas GET estritamente read-only)."""
+    mimetypes.add_type('font/woff2', '.woff2')
     app = Flask(
         __name__,
         template_folder='templates',
