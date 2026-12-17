@@ -132,6 +132,12 @@
   - Banco local `instance/cf-stf.sqlite3` migrado `v3 → v4` e enriquecido: **3.086 julgados casados**, **106 redatores para o acórdão**, **3.046 links oficiais de Acompanhamento processual** e **2.979 links de Inteiro teor (PDF)** adicionados (segunda execução com `0` alterações).
   - Exibição de **`Redator p/ o acórdão`** em `.tl-meta-grid` (SSR `_timeline_ssr.html` + cliente `app.js`), inclusão do redator no filtro `relator` e na busca textual da timeline, e links `Acompanhamento processual ↗` na ficha do julgado.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **99/99 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+- **S7.3 — Progresso Real por Título e Painel Global da CF/88 (branch `feat/s7-3-progresso-titulos-global`):**
+  - `consultas.py`: `listar_secoes()` e `obter_titulo()` passam a expor `total_artigos` por seção (Preâmbulo + 276 artigos + 148 ADCT = 425 unidades principais), além de `obter_artigos_slugs_por_secao()` somente leitura.
+  - `rotas_painel_conta.py`: `/api/conta/leitor-estado` retorna `progresso_secao` e `progresso_global`, e `/conta/estudados` calcula o progresso individual de todas as 11 seções.
+  - Leitor (`leitor.html`, `conta_leitor.js`, `app.css`): barra sóbria de progresso em tempo real no topo do Título (`<progress>` nativo 100% compatível com CSP `style-src 'self'`, mostrando artigos estudados + subdivisões) e marcador discreto `✓` nos artigos já estudados no sumário lateral esquerdo (`#toc-sublista-ativa`).
+  - `/conta/estudados` (`conta.html`): cartão de progresso global na CF/88 + grade responsiva dos 11 Títulos com barras nativas e link direto para continuar estudando cada Título.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, `test_progresso_por_titulo_e_global_s7_3` (99/99 testes rastreados aprovados; única falha local foi `test_fundacao.py` sobre o arquivo não rastreado `docs/PLANO_CONCURSO_IA.md`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros, violações de CSP nem overflow.
 
 ## Próximo passo
 

@@ -22,6 +22,7 @@ from flask import (
 from ..billing.rotas_billing import GerenciadorBillingStripe
 from ..consultas import (
     listar_secoes,
+    obter_artigos_slugs_por_secao,
     obter_dispositivo_por_slug,
     obter_timeline_dispositivo,
 )
@@ -156,6 +157,46 @@ def registrar_rotas_painel_conta(
         cadernos = repo.listar_cadernos(usuario.uid)
         marcacoes = repo.listar_marcacoes(usuario.uid)
         secoes = listar_secoes(caminho_banco=db_path())
+        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path())
+        estudados_por_secao: dict[str, set[str]] = {}
+        for est in estudados:
+            estudados_por_secao.setdefault(est.secao_id, set()).add(est.dispositivo_slug)
+
+        progresso_secoes: list[dict[str, Any]] = []
+        total_artigos_global = 0
+        artigos_estudados_global = 0
+        for s in secoes:
+            sid = str(s['id'])
+            slugs_artigos = artigos_por_secao.get(sid, set())
+            slugs_est = estudados_por_secao.get(sid, set())
+            total_art = len(slugs_artigos)
+            est_art = len(slugs_artigos & slugs_est)
+            pct = round((est_art / total_art) * 100) if total_art > 0 else 0
+            total_artigos_global += total_art
+            artigos_estudados_global += est_art
+            progresso_secoes.append(
+                {
+                    'secao_id': sid,
+                    'rotulo': s['rotulo'],
+                    'rotulo_curto': s['rotulo_curto'],
+                    'faixa': s['faixa'],
+                    'artigos_estudados': est_art,
+                    'total_artigos': total_art,
+                    'dispositivos_estudados': len(slugs_est),
+                    'percentual': pct,
+                }
+            )
+        pct_global = (
+            round((artigos_estudados_global / total_artigos_global) * 100)
+            if total_artigos_global > 0
+            else 0
+        )
+        progresso_global = {
+            'artigos_estudados': artigos_estudados_global,
+            'total_artigos': total_artigos_global,
+            'dispositivos_estudados': len(estudados),
+            'percentual': pct_global,
+        }
         seo = seo_pagina_simples(
             rota,
             titulo,
@@ -187,6 +228,8 @@ def registrar_rotas_painel_conta(
                 notas=notas,
                 alertas=alertas,
                 estudados=estudados,
+                progresso_global=progresso_global,
+                progresso_secoes=progresso_secoes,
                 cadernos=cadernos,
                 marcacoes=marcacoes,
                 secoes=secoes,
@@ -253,9 +296,40 @@ def registrar_rotas_painel_conta(
         secao_id = (request.args.get('secao_id') or '').strip() or None
         favoritos = [f.dispositivo_slug for f in repo.listar_favoritos(usuario.uid)]
         notas = {n.dispositivo_slug: n.conteudo_md for n in repo.listar_notas(usuario.uid)}
+        estudados_todos = repo.listar_estudados(usuario.uid)
         estudados = [
-            e.dispositivo_slug for e in repo.listar_estudados(usuario.uid, secao_id=secao_id)
+            e.dispositivo_slug
+            for e in estudados_todos
+            if secao_id is None or e.secao_id == secao_id
         ]
+        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path())
+        slugs_estudados_todos = {e.dispositivo_slug for e in estudados_todos}
+        total_artigos_global = sum(len(v) for v in artigos_por_secao.values())
+        artigos_est_global = sum(
+            len(slugs & slugs_estudados_todos) for slugs in artigos_por_secao.values()
+        )
+        progresso_global = {
+            'artigos_estudados': artigos_est_global,
+            'total_artigos': total_artigos_global,
+            'dispositivos_estudados': len(estudados_todos),
+            'percentual': (
+                round((artigos_est_global / total_artigos_global) * 100)
+                if total_artigos_global > 0
+                else 0
+            ),
+        }
+        progresso_secao: dict[str, int] | None = None
+        if secao_id:
+            slugs_art_sec = artigos_por_secao.get(secao_id, set())
+            slugs_est_sec = set(estudados)
+            total_art_sec = len(slugs_art_sec)
+            est_art_sec = len(slugs_art_sec & slugs_est_sec)
+            progresso_secao = {
+                'artigos_estudados': est_art_sec,
+                'total_artigos': total_art_sec,
+                'dispositivos_estudados': len(slugs_est_sec),
+                'percentual': (round((est_art_sec / total_art_sec) * 100) if total_art_sec else 0),
+            }
         marcacoes = [m.to_dict() for m in repo.listar_marcacoes(usuario.uid, secao_id=secao_id)]
         cadernos = repo.listar_cadernos(usuario.uid)
         cadernos_resumo = [
@@ -272,6 +346,8 @@ def registrar_rotas_painel_conta(
                     'favoritos': favoritos,
                     'notas': notas,
                     'estudados': estudados,
+                    'progresso_secao': progresso_secao,
+                    'progresso_global': progresso_global,
                     'marcacoes': marcacoes,
                     'cadernos_resumo': cadernos_resumo,
                     'direitos': direitos.to_dict(),

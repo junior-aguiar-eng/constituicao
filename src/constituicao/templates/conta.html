@@ -345,7 +345,44 @@
       {% elif aba_ativa == 'estudados' %}
       <section class="conta-secao">
         <div class="conta-secao-topo">
-          <h2>Dispositivos estudados</h2>
+          <h2>Progresso na Constituição</h2>
+          <span class="conta-badge-limite">{{ progresso_global.artigos_estudados }} de {{ progresso_global.total_artigos }} artigos · {{ progresso_global.percentual }}%</span>
+        </div>
+
+        <div class="conta-progresso-global">
+          <div class="conta-progresso-global-topo">
+            <strong>Progresso global (CF/88 + ADCT)</strong>
+            <span>
+              {{ progresso_global.artigos_estudados }} de {{ progresso_global.total_artigos }} artigos estudados ({{ progresso_global.percentual }}%)
+              {% if progresso_global.dispositivos_estudados > progresso_global.artigos_estudados %}
+              · {{ progresso_global.dispositivos_estudados }} dispositivos marcados no total
+              {% endif %}
+            </span>
+          </div>
+          <progress class="leitor-progresso-nativa" value="{{ progresso_global.percentual }}" max="100" aria-label="Progresso global na CF/88">{{ progresso_global.percentual }}%</progress>
+        </div>
+
+        <div class="conta-progresso-grid" aria-label="Progresso por Título da Constituição">
+          {% for ps in progresso_secoes %}
+          <a href="{{ url_for('ver_titulo', slug=ps.secao_id) }}" class="conta-progresso-card{{ ' concluido' if ps.percentual == 100 and ps.total_artigos > 0 else '' }}">
+            <div class="conta-progresso-card-topo">
+              <strong>{{ ps.rotulo_curto }}</strong>
+              <span class="conta-progresso-pct">{{ ps.percentual }}%</span>
+            </div>
+            <span class="conta-progresso-faixa">{{ ps.faixa or ps.rotulo }}</span>
+            <progress class="leitor-progresso-nativa" value="{{ ps.percentual }}" max="100" aria-label="Progresso em {{ ps.rotulo_curto }}">{{ ps.percentual }}%</progress>
+            <span class="conta-progresso-meta">
+              {{ ps.artigos_estudados }}/{{ ps.total_artigos }} artigo{{ 's' if ps.total_artigos != 1 else '' }}
+              {% if ps.dispositivos_estudados > ps.artigos_estudados %}
+              · +{{ ps.dispositivos_estudados - ps.artigos_estudados }} subdiv.
+              {% endif %}
+            </span>
+          </a>
+          {% endfor %}
+        </div>
+
+        <div class="conta-secao-topo conta-subtitulo-lista">
+          <h3>Dispositivos marcados</h3>
           <span class="conta-badge-limite">{{ estudados|length }} marcado{{ 's' if estudados|length != 1 else '' }}</span>
         </div>
         {% if estudados %}

@@ -107,7 +107,39 @@ def listar_secoes(caminho_banco: Path | None = None) -> list[dict[str, Any]]:
             ORDER BY ordem
             """
         ).fetchall()
-    return [_row_secao(r) for r in rows]
+        artigos_rows = db.execute(
+            """
+            SELECT secao_id, COUNT(*) AS total_artigos
+            FROM dispositivos
+            WHERE tipo_no IN ('artigo', 'preambulo')
+            GROUP BY secao_id
+            """
+        ).fetchall()
+    totais_artigos = {str(r['secao_id']): int(r['total_artigos']) for r in artigos_rows}
+    saida: list[dict[str, Any]] = []
+    for r in rows:
+        item = _row_secao(r)
+        item['total_artigos'] = totais_artigos.get(str(item['id']), 0)
+        saida.append(item)
+    return saida
+
+
+def obter_artigos_slugs_por_secao(
+    caminho_banco: Path | None = None,
+) -> dict[str, set[str]]:
+    """Retorna os slugs de artigos (e preâmbulo) agrupados por `secao_id` (somente leitura)."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            """
+            SELECT secao_id, slug
+            FROM dispositivos
+            WHERE tipo_no IN ('artigo', 'preambulo')
+            """
+        ).fetchall()
+    mapa: dict[str, set[str]] = defaultdict(set)
+    for r in rows:
+        mapa[str(r['secao_id'])].add(str(r['slug']))
+    return dict(mapa)
 
 
 def obter_estatisticas_gerais(caminho_banco: Path | None = None) -> dict[str, int]:
@@ -193,6 +225,18 @@ def obter_titulo(
         idx_alvo = next((i for i, s in enumerate(secoes) if s['id'] == secao_id), None)
         if idx_alvo is None:
             return None
+
+        artigos_rows = db.execute(
+            """
+            SELECT secao_id, COUNT(*) AS total_artigos
+            FROM dispositivos
+            WHERE tipo_no IN ('artigo', 'preambulo')
+            GROUP BY secao_id
+            """
+        ).fetchall()
+        totais_artigos = {str(r['secao_id']): int(r['total_artigos']) for r in artigos_rows}
+        for s in secoes:
+            s['total_artigos'] = totais_artigos.get(str(s['id']), 0)
 
         disps_rows = db.execute(
             """
