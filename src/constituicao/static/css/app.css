@@ -2150,7 +2150,216 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 }
 
 @media print {
-  .btn-abrir-estudo, .btn-filtro-ec, .leitor-progresso {
+  .btn-abrir-estudo, .btn-filtro-ec, .leitor-progresso, .cronometro-wrap {
     display: none !important;
+  }
+}
+
+/* --- Etapa S7.4: Cronômetro / Pomodoro Persistente e Ritmo de Estudo --- */
+.cronometro-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-cronometro-topo.cronometro-rodando {
+  color: var(--verde, #0f4c3a);
+  border-color: var(--verde, #0f4c3a);
+  background: rgba(15, 76, 58, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+
+.cronometro-popover {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: min(300px, calc(100vw - 2rem));
+  padding: 0.9rem 1rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 20, 0.14);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cronometro-popover[hidden] {
+  display: none;
+}
+
+.cronometro-modos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.cronometro-modo-btn {
+  appearance: none;
+  background: var(--papel, #fafaf8);
+  color: var(--suave, #56605a);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  padding: 0.3rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cronometro-modo-btn.ativo {
+  background: var(--verde, #0f4c3a);
+  color: #ffffff;
+  border-color: var(--verde, #0f4c3a);
+}
+
+.cronometro-visor {
+  font-family: var(--fonte-sans, Inter, sans-serif);
+  font-size: 1.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--texto, #1f2421);
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0;
+}
+
+.cronometro-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn-cronometro-primario {
+  appearance: none;
+  background: var(--verde, #0f4c3a);
+  color: #ffffff;
+  border: 1px solid var(--verde, #0f4c3a);
+  border-radius: 6px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-cronometro-primario:hover {
+  filter: brightness(1.08);
+}
+
+.cronometro-status {
+  margin: 0;
+  min-height: 1.1em;
+  font-size: 0.76rem;
+  color: var(--verde, #0f4c3a);
+  text-align: center;
+}
+
+.cronometro-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--linha, #d9ddd4);
+  font-size: 0.78rem;
+  color: var(--suave, #56605a);
+}
+
+.conta-ritmo-card {
+  padding: 1.15rem 1.25rem;
+  background: #ffffff;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 12px;
+  margin-bottom: 1.25rem;
+}
+
+.conta-ritmo-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0.9rem 0;
+}
+
+.conta-ritmo-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.conta-ritmo-rotulo {
+  font-size: 0.75rem;
+  color: var(--suave, #56605a);
+  font-weight: 500;
+}
+
+.conta-ritmo-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.85rem 0 1rem;
+}
+
+.conta-ritmo-dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0.3rem;
+  background: var(--papel, #fafaf8);
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.conta-ritmo-dia.atingido {
+  border-color: rgba(15, 76, 58, 0.45);
+  background: rgba(15, 76, 58, 0.06);
+}
+
+.conta-ritmo-dia-val {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--texto, #1f2421);
+}
+
+.conta-ritmo-dia-lbl {
+  font-size: 0.7rem;
+  color: var(--suave, #56605a);
+}
+
+.conta-form-meta {
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.conta-meta-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--suave, #56605a);
+}
+
+.conta-meta-campo input {
+  width: 6.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--linha, #d9ddd4);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 768px) {
+  .conta-ritmo-resumo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conta-ritmo-semana {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

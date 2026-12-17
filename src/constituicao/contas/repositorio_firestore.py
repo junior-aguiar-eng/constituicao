@@ -18,6 +18,7 @@ from .modelos import (
     Nota,
     OrgB2B,
     RegistroAuditoriaAdmin,
+    RegistroEstudoDiario,
     ResumoUsoIA,
     Usuario,
     agora_utc_iso,
@@ -114,6 +115,7 @@ class RepositorioFirestore:
             'marcacoes',
             'estudados',
             'cadernos',
+            'estudo_diario',
         ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
@@ -334,6 +336,58 @@ class RepositorioFirestore:
         atual.atualizado_em = agora_utc_iso()
         doc_ref.set(atual.to_dict())
         return atual
+
+    def listar_estudo_diario(
+        self, uid: str, *, limite_dias: int = 35
+    ) -> list[RegistroEstudoDiario]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('estudo_diario')
+            .order_by('data', direction=firestore.Query.DESCENDING)
+            .limit(max(1, int(limite_dias)))
+            .stream()
+        )
+        return [RegistroEstudoDiario.from_dict(d.to_dict() or {}) for d in docs]
+
+    def registrar_sessao_estudo(
+        self,
+        uid: str,
+        *,
+        data_iso: str,
+        segundos: int = 0,
+        dispositivos: int = 0,
+        pomodoros: int = 0,
+        sessoes: int = 1,
+    ) -> RegistroEstudoDiario:
+        # Valida formato da data antes da transação
+        RegistroEstudoDiario(data=data_iso)
+        doc_ref = self._ref_usuario(uid).collection('estudo_diario').document(data_iso)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> RegistroEstudoDiario:
+            snap = doc_ref.get(transaction=tx)
+            atual = RegistroEstudoDiario.from_dict(snap.to_dict() or {}) if snap.exists else None
+            novo = RegistroEstudoDiario(
+                data=data_iso,
+                segundos_estudados=(
+                    (atual.segundos_estudados if atual else 0) + max(0, int(segundos))
+                ),
+                dispositivos_estudados=(
+                    (atual.dispositivos_estudados if atual else 0) + max(0, int(dispositivos))
+                ),
+                pomodoros_concluidos=(
+                    (atual.pomodoros_concluidos if atual else 0) + max(0, int(pomodoros))
+                ),
+                sessoes_registradas=(
+                    (atual.sessoes_registradas if atual else 0) + max(0, int(sessoes))
+                ),
+                atualizado_em=agora_utc_iso(),
+            )
+            tx.set(doc_ref, novo.to_dict())
+            return novo
+
+        return _executar(transacao)
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         snap = self._ref_usuario(uid).collection('uso_ia').document(competencia).get()

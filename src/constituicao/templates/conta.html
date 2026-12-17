@@ -113,6 +113,62 @@
         </article>
       </div>
 
+      <section class="conta-ritmo-card" id="ritmo-estudo" aria-label="Ritmo e meta diária de estudo">
+        <div class="conta-secao-topo">
+          <div>
+            <p class="leitor-kicker">Constância de estudo</p>
+            <h2>Ritmo e meta diária</h2>
+          </div>
+          <span class="conta-badge-limite">
+            {% if ritmo_estudo.sequencia_atual > 0 %}
+            {{ ritmo_estudo.sequencia_atual }} dia{{ 's' if ritmo_estudo.sequencia_atual != 1 else '' }} em sequência
+            {% else %}
+            Meta: {{ ritmo_estudo.meta.meta_diaria_minutos }} min ou {{ ritmo_estudo.meta.meta_diaria_dispositivos }} disp./dia
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="conta-ritmo-resumo">
+          <div class="conta-ritmo-bloco">
+            <span class="conta-ritmo-rotulo">Hoje · Tempo estudado</span>
+            <strong>{{ ritmo_estudo.hoje.minutos_estudados }} de {{ ritmo_estudo.meta.meta_diaria_minutos }} min</strong>
+            <progress class="leitor-progresso-nativa" value="{{ ritmo_estudo.hoje.percentual_minutos }}" max="100" aria-label="Meta diária de minutos">{{ ritmo_estudo.hoje.percentual_minutos }}%</progress>
+          </div>
+          <div class="conta-ritmo-bloco">
+            <span class="conta-ritmo-rotulo">Hoje · Dispositivos estudados</span>
+            <strong>{{ ritmo_estudo.hoje.dispositivos_estudados }} de {{ ritmo_estudo.meta.meta_diaria_dispositivos }}</strong>
+            <progress class="leitor-progresso-nativa" value="{{ ritmo_estudo.hoje.percentual_dispositivos }}" max="100" aria-label="Meta diária de dispositivos">{{ ritmo_estudo.hoje.percentual_dispositivos }}%</progress>
+          </div>
+          <div class="conta-ritmo-bloco">
+            <span class="conta-ritmo-rotulo">Últimos 7 / 30 dias</span>
+            <strong>{{ ritmo_estudo.total_minutos_7d }} min · {{ ritmo_estudo.total_minutos_30d }} min</strong>
+            <span class="conta-item-meta">Use o botão <strong>Estudar</strong> no topo do leitor para cronometrar blocos.</span>
+          </div>
+        </div>
+
+        <div class="conta-ritmo-semana" aria-label="Histórico dos últimos 7 dias">
+          {% for dia in ritmo_estudo.dias_recentes %}
+          <div class="conta-ritmo-dia{{ ' atingido' if dia.meta_atingida else '' }}" title="{{ dia.rotulo }}: {{ dia.minutos }} min · {{ dia.dispositivos }} disp.">
+            <span class="conta-ritmo-dia-val">{{ dia.minutos }}m</span>
+            <progress class="leitor-progresso-nativa" value="{{ dia.percentual_minutos }}" max="100" aria-label="{{ dia.rotulo }}">{{ dia.percentual_minutos }}%</progress>
+            <span class="conta-ritmo-dia-lbl">{{ dia.rotulo }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <form class="conta-form-inline conta-form-meta" id="form-meta-estudo">
+          <label class="conta-meta-campo">
+            <span>Meta diária (min)</span>
+            <input type="number" name="meta_diaria_minutos" min="5" max="480" value="{{ ritmo_estudo.meta.meta_diaria_minutos }}" required>
+          </label>
+          <label class="conta-meta-campo">
+            <span>Dispositivos/dia</span>
+            <input type="number" name="meta_diaria_dispositivos" min="1" max="100" value="{{ ritmo_estudo.meta.meta_diaria_dispositivos }}" required>
+          </label>
+          <button type="submit" class="btn-acao-discreta">Salvar meta</button>
+        </form>
+      </section>
+
       <section class="conta-resumo-metricas" aria-label="Resumo de estudo">
         <div class="conta-metrica">
           <strong>{{ favoritos|length }}{% if direitos.limite_favoritos %} / {{ direitos.limite_favoritos }}{% endif %}</strong>

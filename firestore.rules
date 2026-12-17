@@ -4,8 +4,8 @@ rules_version = '2';
 // Constituição e o Supremo — Cloud Firestore Security Rules
 // Arquitetura backend-first (default-deny):
 // Todas as mutações (contas, faturamento Stripe, papéis, B2B, favoritos,
-// notas, alertas, marcações, estudados, cadernos, cache/cotas de IA e
-// auditoria) ocorrem exclusivamente no backend Flask autenticado via
+// notas, alertas, marcações, estudados, cadernos, estudo diário, cache/cotas
+// de IA e auditoria) ocorrem exclusivamente no backend Flask autenticado via
 // Firebase Admin SDK (`firebase-admin`), que ignora estas regras e impõe
 // limites de plano, integridade de schema e transações atômicas.
 // ============================================================================
@@ -20,7 +20,9 @@ rules_version = '2';
 //     pro_ate (timestamp | null), carencia_ate (timestamp | null),
 //     stripe_customer_id (string | null), stripe_subscription_id (string | null),
 //     org_id (string | null), termos_aceitos_em (timestamp),
-//     lgpd_radar_optin (bool), criado_em (timestamp), atualizado_em (timestamp)
+//     lgpd_radar_optin (bool), meta_diaria_minutos (int),
+//     meta_diaria_dispositivos (int), criado_em (timestamp),
+//     atualizado_em (timestamp)
 // - usuarios/{uid}/favoritos/{slug}
 //     dispositivo_slug, dispositivo_id, rotulo_completo, secao_id,
 //     etiquetas (list<string>, máx. 5), criado_em (timestamp)
@@ -44,6 +46,10 @@ rules_version = '2';
 // - usuarios/{uid}/cadernos/{cadernoId}
 //     id (string), nome (string), descricao (string), cor (string),
 //     itens (list<string>), criado_em (timestamp), atualizado_em (timestamp)
+// - usuarios/{uid}/estudo_diario/{data}
+//     data (YYYY-MM-DD), segundos_estudados (int), dispositivos_estudados (int),
+//     pomodoros_concluidos (int), sessoes_registradas (int),
+//     atualizado_em (timestamp)
 // - organizacoes_b2b/{orgId}
 //     nome, cnpj, dominio_email, limite_assentos (int), assentos_usados (int),
 //     status ('ativo' | 'suspenso' | 'encerrado'), stripe_customer_id,
@@ -131,6 +137,13 @@ service cloud.firestore {
       match /cadernos/{cadernoId} {
         // Escrita exclusiva via backend Flask Admin SDK para impor limites de
         // cadernos e itens por plano.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /estudo_diario/{data} {
+        // Escrita exclusiva via backend Flask Admin SDK para validar duração de
+        // sessões e integridade do histórico diário.
         allow read: if isOwner(uid);
         allow write: if false;
       }

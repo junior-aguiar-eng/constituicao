@@ -258,6 +258,24 @@
     });
   });
 
+  const formMetaEstudo = document.getElementById('form-meta-estudo');
+  if (formMetaEstudo) {
+    formMetaEstudo.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formMetaEstudo);
+      try {
+        await apiJson('/api/conta/meta-estudo', 'PUT', {
+          meta_diaria_minutos: Number(fd.get('meta_diaria_minutos')),
+          meta_diaria_dispositivos: Number(fd.get('meta_diaria_dispositivos')),
+        });
+        mostrarOk('Meta diária de estudo atualizada.');
+        window.setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  }
+
   const formPerfil = document.getElementById('form-perfil-lgpd');
   if (formPerfil) {
     formPerfil.addEventListener('submit', async (ev) => {
