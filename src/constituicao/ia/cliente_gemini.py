@@ -8,16 +8,30 @@ from typing import Any, Protocol, TypeVar
 from pydantic import BaseModel
 
 from .schema_estudo_ia import (
+    SYSTEM_INSTRUCTION_DISCURSIVA_CORRIGIR,
+    SYSTEM_INSTRUCTION_DISCURSIVA_GERAR,
     SYSTEM_INSTRUCTION_FLASHCARDS,
     SYSTEM_INSTRUCTION_PANORAMA,
+    SYSTEM_INSTRUCTION_TUTOR,
+    CitacaoTutorItem,
+    ContextoDiscursivaIA,
     ContextoFlashcardsIA,
     ContextoPanoramaIA,
+    ContextoTutorIA,
     FlashcardModelo,
+    ItemCorrecaoEspelho,
+    ItemEspelhoDiscursiva,
     PrecedentePanoramaItem,
+    SaidaCorrecaoDiscursiva,
+    SaidaEnunciadoDiscursiva,
     SaidaFlashcardsIA,
     SaidaPanoramaDispositivo,
+    SaidaTutorIA,
+    montar_prompt_corrigir_discursiva,
     montar_prompt_flashcards,
+    montar_prompt_gerar_discursiva,
     montar_prompt_panorama,
+    montar_prompt_tutor,
 )
 from .schema_explicacao import (
     LOCATION_VERTEX_PADRAO,
@@ -69,6 +83,18 @@ class ClienteGeminiProtocol(Protocol):
     def gerar_treino(self, ctx: ContextoTreinoIA, banca: str) -> ResultadoGeracaoIA: ...
     def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA: ...
     def gerar_flashcards(self, ctx: ContextoFlashcardsIA) -> ResultadoGeracaoIA: ...
+    def gerar_resposta_tutor(self, ctx: ContextoTutorIA) -> ResultadoGeracaoIA: ...
+    def gerar_discursiva(self, ctx: ContextoDiscursivaIA) -> ResultadoGeracaoIA: ...
+    def corrigir_discursiva(
+        self,
+        *,
+        dispositivo_rotulo: str,
+        banca: str,
+        enunciado: str,
+        comandos: list[str],
+        espelho: list[dict[str, Any]],
+        resposta_usuario: str,
+    ) -> ResultadoGeracaoIA: ...
 
 
 class ClienteGeminiVertex:
@@ -116,6 +142,7 @@ class ClienteGeminiVertex:
         prompt: str,
         system_instruction: str,
         schema_cls: type[TModel],
+        thinking_level_override: str | None = None,
     ) -> ResultadoGeracaoIA:
         from google.genai import types
 
@@ -127,9 +154,8 @@ class ClienteGeminiVertex:
         }
         nome_modelo = self._modelo.rsplit('/', 1)[-1].lower()
         if nome_modelo.startswith(('gemini-3', 'gemini-4')):
-            kwargs_cfg['thinking_config'] = types.ThinkingConfig(
-                thinking_level=self._thinking_level
-            )
+            nivel = (thinking_level_override or self._thinking_level).strip().upper()
+            kwargs_cfg['thinking_config'] = types.ThinkingConfig(thinking_level=nivel)
         elif nome_modelo.startswith('gemini-2.5'):
             kwargs_cfg['thinking_config'] = types.ThinkingConfig(
                 thinking_budget=self._thinking_budget
@@ -202,6 +228,44 @@ class ClienteGeminiVertex:
             prompt=montar_prompt_flashcards(ctx),
             system_instruction=SYSTEM_INSTRUCTION_FLASHCARDS,
             schema_cls=SaidaFlashcardsIA,
+        )
+
+    def gerar_resposta_tutor(self, ctx: ContextoTutorIA) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_tutor(ctx),
+            system_instruction=SYSTEM_INSTRUCTION_TUTOR,
+            schema_cls=SaidaTutorIA,
+        )
+
+    def gerar_discursiva(self, ctx: ContextoDiscursivaIA) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_gerar_discursiva(ctx),
+            system_instruction=SYSTEM_INSTRUCTION_DISCURSIVA_GERAR,
+            schema_cls=SaidaEnunciadoDiscursiva,
+        )
+
+    def corrigir_discursiva(
+        self,
+        *,
+        dispositivo_rotulo: str,
+        banca: str,
+        enunciado: str,
+        comandos: list[str],
+        espelho: list[dict[str, Any]],
+        resposta_usuario: str,
+    ) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_corrigir_discursiva(
+                dispositivo_rotulo=dispositivo_rotulo,
+                banca=banca,
+                enunciado=enunciado,
+                comandos=comandos,
+                espelho=espelho,
+                resposta_usuario=resposta_usuario,
+            ),
+            system_instruction=SYSTEM_INSTRUCTION_DISCURSIVA_CORRIGIR,
+            schema_cls=SaidaCorrecaoDiscursiva,
+            thinking_level_override='MEDIUM',
         )
 
 
@@ -510,4 +574,161 @@ class ClienteGeminiMemoria:
             modelo=self._modelo,
             tokens_entrada=540,
             tokens_saida=360,
+        )
+
+    def gerar_resposta_tutor(self, ctx: ContextoTutorIA) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI (tutor).')
+
+        sem_prec = not bool(ctx.precedentes)
+        nota_prec = (
+            f'A base oficial indexa {len(ctx.precedentes)} precedente(s) relevante(s) para '
+            f'{ctx.dispositivo_rotulo}.'
+            if ctx.precedentes
+            else (
+                f'Não há precedente indexado na base oficial para este ponto específico em '
+                f'{ctx.dispositivo_rotulo}; a análise restringe-se ao texto literal da CF/88.'
+            )
+        )
+        saida = SaidaTutorIA(
+            resposta=(
+                f'Com base em {ctx.dispositivo_rotulo} da CF/88, sobre sua dúvida '
+                f'("{ctx.pergunta_atual[:90]}"): o dispositivo estabelece regra constitucional '
+                f'expressa e deve ser interpretado em conjunto com suas remissões internas. '
+                f'{nota_prec}'
+            ),
+            citacoes_oficiais=[
+                CitacaoTutorItem(
+                    rotulo=ctx.dispositivo_rotulo,
+                    url=f'/cf/{ctx.dispositivo_slug}',
+                )
+            ],
+            sem_precedente_na_base=sem_prec,
+            proxima_pergunta_sugerida=(
+                f'Quais são as exceções práticas aplicadas pelo STF ao {ctx.dispositivo_rotulo}?'
+            ),
+        )
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=620,
+            tokens_saida=280,
+        )
+
+    def gerar_discursiva(self, ctx: ContextoDiscursivaIA) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI (discursiva gerar).')
+
+        saida = SaidaEnunciadoDiscursiva(
+            enunciado=(
+                f'[{ctx.banca.upper()} - {ctx.nivel.title()}] Determinado ente federativo editou '
+                'ato normativo restringindo alcance de garantia prevista no '
+                f'{ctx.dispositivo_rotulo} da Constituição Federal de 1988. A parte interessada '
+                'ingressou com medida judicial alegando violação direta à ordem constitucional '
+                'e à jurisprudência consolidada do STF.'
+            ),
+            comandos=[
+                (
+                    'a) Indique o regime jurídico aplicável conforme o '
+                    f'{ctx.dispositivo_rotulo} da CF/88.'
+                ),
+                (
+                    'b) Analise a compatibilidade do ato com a jurisprudência do STF '
+                    'e os limites de atuação estatal.'
+                ),
+            ],
+            espelho=[
+                ItemEspelhoDiscursiva(
+                    codigo='E1',
+                    criterio=(
+                        f'Identificar corretamente o conteúdo normativo e o alcance do '
+                        f'{ctx.dispositivo_rotulo} da CF/88.'
+                    ),
+                    fundamento_oficial=f'{ctx.dispositivo_rotulo} da CF/88',
+                    peso=5.0,
+                ),
+                ItemEspelhoDiscursiva(
+                    codigo='E2',
+                    criterio=(
+                        'Demonstrar a incidência do controle constitucional e os limites '
+                        'interpretativos firmados pelo STF sobre a matéria.'
+                    ),
+                    fundamento_oficial=(
+                        ctx.precedentes[0][:140]
+                        if ctx.precedentes
+                        else f'Jurisprudência STF sobre {ctx.dispositivo_rotulo}'
+                    ),
+                    peso=5.0,
+                ),
+            ],
+        )
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=710,
+            tokens_saida=430,
+        )
+
+    def corrigir_discursiva(
+        self,
+        *,
+        dispositivo_rotulo: str,
+        banca: str,
+        enunciado: str,
+        comandos: list[str],
+        espelho: list[dict[str, Any]],
+        resposta_usuario: str,
+    ) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI (discursiva corrigir).')
+
+        tamanho = len(resposta_usuario.strip())
+        fator = 0.85 if tamanho >= 120 else 0.5
+        itens: list[ItemCorrecaoEspelho] = []
+        for idx, item in enumerate(espelho, start=1):
+            peso = float(item.get('peso') or 5.0)
+            nota = round(peso * fator, 2)
+            atendido = 'integral' if fator >= 0.8 else 'parcial'
+            itens.append(
+                ItemCorrecaoEspelho(
+                    codigo=str(item.get('codigo') or f'E{idx}'),
+                    criterio=str(item.get('criterio') or 'Critério constitucional'),
+                    peso=peso,
+                    nota_item=nota,
+                    atendido=atendido,
+                    comentario=(
+                        'O candidato abordou o núcleo do critério referente a '
+                        f'{dispositivo_rotulo}, podendo aprofundar a citação do fundamento oficial.'
+                    ),
+                )
+            )
+        saida = SaidaCorrecaoDiscursiva(
+            itens=itens,
+            sintese_geral=(
+                f'Resposta coerente no padrão {banca.upper()} sobre {dispositivo_rotulo}, '
+                'com boa estruturação argumentativa e espaço para maior precisão terminológica.'
+            ),
+            pontos_fortes=[
+                f'Enquadramento constitucional adequado ao {dispositivo_rotulo}.',
+                'Clareza na resposta aos comandos propostos.',
+            ],
+            lacunas_identificadas=[
+                'Explicitar de forma mais direta os requisitos do espelho oficial.',
+            ],
+            sugestao_melhoria=(
+                'Inicie cada parágrafo respondendo objetivamente à letra do comando, '
+                'citando o dispositivo literal da CF/88 e o precedente vinculante aplicável.'
+            ),
+        )
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=1120,
+            tokens_saida=560,
         )

@@ -159,6 +159,18 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow write: if false;
       }
+
+      match /sessoes_tutor/{sessaoId} {
+        // Sessões privadas do Tutor Pro+ (LGPD): escrita exclusiva via backend Flask Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /discursivas/{discId} {
+        // Questões e correções discursivas Pro+ (LGPD): escrita exclusiva via backend Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
     }
 
     // ------------------------------------------------------------------------

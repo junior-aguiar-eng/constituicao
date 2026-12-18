@@ -35,12 +35,28 @@ class GerenciadorBillingStripe:
 
     def planos_disponiveis(self) -> dict[str, bool]:
         if not self.provedor_habilitado():
-            return {'pro_mensal': False, 'pro_anual': False, 'pro_pix_anual': False}
+            return {
+                'pro_mensal': False,
+                'pro_anual': False,
+                'pro_pix_anual': False,
+                'pro_plus_mensal': False,
+                'pro_plus_anual': False,
+                'pro_plus_pix_anual': False,
+            }
         return {
             'pro_mensal': bool(str(self._app.config.get('STRIPE_PRICE_PRO_MENSAL') or '').strip()),
             'pro_anual': bool(str(self._app.config.get('STRIPE_PRICE_PRO_ANUAL') or '').strip()),
             'pro_pix_anual': bool(
                 str(self._app.config.get('STRIPE_PRICE_PRO_PIX_ANUAL') or '').strip()
+            ),
+            'pro_plus_mensal': bool(
+                str(self._app.config.get('STRIPE_PRICE_PRO_PLUS_MENSAL') or '').strip()
+            ),
+            'pro_plus_anual': bool(
+                str(self._app.config.get('STRIPE_PRICE_PRO_PLUS_ANUAL') or '').strip()
+            ),
+            'pro_plus_pix_anual': bool(
+                str(self._app.config.get('STRIPE_PRICE_PRO_PLUS_PIX_ANUAL') or '').strip()
             ),
         }
 
@@ -68,6 +84,15 @@ class GerenciadorBillingStripe:
             price_pro_anual=str(self._app.config.get('STRIPE_PRICE_PRO_ANUAL') or '').strip(),
             price_pro_pix_anual=str(
                 self._app.config.get('STRIPE_PRICE_PRO_PIX_ANUAL') or ''
+            ).strip(),
+            price_pro_plus_mensal=str(
+                self._app.config.get('STRIPE_PRICE_PRO_PLUS_MENSAL') or ''
+            ).strip(),
+            price_pro_plus_anual=str(
+                self._app.config.get('STRIPE_PRICE_PRO_PLUS_ANUAL') or ''
+            ).strip(),
+            price_pro_plus_pix_anual=str(
+                self._app.config.get('STRIPE_PRICE_PRO_PLUS_PIX_ANUAL') or ''
             ).strip(),
         )
         return ServicoBillingStripe(

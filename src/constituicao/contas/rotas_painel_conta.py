@@ -72,6 +72,9 @@ ROTULO_PLANO: dict[str, str] = {
     'pro_mensal': 'Pro Mensal',
     'pro_anual': 'Pro Anual (Cartão)',
     'pro_pix_anual': 'Pro Anual (Pix)',
+    'pro_plus_mensal': 'Pro+ Aprovação Mensal',
+    'pro_plus_anual': 'Pro+ Aprovação Anual',
+    'pro_plus_pix_anual': 'Pro+ Aprovação Anual (Pix)',
     'b2b': 'Institucional / B2B',
 }
 
@@ -169,6 +172,19 @@ def registrar_rotas_painel_conta(
         flashcards = repo.listar_flashcards(usuario.uid)
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
+        discursivas = [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
+        uso_tutor = (
+            repo.obter_uso_ia_tipo(usuario.uid, comp, 'tutor', limite=direitos.cota_tutor_mensal)
+            if direitos.eh_pro_plus
+            else None
+        )
+        uso_discursiva = (
+            repo.obter_uso_ia_tipo(
+                usuario.uid, comp, 'discursiva', limite=direitos.cota_discursiva_mensal
+            )
+            if direitos.eh_pro_plus
+            else None
+        )
         registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
         ritmo_estudo = calcular_ritmo_estudo(
             registros_estudo,
@@ -273,6 +289,9 @@ def registrar_rotas_painel_conta(
                 erros_treino=erros_treino,
                 flashcards=flashcards,
                 flashcards_pendentes=flashcards_pendentes,
+                discursivas=discursivas,
+                uso_tutor=uso_tutor,
+                uso_discursiva=uso_discursiva,
                 marcacoes=marcacoes,
                 secoes=secoes,
                 rotulo_plano=rotulo_plano,
@@ -329,6 +348,12 @@ def registrar_rotas_painel_conta(
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
             'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+        )
+
+    @app.get('/conta/discursivas')
+    def pagina_conta_discursivas() -> Response:
+        return _renderizar_aba_conta(
+            'discursivas', '/conta/discursivas', 'Discursivas (Pro+) · Minha conta'
         )
 
     @app.get('/conta/privacidade')
@@ -1233,6 +1258,10 @@ def registrar_rotas_painel_conta(
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
+            'sessoes_tutor': [
+                s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=200)
+            ],
+            'discursivas': [d.to_dict() for d in repo.listar_discursivas(usuario.uid, limite=200)],
             'estudo_diario': [
                 r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=365)
             ],

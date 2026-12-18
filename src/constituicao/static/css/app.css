@@ -2829,3 +2829,147 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 .conta-fc-verso-wrap[hidden] { display: none; }
 .conta-fc-verso { font-size: .88rem; line-height: 1.5; color: var(--suave); }
 .conta-fc-botoes-sm2 { display: flex; flex-wrap: wrap; gap: .45rem; }
+
+
+/* --- Etapa S11: Plano Pro+, Discursivas e Drawer do Tutor --- */
+.plano-card-plus {
+  border-color: var(--vinho);
+}
+
+.conta-disc-enunciado {
+  margin: 0.5rem 0;
+  line-height: 1.6;
+}
+
+.conta-disc-comandos,
+.conta-disc-espelho {
+  margin: 0.4rem 0 0.8rem 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.conta-disc-correcao {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--linha);
+}
+
+.tutor-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(440px, 100vw);
+  height: 100vh;
+  background: var(--papel);
+  border-left: 1px solid var(--linha);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.08);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem;
+  gap: 0.75rem;
+}
+
+.tutor-drawer[hidden] {
+  display: none;
+}
+
+.tutor-drawer-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--linha);
+  padding-bottom: 0.65rem;
+}
+
+.tutor-drawer-topo h3 {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+}
+
+.tutor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tutor-chip {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  background: var(--papel-elevado, #fff);
+  color: var(--tinta);
+  cursor: pointer;
+  text-align: left;
+}
+
+.tutor-chip:hover {
+  border-color: var(--vinho);
+}
+
+.tutor-historico {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-right: 0.25rem;
+}
+
+.tutor-msg {
+  padding: 0.65rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--linha);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.tutor-msg.usuario {
+  background: var(--papel-elevado, #fff);
+  align-self: flex-end;
+  max-width: 92%;
+}
+
+.tutor-msg.tutor {
+  background: rgba(114, 47, 55, 0.04);
+  align-self: flex-start;
+  max-width: 96%;
+}
+
+.tutor-msg p {
+  margin: 0;
+}
+
+.tutor-citacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+}
+
+.tutor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px solid var(--linha);
+  padding-top: 0.65rem;
+}
+
+.tutor-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.tutor-form-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}

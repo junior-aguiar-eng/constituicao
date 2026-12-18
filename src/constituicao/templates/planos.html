@@ -127,6 +127,33 @@
           </div>
         </article>
 
+        <article class="plano-card plano-card-plus" id="card-plano-pro-plus">
+          <p class="leitor-kicker">2ª Fase · IA Dedicada</p>
+          <h2>Pro+ Aprovação</h2>
+          <p class="plano-preco"><strong>R$ 59,90</strong><span>/ mês · ou R$ 499,00/ano (R$ 41,58/mês)</span></p>
+          <p class="plano-ciclo-nota">Inclui tudo do Plano Pro + Tutor contextual multi-turno e Corretor de Discursivas com espelho verificável.</p>
+          <ul class="plano-lista">
+            <li>Tudo do <strong>Plano Pro</strong> (favoritos, grifos, cadernos, questões, panoramas, flashcards SM-2 e Anki)</li>
+            <li><strong>Tutor Tira-Dúvidas contextual</strong> (40 sessões/mês · até 8 turnos por conversa ancorado no texto da CF/88 e STF)</li>
+            <li><strong>Corretor de Discursivas</strong> (10 correções/mês · enunciado por banca, espelho verificável e nota item a item)</li>
+            <li>Histórico privado de sessões e discursivas com portabilidade LGPD</li>
+          </ul>
+          <div class="plano-cta plano-cta-duplo">
+            {% if planos_disponiveis.pro_plus_anual %}
+            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_plus_anual">Assinar Pro+ Anual →</button>
+            {% endif %}
+            {% if planos_disponiveis.pro_plus_mensal %}
+            <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_plus_mensal">Assinar Pro+ Mensal →</button>
+            {% endif %}
+            {% if planos_disponiveis.pro_plus_pix_anual %}
+            <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_plus_pix_anual">Pagar Pro+ Anual no Pix →</button>
+            {% endif %}
+            {% if not planos_disponiveis.pro_plus_anual and not planos_disponiveis.pro_plus_mensal and not planos_disponiveis.pro_plus_pix_anual %}
+            <a href="{{ url_for('pagina_contato') }}" class="btn-titulo-anterior">Avise-me / Lista prioritária →</a>
+            {% endif %}
+          </div>
+        </article>
+
         <article class="plano-card">
           <p class="leitor-kicker">Equipes, cursinhos e faculdades</p>
           <h2>Institucional / B2B</h2>

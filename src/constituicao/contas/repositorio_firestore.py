@@ -10,6 +10,7 @@ from .modelos import (
     Alerta,
     CacheGenericoIA,
     Caderno,
+    DiscursivaEstudo,
     ErroTreino,
     Estudado,
     EventoStripe,
@@ -24,6 +25,7 @@ from .modelos import (
     RegistroEstudoDiario,
     ReporteQuestaoIA,
     ResumoUsoIA,
+    SessaoTutorIA,
     Usuario,
     agora_utc_iso,
     calcular_resumo_uso_ia,
@@ -122,6 +124,8 @@ class RepositorioFirestore:
             'estudo_diario',
             'erros_treino',
             'flashcards',
+            'sessoes_tutor',
+            'discursivas',
         ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
@@ -575,6 +579,11 @@ class RepositorioFirestore:
         return {
             'competencia': competencia,
             'geracoes_novas': int(dados.get('geracoes_novas') or 0),
+            'geracoes_compartilhadas': int(
+                dados.get('geracoes_compartilhadas') or dados.get('geracoes_novas') or 0
+            ),
+            'geracoes_dedicadas': int(dados.get('geracoes_dedicadas') or 0),
+            'operacoes': dict(dados.get('operacoes') or {}),
             'cache_hits': int(dados.get('cache_hits') or 0),
             'tokens_entrada_total': int(dados.get('tokens_entrada_total') or 0),
             'tokens_saida_total': int(dados.get('tokens_saida_total') or 0),
@@ -894,3 +903,118 @@ class RepositorioFirestore:
 
     def remover_flashcard(self, uid: str, card_id: str) -> None:
         self._ref_usuario(uid).collection('flashcards').document(card_id).delete()
+
+    def registrar_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        limite_global: int,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        operacao: str = 'explicacao',
+    ) -> dict[str, Any]:
+        campo = (
+            'geracoes_dedicadas'
+            if categoria.strip().lower() == 'dedicada'
+            else 'geracoes_compartilhadas'
+        )
+        doc_ref = self._db.collection('ia_metricas_mensais').document(competencia)
+        transacao = self._db.transaction()
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> dict[str, Any]:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            atual = int(dados.get(campo) or 0)
+            if atual >= limite_global:
+                raise CircuitBreakerIAError(
+                    f'Teto mensal global de {limite_global} gerações ({categoria}) de IA atingido.'
+                )
+            ops = dict(dados.get('operacoes') or {})
+            ops[operacao] = int(ops.get(operacao) or 0) + 1
+            novo = {
+                'competencia': competencia,
+                'geracoes_novas': int(dados.get('geracoes_novas') or 0) + 1,
+                'geracoes_compartilhadas': int(dados.get('geracoes_compartilhadas') or 0)
+                + (1 if campo == 'geracoes_compartilhadas' else 0),
+                'geracoes_dedicadas': int(dados.get('geracoes_dedicadas') or 0)
+                + (1 if campo == 'geracoes_dedicadas' else 0),
+                'operacoes': ops,
+                'cache_hits': int(dados.get('cache_hits') or 0),
+                'tokens_entrada_total': int(dados.get('tokens_entrada_total') or 0)
+                + max(0, int(tokens_entrada)),
+                'tokens_saida_total': int(dados.get('tokens_saida_total') or 0)
+                + max(0, int(tokens_saida)),
+                'erros': int(dados.get('erros') or 0),
+                'atualizado_em': agora_utc_iso(),
+            }
+            tx.set(doc_ref, novo, merge=True)
+            return novo
+
+        return _executar(transacao)
+
+    def concluir_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None:
+        campo = (
+            'geracoes_dedicadas'
+            if categoria.strip().lower() == 'dedicada'
+            else 'geracoes_compartilhadas'
+        )
+        deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
+        campos: dict[str, Any] = {
+            k: firestore.Increment(delta) for k, delta in deltas.items() if delta
+        }
+        if falhou:
+            campos[campo] = firestore.Increment(-1)
+        self._db.collection('ia_metricas_mensais').document(competencia).set(
+            {**campos, 'atualizado_em': agora_utc_iso()}, merge=True
+        )
+
+    def obter_sessao_tutor(self, uid: str, sessao_id: str) -> SessaoTutorIA | None:
+        snap = self._ref_usuario(uid).collection('sessoes_tutor').document(sessao_id).get()
+        if not snap.exists:
+            return None
+        return SessaoTutorIA.from_dict(snap.to_dict() or {})
+
+    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('sessoes_tutor')
+            .order_by('atualizado_em', direction=firestore.Query.DESCENDING)
+            .limit(max(1, limite))
+            .stream()
+        )
+        return [SessaoTutorIA.from_dict(d.to_dict() or {}) for d in docs]
+
+    def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA:
+        sessao.atualizado_em = agora_utc_iso()
+        self._ref_usuario(uid).collection('sessoes_tutor').document(sessao.id).set(sessao.to_dict())
+        return sessao
+
+    def obter_discursiva(self, uid: str, disc_id: str) -> DiscursivaEstudo | None:
+        snap = self._ref_usuario(uid).collection('discursivas').document(disc_id).get()
+        if not snap.exists:
+            return None
+        return DiscursivaEstudo.from_dict(snap.to_dict() or {})
+
+    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]:
+        docs = (
+            self._ref_usuario(uid)
+            .collection('discursivas')
+            .order_by('criado_em', direction=firestore.Query.DESCENDING)
+            .limit(max(1, limite))
+            .stream()
+        )
+        return [DiscursivaEstudo.from_dict(d.to_dict() or {}) for d in docs]
+
+    def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo:
+        self._ref_usuario(uid).collection('discursivas').document(disc.id).set(disc.to_dict())
+        return disc

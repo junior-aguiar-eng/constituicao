@@ -402,4 +402,47 @@
       }
     });
   });
+
+  const formGerarDisc = document.getElementById('form-gerar-discursiva');
+  if (formGerarDisc) {
+    formGerarDisc.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(formGerarDisc);
+      const btn = formGerarDisc.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await apiJson('/api/ia/discursiva/gerar', 'POST', {
+          dispositivo_id: String(fd.get('dispositivo_id') || '').trim(),
+          banca: String(fd.get('banca') || 'fgv'),
+          nivel: String(fd.get('nivel') || 'intermediario'),
+        });
+        mostrarOk('Questão discursiva gerada. Escreva sua resposta abaixo para correção.');
+        window.location.reload();
+      } catch (err) {
+        if (btn) btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  }
+
+  document.querySelectorAll('.form-corrigir-discursiva').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const discId = form.dataset.discId;
+      const fd = new FormData(form);
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await apiJson('/api/ia/discursiva/corrigir', 'POST', {
+          discursiva_id: discId,
+          resposta: String(fd.get('resposta') || '').trim(),
+        });
+        mostrarOk('Correção concluída com espelho verificável.');
+        window.location.reload();
+      } catch (err) {
+        if (btn) btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  });
 })();

@@ -9,7 +9,19 @@ from typing import Any
 
 PAPEIS_VALIDOS: frozenset[str] = frozenset({'leitor', 'editor', 'owner'})
 PLANOS_VALIDOS: frozenset[str] = frozenset(
-    {'gratuito', 'pro_mensal', 'pro_anual', 'pro_pix_anual', 'b2b'}
+    {
+        'gratuito',
+        'pro_mensal',
+        'pro_anual',
+        'pro_pix_anual',
+        'pro_plus_mensal',
+        'pro_plus_anual',
+        'pro_plus_pix_anual',
+        'b2b',
+    }
+)
+PLANOS_PRO_PLUS: frozenset[str] = frozenset(
+    {'pro_plus_mensal', 'pro_plus_anual', 'pro_plus_pix_anual', 'b2b'}
 )
 STATUS_ASSINATURA_VALIDOS: frozenset[str] = frozenset(
     {'inativo', 'ativo', 'em_atraso', 'cancelado', 'cortesia'}
@@ -50,6 +62,12 @@ LIMITE_FLASHCARDS_ATIVOS_GRATUITO = 20
 
 COTA_BUSCA_SEMANTICA_GRATUITO_PADRAO = 20
 COTA_BUSCA_SEMANTICA_PRO_PADRAO = 500
+
+COTA_TUTOR_PRO_PLUS_PADRAO = 40
+COTA_DISCURSIVA_PRO_PLUS_PADRAO = 10
+LIMITE_TURNOS_TUTOR = 8
+LIMITE_CHARS_MENSAGEM_TUTOR = 800
+LIMITE_CHARS_RESPOSTA_DISCURSIVA = 4500
 
 RE_COMPETENCIA = re.compile(r'^(\d{4})-(0[1-9]|1[0-2])$')
 
@@ -180,6 +198,9 @@ class DireitosPlano:
     limite_flashcards_ativos: int | None = LIMITE_FLASHCARDS_ATIVOS_GRATUITO
     cota_busca_semantica_mensal: int = COTA_BUSCA_SEMANTICA_GRATUITO_PADRAO
     pode_exportar_anki: bool = False
+    eh_pro_plus: bool = False
+    cota_tutor_mensal: int = 0
+    cota_discursiva_mensal: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         dados = dataclasses.asdict(self)
@@ -222,6 +243,8 @@ def calcular_direitos_plano(
         else 0
     )
 
+    eh_pro_plus = bool(eh_owner or (eh_pro and usuario.plano in PLANOS_PRO_PLUS))
+
     if eh_pro:
         cota = (cota_b2b if usuario.plano == 'b2b' else cota_pro) + extra_ia
         return DireitosPlano(
@@ -250,6 +273,9 @@ def calcular_direitos_plano(
             limite_flashcards_ativos=None,
             cota_busca_semantica_mensal=COTA_BUSCA_SEMANTICA_PRO_PADRAO,
             pode_exportar_anki=True,
+            eh_pro_plus=eh_pro_plus,
+            cota_tutor_mensal=COTA_TUTOR_PRO_PLUS_PADRAO if eh_pro_plus else 0,
+            cota_discursiva_mensal=COTA_DISCURSIVA_PRO_PLUS_PADRAO if eh_pro_plus else 0,
         )
 
     return DireitosPlano(
@@ -1064,3 +1090,112 @@ def aplicar_revisao_sm2(
     card.proxima_revisao_em = prox_data
     card.atualizado_em = agora_utc_iso()
     return card
+
+
+@dataclasses.dataclass(slots=True)
+class SessaoTutorIA:
+    """Sessão multi-turno do Tutor Tira-Dúvidas (Pro+ Aprovação)."""
+
+    id: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    mensagens: list[dict[str, Any]] = dataclasses.field(default_factory=list)
+    turnos_usuario: int = 0
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()[:80]
+        self.dispositivo_slug = self.dispositivo_slug.strip()[:140]
+        self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
+        self.turnos_usuario = max(0, int(self.turnos_usuario or 0))
+        if not self.id or not self.dispositivo_slug:
+            raise ValueError('Sessão do tutor exige id e dispositivo_slug.')
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> SessaoTutorIA:
+        return cls(
+            id=str(dados['id']),
+            dispositivo_slug=str(dados.get('dispositivo_slug') or ''),
+            dispositivo_rotulo=str(
+                dados.get('dispositivo_rotulo') or dados.get('dispositivo_slug') or ''
+            ),
+            mensagens=list(dados.get('mensagens') or []),
+            turnos_usuario=int(dados.get('turnos_usuario') or 0),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class DiscursivaEstudo:
+    """Questão discursiva e correção com espelho verificável (Pro+ Aprovação)."""
+
+    id: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    banca: str
+    nivel: str
+    enunciado: str
+    comandos: list[str]
+    espelho: list[dict[str, Any]]
+    status: str = 'aberta'
+    resposta_usuario: str = ''
+    correcao: dict[str, Any] | None = None
+    nota_obtida: float | None = None
+    nota_maxima: float = 10.0
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    corrigido_em: str | None = None
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()[:80]
+        self.dispositivo_slug = self.dispositivo_slug.strip()[:140]
+        self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
+        self.banca = self.banca.strip().upper()[:20] or 'FGV'
+        self.nivel = self.nivel.strip().lower()[:20] or 'intermediario'
+        self.enunciado = self.enunciado.strip()[:4000]
+        self.resposta_usuario = (self.resposta_usuario or '').strip()[
+            :LIMITE_CHARS_RESPOSTA_DISCURSIVA
+        ]
+        self.status = self.status.strip().lower()
+        if self.status not in {'aberta', 'corrigida'}:
+            raise ValueError(f"Status inválido de discursiva: '{self.status}'.")
+        self.nota_maxima = max(1.0, float(self.nota_maxima or 10.0))
+        if self.nota_obtida is not None:
+            self.nota_obtida = round(max(0.0, min(self.nota_maxima, float(self.nota_obtida))), 2)
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    def to_public_dict(self) -> dict[str, Any]:
+        """Oculta o espelho oficial enquanto a questão ainda não foi corrigida."""
+        dados = self.to_dict()
+        if self.status != 'corrigida':
+            dados['espelho'] = []
+        return dados
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> DiscursivaEstudo:
+        nota = dados.get('nota_obtida')
+        return cls(
+            id=str(dados['id']),
+            dispositivo_slug=str(dados.get('dispositivo_slug') or ''),
+            dispositivo_rotulo=str(
+                dados.get('dispositivo_rotulo') or dados.get('dispositivo_slug') or ''
+            ),
+            banca=str(dados.get('banca') or 'FGV'),
+            nivel=str(dados.get('nivel') or 'intermediario'),
+            enunciado=str(dados.get('enunciado') or ''),
+            comandos=[str(c) for c in (dados.get('comandos') or [])],
+            espelho=list(dados.get('espelho') or []),
+            status=str(dados.get('status') or 'aberta'),
+            resposta_usuario=str(dados.get('resposta_usuario') or ''),
+            correcao=dict(dados['correcao']) if isinstance(dados.get('correcao'), dict) else None,
+            nota_obtida=float(nota) if nota is not None else None,
+            nota_maxima=float(dados.get('nota_maxima') or 10.0),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            corrigido_em=dados.get('corrigido_em'),
+        )

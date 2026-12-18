@@ -310,8 +310,14 @@
           <div class="conta-metrica"><strong>{{ ia.cache_hit_rate_pct }}%</strong><span>Taxa de reaproveitamento</span></div>
           <div class="conta-metrica"><strong>{{ ia.percentual_circuit_breaker }}%</strong><span>Circuit breaker ({{ ia.limite_global }}/mês)</span></div>
         </div>
+        <div class="conta-resumo-metricas">
+          <div class="conta-metrica"><strong>{{ ia.geracoes_compartilhadas }} / {{ ia.limite_compartilhada }}</strong><span>CB Compartilhada ({{ ia.pct_compartilhada }}%)</span></div>
+          <div class="conta-metrica"><strong>{{ ia.geracoes_dedicadas }} / {{ ia.limite_dedicada }}</strong><span>CB Dedicada Pro+ ({{ ia.pct_dedicada }}%)</span></div>
+          <div class="conta-metrica"><strong>US$ {{ '%.4f'|format(ia.custo_estimado_usd) }}</strong><span>Custo estimado (~R$ {{ '%.2f'|format(ia.custo_estimado_brl) }})</span></div>
+        </div>
         <p class="conta-item-meta">
           Tokens acumulados no mês — Entrada: <strong>{{ ia.tokens_entrada_total }}</strong> · Saída: <strong>{{ ia.tokens_saida_total }}</strong> · Erros: <strong>{{ ia.erros }}</strong>
+          {% if ia.operacoes %} · Operações: {% for k, v in ia.operacoes.items() %}<code>{{ k }}={{ v }}</code> {% endfor %}{% endif %}
         </p>
 
         <h3>Invalidar explicação no cache compartilhado</h3>

@@ -11,6 +11,7 @@ from .modelos import (
     Alerta,
     CacheGenericoIA,
     Caderno,
+    DiscursivaEstudo,
     ErroTreino,
     Estudado,
     EventoStripe,
@@ -25,6 +26,7 @@ from .modelos import (
     RegistroEstudoDiario,
     ReporteQuestaoIA,
     ResumoUsoIA,
+    SessaoTutorIA,
     Usuario,
     agora_utc_iso,
     calcular_resumo_uso_ia,
@@ -263,6 +265,34 @@ class RepositorioContas(Protocol):
     def registrar_auditoria_admin(self, registro: RegistroAuditoriaAdmin) -> None: ...
     def listar_auditoria_admin(self, *, limite: int = 50) -> list[RegistroAuditoriaAdmin]: ...
 
+    def registrar_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        limite_global: int,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        operacao: str = 'explicacao',
+    ) -> dict[str, Any]: ...
+    def concluir_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None: ...
+
+    def obter_sessao_tutor(self, uid: str, sessao_id: str) -> SessaoTutorIA | None: ...
+    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]: ...
+    def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA: ...
+
+    def obter_discursiva(self, uid: str, disc_id: str) -> DiscursivaEstudo | None: ...
+    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]: ...
+    def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo: ...
+
 
 class RepositorioMemoria:
     """Implementação thread-safe em memória para testes unitários determinísticos (sem rede)."""
@@ -279,6 +309,8 @@ class RepositorioMemoria:
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
+        self._sessoes_tutor: dict[str, dict[str, SessaoTutorIA]] = {}
+        self._discursivas: dict[str, dict[str, DiscursivaEstudo]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
         self._uso_ia_tipos: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._cache_ia: dict[str, ExplicacaoIACache] = {}
@@ -344,6 +376,8 @@ class RepositorioMemoria:
             self._estudo_diario.pop(uid, None)
             self._erros_treino.pop(uid, None)
             self._flashcards.pop(uid, None)
+            self._sessoes_tutor.pop(uid, None)
+            self._discursivas.pop(uid, None)
             for chave in [k for k in self._uso_ia_tipos if k[0] == uid]:
                 self._uso_ia_tipos.pop(chave, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
@@ -675,6 +709,9 @@ class RepositorioMemoria:
             {
                 'competencia': competencia,
                 'geracoes_novas': 0,
+                'geracoes_compartilhadas': 0,
+                'geracoes_dedicadas': 0,
+                'operacoes': {},
                 'cache_hits': 0,
                 'tokens_entrada_total': 0,
                 'tokens_saida_total': 0,
@@ -698,6 +735,9 @@ class RepositorioMemoria:
                     f'Teto mensal global de {limite_global} gerações inéditas de IA atingido.'
                 )
             m['geracoes_novas'] += 1
+            m['geracoes_compartilhadas'] = int(m.get('geracoes_compartilhadas') or 0) + 1
+            ops = m.setdefault('operacoes', {})
+            ops['explicacao'] = int(ops.get('explicacao') or 0) + 1
             m['tokens_entrada_total'] += max(0, int(tokens_entrada))
             m['tokens_saida_total'] += max(0, int(tokens_saida))
             m['atualizado_em'] = agora_utc_iso()
@@ -990,3 +1030,92 @@ class RepositorioMemoria:
     def remover_flashcard(self, uid: str, card_id: str) -> None:
         with self._lock:
             self._flashcards.get(uid, {}).pop(card_id, None)
+
+    def registrar_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        limite_global: int,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        operacao: str = 'explicacao',
+    ) -> dict[str, Any]:
+        campo = (
+            'geracoes_dedicadas'
+            if categoria.strip().lower() == 'dedicada'
+            else 'geracoes_compartilhadas'
+        )
+        with self._lock:
+            m = self._garantir_metrica_ia(competencia)
+            atual = int(m.get(campo) or 0)
+            if atual >= limite_global:
+                raise CircuitBreakerIAError(
+                    f'Teto mensal global de {limite_global} gerações ({categoria}) de IA atingido.'
+                )
+            m[campo] = atual + 1
+            m['geracoes_novas'] = int(m.get('geracoes_novas') or 0) + 1
+            ops = m.setdefault('operacoes', {})
+            ops[operacao] = int(ops.get(operacao) or 0) + 1
+            m['tokens_entrada_total'] += max(0, int(tokens_entrada))
+            m['tokens_saida_total'] += max(0, int(tokens_saida))
+            m['atualizado_em'] = agora_utc_iso()
+            return copy.deepcopy(m)
+
+    def concluir_geracao_ia_categoria(
+        self,
+        competencia: str,
+        *,
+        categoria: str,
+        tokens_entrada: int = 0,
+        tokens_saida: int = 0,
+        falhou: bool = False,
+    ) -> None:
+        campo = (
+            'geracoes_dedicadas'
+            if categoria.strip().lower() == 'dedicada'
+            else 'geracoes_compartilhadas'
+        )
+        with self._lock:
+            m = self._garantir_metrica_ia(competencia)
+            deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
+            for k, delta in deltas.items():
+                m[k] = max(0, int(m.get(k) or 0) + delta)
+            if falhou:
+                m[campo] = max(0, int(m.get(campo) or 0) - 1)
+            m['atualizado_em'] = agora_utc_iso()
+
+    def obter_sessao_tutor(self, uid: str, sessao_id: str) -> SessaoTutorIA | None:
+        with self._lock:
+            s = self._sessoes_tutor.get(uid, {}).get(sessao_id)
+            return copy.deepcopy(s) if s else None
+
+    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]:
+        with self._lock:
+            itens = list(self._sessoes_tutor.get(uid, {}).values())
+        itens.sort(key=lambda s: s.atualizado_em, reverse=True)
+        return [copy.deepcopy(s) for s in itens[: max(1, limite)]]
+
+    def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA:
+        with self._lock:
+            copia = copy.deepcopy(sessao)
+            copia.atualizado_em = agora_utc_iso()
+            self._sessoes_tutor.setdefault(uid, {})[copia.id] = copia
+            return copy.deepcopy(copia)
+
+    def obter_discursiva(self, uid: str, disc_id: str) -> DiscursivaEstudo | None:
+        with self._lock:
+            d = self._discursivas.get(uid, {}).get(disc_id)
+            return copy.deepcopy(d) if d else None
+
+    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]:
+        with self._lock:
+            itens = list(self._discursivas.get(uid, {}).values())
+        itens.sort(key=lambda d: d.criado_em, reverse=True)
+        return [copy.deepcopy(d) for d in itens[: max(1, limite)]]
+
+    def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo:
+        with self._lock:
+            copia = copy.deepcopy(disc)
+            self._discursivas.setdefault(uid, {})[copia.id] = copia
+            return copy.deepcopy(copia)

@@ -28,6 +28,14 @@ from .servico_explicacao import (
     ServicoExplicacaoIA,
     carregar_contexto_julgado,
 )
+from .servico_pro_plus import (
+    LIMITE_GLOBAL_DEDICADA_PADRAO,
+    AcessoProPlusObrigatorioError,
+    DiscursivaNaoEncontradaError,
+    LimiteTurnosTutorError,
+    ServicoDiscursivaIA,
+    ServicoTutorIA,
+)
 from .servico_treino import (
     ServicoFlashcardsIA,
     ServicoPanoramaIA,
@@ -581,3 +589,304 @@ def registrar_rotas_ia(
                 502,
             )
         return jsonify(resultado), 201
+
+    @app.post('/api/ia/tutor')
+    def api_ia_tutor() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre na sua conta para usar o Tutor Tira-Dúvidas.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        dispositivo_id = str(
+            corpo.get('dispositivo_id') or corpo.get('dispositivo_slug') or ''
+        ).strip()
+        mensagem = str(corpo.get('mensagem') or '').strip()
+        sessao_id = str(corpo.get('sessao_id') or '').strip() or None
+        if not dispositivo_id or not mensagem:
+            return (
+                jsonify(
+                    {'erro': 'Campos dispositivo_id e mensagem são obrigatórios.', 'codigo': 400}
+                ),
+                400,
+            )
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        limite_ded = int(
+            app.config.get('IA_LIMITE_GLOBAL_DEDICADA_MES', LIMITE_GLOBAL_DEDICADA_PADRAO)
+        )
+        servico = ServicoTutorIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_dedicada_mes=limite_ded,
+        )
+        try:
+            resultado = servico.perguntar(
+                usuario=usuario,
+                direitos=direitos,
+                dispositivo_id_ou_slug=dispositivo_id,
+                mensagem=mensagem,
+                sessao_id=sessao_id,
+                caminho_banco=db_path(),
+            )
+        except AcessoProPlusObrigatorioError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro_plus': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        except LookupError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except (ValueError, LimiteTurnosTutorError) as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        except CotaIAEsgotadaError as exc:
+            uso_atual = repo.obter_uso_ia_tipo(
+                usuario.uid, competencia_utc(), 'tutor', limite=direitos.cota_tutor_mensal
+            )
+            return (
+                jsonify({'erro': str(exc), 'codigo': 429, 'uso_ia': uso_atual.to_dict()}),
+                429,
+            )
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de IA dedicada atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except ClienteGeminiError as exc:
+            app.logger.warning('Falha no Tutor IA (%s): %s', dispositivo_id, exc)
+            return (
+                jsonify(
+                    {
+                        'erro': 'Não foi possível responder agora. Tente novamente em instantes.',
+                        'codigo': 502,
+                    }
+                ),
+                502,
+            )
+        return jsonify(resultado), 200
+
+    @app.post('/api/ia/discursiva/gerar')
+    def api_ia_discursiva_gerar() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre na sua conta para gerar questões discursivas.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        dispositivo_id = str(
+            corpo.get('dispositivo_id') or corpo.get('dispositivo_slug') or ''
+        ).strip()
+        banca = str(corpo.get('banca') or 'fgv').strip().lower()
+        nivel = str(corpo.get('nivel') or 'intermediario').strip().lower()
+        if not dispositivo_id:
+            return jsonify({'erro': 'Campo dispositivo_id é obrigatório.', 'codigo': 400}), 400
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        limite_ded = int(
+            app.config.get('IA_LIMITE_GLOBAL_DEDICADA_MES', LIMITE_GLOBAL_DEDICADA_PADRAO)
+        )
+        servico = ServicoDiscursivaIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_dedicada_mes=limite_ded,
+        )
+        try:
+            resultado = servico.gerar(
+                usuario=usuario,
+                direitos=direitos,
+                dispositivo_id_ou_slug=dispositivo_id,
+                banca=banca,
+                nivel=nivel,
+                caminho_banco=db_path(),
+            )
+        except AcessoProPlusObrigatorioError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro_plus': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        except LookupError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de IA dedicada atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except (ClienteGeminiError, ValueError) as exc:
+            app.logger.warning('Falha ao gerar discursiva (%s): %s', dispositivo_id, exc)
+            return (
+                jsonify(
+                    {'erro': 'Não foi possível gerar a questão discursiva agora.', 'codigo': 502}
+                ),
+                502,
+            )
+        return jsonify(resultado), 201
+
+    @app.post('/api/ia/discursiva/corrigir')
+    def api_ia_discursiva_corrigir() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre na sua conta para corrigir questões discursivas.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        disc_id = str(corpo.get('discursiva_id') or '').strip()
+        resposta = str(corpo.get('resposta') or '').strip()
+        if not disc_id or not resposta:
+            return (
+                jsonify(
+                    {'erro': 'Campos discursiva_id e resposta são obrigatórios.', 'codigo': 400}
+                ),
+                400,
+            )
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        limite_ded = int(
+            app.config.get('IA_LIMITE_GLOBAL_DEDICADA_MES', LIMITE_GLOBAL_DEDICADA_PADRAO)
+        )
+        servico = ServicoDiscursivaIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_dedicada_mes=limite_ded,
+        )
+        try:
+            resultado = servico.corrigir(
+                usuario=usuario,
+                direitos=direitos,
+                discursiva_id=disc_id,
+                resposta_usuario=resposta,
+            )
+        except AcessoProPlusObrigatorioError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro_plus': True,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        except DiscursivaNaoEncontradaError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        except CotaIAEsgotadaError as exc:
+            uso_atual = repo.obter_uso_ia_tipo(
+                usuario.uid,
+                competencia_utc(),
+                'discursiva',
+                limite=direitos.cota_discursiva_mensal,
+            )
+            return (
+                jsonify({'erro': str(exc), 'codigo': 429, 'uso_ia': uso_atual.to_dict()}),
+                429,
+            )
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de IA dedicada atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except ClienteGeminiError as exc:
+            app.logger.warning('Falha ao corrigir discursiva (%s): %s', disc_id, exc)
+            return (
+                jsonify(
+                    {
+                        'erro': 'Não foi possível corrigir agora. Nenhum crédito foi descontado.',
+                        'codigo': 502,
+                    }
+                ),
+                502,
+            )
+        return jsonify(resultado), 200

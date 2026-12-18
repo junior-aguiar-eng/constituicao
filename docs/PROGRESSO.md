@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
-**Atualizado em:** 17/12/2026
-**Branch de referência:** `feat/s10-flashcards-anki-busca-hibrida` (sobre `main` `3751066`, PR #40 em produção)
+**Atualizado em:** 18/12/2026
+**Branch de referência:** `feat/s11-pro-plus-tutor-discursivas` (sobre `main` `f5c6eed`, PR #41 em produção)
 
 ## Concluído
 
@@ -176,12 +176,19 @@
   - **Busca Semântica Híbrida (`src/constituicao/embeddings.py`, `web.py`):** pipeline 100% stdlib Python (zero dependência pesada no Docker) gerando índice `.npz` read-only com contexto hierárquico (`Título + Caput + Dispositivo`), modelo configurável via `IA_MODELO_EMBEDDING` (`gemini-embedding-001`), cache LRU de 1.000 queries e fusão *Reciprocal Rank Fusion (RRF)* em `GET /api/busca?q=...&modo=hibrido` (exigindo login + `cota_busca_semantica_mensal`), preservando `GET /api/busca` FTS5 100% pública, anônima e sem `Set-Cookie`.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **114/114 testes `unittest`** (incluindo `tests/test_s10_flashcards_busca.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
+- **S11 — Plano Pro+ Aprovação: Tutor Tira-Dúvidas Multi-turno, Corretor de Discursivas e Governança Dual (branch `feat/s11-pro-plus-tutor-discursivas`):**
+  - **Tier Pro+ Aprovação (`contas/modelos.py`, `billing/stripe_client.py`, `billing/rotas_billing.py`, `templates/planos.html`):** suporte completo a `pro_plus_mensal`, `pro_plus_anual` e `pro_plus_pix_anual` em `DireitosPlano` (`eh_pro_plus`, `cota_tutor_mensal=40`, `cota_discursiva_mensal=10`), `ConfigPlanosStripe` (preços opcionais via `STRIPE_PRICE_PRO_PLUS_*`) e novo card **Pro+ Aprovação** em `/planos`.
+  - **Tutor Tira-Dúvidas contextual (`ia/schema_estudo_ia.py`, `ia/cliente_gemini.py`, `ia/servico_pro_plus.py`, `ia/rotas_ia.py`, `static/js/tutor_leitor.js`):** `POST /api/ia/tutor` exclusivo Pro+ (`403 requer_pro_plus` para Gratuito/Pro), grounding fechado no SQLite v4 (dispositivo + `marcos_emenda` + precedentes STF + `remissoes_internas` + `conexoes_stf`), limite de 8 turnos por sessão e 800 caracteres/mensagem, cota mensal atômica de 40 sessões (estorno em falha) e drawer lateral editorial no leitor com 4 chips de perguntas rápidas.
+  - **Corretor de Discursivas com Espelho Verificável (`ia/servico_pro_plus.py`, `ia/rotas_ia.py`, `contas/rotas_painel_conta.py`, `templates/conta.html`, `static/js/conta.js`):** `POST /api/ia/discursiva/gerar` (gera estudo de caso por banca ocultando o espelho oficial até a correção) e `POST /api/ia/discursiva/corrigir` (avalia resposta de até 4.500 caracteres com `thinking_level='MEDIUM'`, consolidação determinística de nota por critério e cota mensal de 10 correções) + aba `/conta/discursivas`.
+  - **Governança Dual de Custos e LGPD (`contas/repositorio*.py`, `admin/rotas_admin.py`, `templates/admin.html`, `firestore.rules`):** circuit breakers independentes `IA_LIMITE_GLOBAL_COMPARTILHADA_MES` vs. `IA_LIMITE_GLOBAL_DEDICADA_MES`, telemetria por operação e custo estimado (US$/R$) em `/admin/ia`; subcoleções `sessoes_tutor` e `discursivas` protegidas em `firestore.rules` (`allow read: if isOwner(uid); allow write: if false;`) e incluídas em `/api/conta/exportar-lgpd` e `excluir_usuario_completo`.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **119/119 testes `unittest`** (incluindo `tests/test_s11_pro_plus.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
-- **Próximo ciclo (`S8–S11`):** após validar go-live comercial e SEO, iniciar `S8` conforme [PLANO_CONCURSO_IA.md](PLANO_CONCURSO_IA.md).
+- **Ciclo `S8–S11` concluído:** próxima frente opcional é `S11.2` (Áudios TTS via Vertex/Cloud TTS) ou ativação comercial Stripe Live + preços `Pro+` (`STRIPE_PRICE_PRO_PLUS_*`) conforme demanda.
 
 ## Bloqueios ou decisões pendentes
 

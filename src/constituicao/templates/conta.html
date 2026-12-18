@@ -57,6 +57,7 @@
             <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
             <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ erros_treino|length }})</a>
             <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards ({{ flashcards|length }})</a>
+            <a href="{{ url_for('pagina_conta_discursivas') }}"{% if aba_ativa == 'discursivas' %} aria-current="page"{% endif %}>Discursivas ({{ discursivas|length }})</a>
             <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
           </div>
         </div>
@@ -675,6 +676,87 @@
         </ul>
         {% else %}
         <p class="conta-vazio">Nenhum flashcard gerado ainda. Abra um julgado no leitor e clique em <strong>Gerar Flashcards</strong> para criar cards a partir dos seus grifos e precedentes.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'discursivas' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <div>
+            <p class="leitor-kicker">Pro+ Aprovação · Segunda Fase</p>
+            <h2>Corretor de Discursivas com Espelho Verificável</h2>
+          </div>
+          {% if direitos.eh_pro_plus and uso_discursiva %}
+          <span class="conta-badge-limite">{{ uso_discursiva.restantes }} de {{ uso_discursiva.limite }} correções restantes no mês</span>
+          {% else %}
+          <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Conhecer Pro+ Aprovação →</a>
+          {% endif %}
+        </div>
+
+        {% if direitos.eh_pro_plus %}
+        <form class="conta-form-inline" id="form-gerar-discursiva">
+          <input type="text" name="dispositivo_id" required placeholder="Slug do dispositivo (ex.: art-5-caput, art-37-caput)">
+          <select name="banca" aria-label="Banca da questão discursiva">
+            <option value="fgv">FGV</option>
+            <option value="cebraspe">Cebraspe</option>
+            <option value="fcc">FCC</option>
+            <option value="vunesp">Vunesp</option>
+          </select>
+          <select name="nivel" aria-label="Nível de dificuldade">
+            <option value="intermediario">Intermediário</option>
+            <option value="avancado">Avançado</option>
+            <option value="graduacao">Graduação</option>
+          </select>
+          <button type="submit" class="btn-proximo-titulo">Gerar questão discursiva</button>
+        </form>
+        {% else %}
+        <p class="conta-vazio">O Corretor de Discursivas e o Tutor Tira-Dúvidas multi-turno são exclusivos do plano <strong>Pro+ Aprovação</strong>.</p>
+        {% endif %}
+
+        {% if discursivas %}
+        <ul class="conta-lista-cards" id="lista-discursivas">
+          {% for d in discursivas %}
+          <li class="conta-item-card coluna conta-disc-card" data-disc-id="{{ d.id }}">
+            <div class="conta-item-cabecalho">
+              <div>
+                <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.dispositivo_slug) }}" class="conta-item-titulo">{{ d.dispositivo_rotulo }}</a>
+                <p class="conta-item-meta">Banca: <strong>{{ d.banca }}</strong> · Nível: <code>{{ d.nivel }}</code> · Status: <strong>{{ d.status }}</strong>{% if d.nota_obtida is not none %} · Nota: <strong>{{ d.nota_obtida }} / {{ d.nota_maxima }}</strong>{% endif %}</p>
+              </div>
+            </div>
+            <p class="conta-disc-enunciado">{{ d.enunciado }}</p>
+            <ul class="conta-disc-comandos">
+              {% for cmd in d.comandos %}
+              <li>{{ cmd }}</li>
+              {% endfor %}
+            </ul>
+
+            {% if d.status == 'aberta' and direitos.eh_pro_plus %}
+            <form class="conta-form-bloco form-corrigir-discursiva" data-disc-id="{{ d.id }}">
+              <label>
+                <span>Sua resposta discursiva (máx. 4.500 caracteres)</span>
+                <textarea name="resposta" rows="6" maxlength="4500" required placeholder="Estruture sua resposta respondendo objetivamente a cada comando com fundamento constitucional e jurisprudencial..."></textarea>
+              </label>
+              <button type="submit" class="btn-proximo-titulo">Enviar para correção com espelho →</button>
+            </form>
+            {% elif d.correcao %}
+            <div class="conta-disc-correcao">
+              <p><strong>Síntese da banca:</strong> {{ d.correcao.sintese_geral }}</p>
+              <ul class="conta-disc-espelho">
+                {% for it in d.correcao.itens %}
+                <li>
+                  <strong>[{{ it.codigo }}] {{ it.nota_item }} / {{ it.peso }} pts ({{ it.atendido }})</strong> — {{ it.criterio }}
+                  <p class="conta-item-meta">{{ it.comentario }}</p>
+                </li>
+                {% endfor %}
+              </ul>
+              <p class="conta-item-meta"><strong>Sugestão de melhoria:</strong> {{ d.correcao.sugestao_melhoria }}</p>
+            </div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% elif direitos.eh_pro_plus %}
+        <p class="conta-vazio">Nenhuma questão discursiva gerada ainda. Informe um dispositivo acima (ex.: <code>art-5-caput</code>) para começar.</p>
         {% endif %}
       </section>
 

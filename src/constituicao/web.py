@@ -355,11 +355,22 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         IA_LIMITE_GLOBAL_GERACOES_MES=int(
             os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES') or LIMITE_GLOBAL_IA_PADRAO
         ),
+        IA_LIMITE_GLOBAL_COMPARTILHADA_MES=int(
+            os.environ.get('IA_LIMITE_GLOBAL_COMPARTILHADA_MES')
+            or os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES')
+            or LIMITE_GLOBAL_IA_PADRAO
+        ),
+        IA_LIMITE_GLOBAL_DEDICADA_MES=int(os.environ.get('IA_LIMITE_GLOBAL_DEDICADA_MES') or 2500),
         STRIPE_SECRET_KEY=(os.environ.get('STRIPE_SECRET_KEY') or '').strip(),
         STRIPE_WEBHOOK_SECRET=(os.environ.get('STRIPE_WEBHOOK_SECRET') or '').strip(),
         STRIPE_PRICE_PRO_MENSAL=(os.environ.get('STRIPE_PRICE_PRO_MENSAL') or '').strip(),
         STRIPE_PRICE_PRO_ANUAL=(os.environ.get('STRIPE_PRICE_PRO_ANUAL') or '').strip(),
         STRIPE_PRICE_PRO_PIX_ANUAL=(os.environ.get('STRIPE_PRICE_PRO_PIX_ANUAL') or '').strip(),
+        STRIPE_PRICE_PRO_PLUS_MENSAL=(os.environ.get('STRIPE_PRICE_PRO_PLUS_MENSAL') or '').strip(),
+        STRIPE_PRICE_PRO_PLUS_ANUAL=(os.environ.get('STRIPE_PRICE_PRO_PLUS_ANUAL') or '').strip(),
+        STRIPE_PRICE_PRO_PLUS_PIX_ANUAL=(
+            os.environ.get('STRIPE_PRICE_PRO_PLUS_PIX_ANUAL') or ''
+        ).strip(),
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
         JSON_SORT_KEYS=False,
         SESSION_COOKIE_NAME='__session',
