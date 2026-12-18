@@ -312,4 +312,20 @@
       }
     });
   }
+
+  document.querySelectorAll('[data-clonar-trilha]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const trilhaId = btn.dataset.clonarTrilha;
+      if (!trilhaId) return;
+      btn.disabled = true;
+      try {
+        const dados = await apiJson(`/api/conta/trilhas/${encodeURIComponent(trilhaId)}/clonar`, 'POST', {});
+        mostrarOk(`Trilha clonada como caderno "${dados.caderno?.titulo || ''}".`);
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  });
 })();

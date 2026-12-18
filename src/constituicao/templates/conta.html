@@ -72,6 +72,24 @@
       <p class="revisao-alerta ok" id="conta-ok" role="status" hidden></p>
 
       {% if aba_ativa == 'geral' %}
+      {% if novidades_estudados %}
+      <section class="conta-banner-novidades" aria-label="Novidades no STF nos artigos estudados">
+        <div class="conta-banner-novidades-topo">
+          <p class="leitor-kicker">O que você estudou mudou · STF</p>
+          <h2>Novidades no STF nos artigos que você já estudou</h2>
+        </div>
+        <ul class="conta-novidades-lista">
+          {% for nov in novidades_estudados %}
+          <li>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=nov.dispositivo_slug) }}{% if nov.julgado_id %}?julgado={{ nov.julgado_id }}{% endif %}">
+              <strong>{{ nov.rotulo_completo }}</strong> — {{ nov.titulo }}
+            </a>
+            <span class="conta-item-meta">{{ nov.cat_curto }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
       <div class="conta-grade">
         <article class="conta-card">
           <p class="leitor-kicker">Assinatura</p>
@@ -405,6 +423,38 @@
         </ul>
         {% else %}
         <p class="conta-vazio">Você ainda não criou nenhum caderno temático.</p>
+        {% endif %}
+
+        {% if trilhas_curadas %}
+        <div class="conta-trilhas-bloco" id="trilhas-prontas">
+          <div class="conta-secao-topo">
+            <div>
+              <p class="leitor-kicker">Concursos públicos · Curadoria oficial</p>
+              <h3>Trilhas prontas para concursos</h3>
+            </div>
+            <span class="conta-badge-limite">{{ trilhas_curadas|length }} trilhas</span>
+          </div>
+          <div class="conta-trilhas-grid">
+            {% for tr in trilhas_curadas %}
+            <article class="conta-trilha-card">
+              <p class="conta-trilha-publico">{{ tr.publico }}</p>
+              <h4>{{ tr.titulo }}</h4>
+              <p class="conta-trilha-desc">{{ tr.descricao }}</p>
+              <div class="conta-trilha-progresso">
+                <span>{{ tr.concluidos }} de {{ tr.total_dispositivos }} estudados ({{ tr.percentual }}%)</span>
+                <progress class="leitor-progresso-nativa" value="{{ tr.percentual }}" max="100" aria-label="Progresso na trilha {{ tr.titulo }}">{{ tr.percentual }}%</progress>
+              </div>
+              <div class="conta-trilha-acoes">
+                {% if direitos.pode_clonar_trilhas %}
+                <button type="button" class="btn-titulo-anterior" data-clonar-trilha="{{ tr.trilha_id }}">Clonar como caderno →</button>
+                {% else %}
+                <a href="{{ url_for('pagina_planos') }}" class="btn-acao-discreta">Clonar no Plano Pro →</a>
+                {% endif %}
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
         {% endif %}
       </section>
 

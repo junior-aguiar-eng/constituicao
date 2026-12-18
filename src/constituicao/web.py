@@ -1233,6 +1233,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         ano_min_raw = (request.args.get('ano_min') or '').strip()
         ano_max_raw = (request.args.get('ano_max') or '').strip()
         pos_ec = (request.args.get('pos_ec') or '').strip().lower() in {'1', 'true', 'sim'}
+        foco_prova = (request.args.get('foco_prova') or '').strip().lower() in {'1', 'true', 'sim'}
 
         usa_filtro_pro = bool(relator or orgao or ano_min_raw or ano_max_raw or pos_ec)
         if usa_filtro_pro:
@@ -1296,6 +1297,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 ano_min=ano_min,
                 ano_max=ano_max,
                 pos_ec=pos_ec,
+                foco_prova=foco_prova,
                 caminho_banco=db_path(),
             )
         except ValueError as exc:
@@ -1474,6 +1476,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 julgado_id=str(res.julgado_id or ''),
                 julgado_titulo=titulo,
                 sintese=sintese,
+                vinculante=bool(cand.get('vinculante', True)),
             )
         except Exception as exc:
             app.logger.warning('Falha ao disparar alertas pós-revisão: %s', exc)

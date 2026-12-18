@@ -157,6 +157,7 @@ class DireitosPlano:
     cores_marcacao_permitidas: tuple[str, ...] = (COR_MARCACAO_PADRAO,)
     limite_cadernos: int = LIMITE_CADERNOS_GRATUITO
     limite_itens_caderno: int = LIMITE_ITENS_CADERNO_GRATUITO
+    pode_clonar_trilhas: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         dados = dataclasses.asdict(self)
@@ -214,6 +215,7 @@ def calcular_direitos_plano(
             cores_marcacao_permitidas=CORES_MARCACAO_VALIDAS,
             limite_cadernos=LIMITE_CADERNOS_PRO,
             limite_itens_caderno=LIMITE_ITENS_CADERNO_PRO,
+            pode_clonar_trilhas=True,
         )
 
     return DireitosPlano(
@@ -229,6 +231,7 @@ def calcular_direitos_plano(
         cores_marcacao_permitidas=(COR_MARCACAO_PADRAO,),
         limite_cadernos=LIMITE_CADERNOS_GRATUITO,
         limite_itens_caderno=LIMITE_ITENS_CADERNO_GRATUITO,
+        pode_clonar_trilhas=False,
     )
 
 

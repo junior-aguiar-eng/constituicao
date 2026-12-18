@@ -21,6 +21,7 @@ from flask import (
 
 from ..billing.rotas_billing import GerenciadorBillingStripe
 from ..consultas import (
+    listar_novidades_por_dispositivos,
     listar_secoes,
     obter_artigos_slugs_por_secao,
     obter_dispositivo_por_slug,
@@ -58,6 +59,7 @@ from .rotas_conta import (
     _validar_csrf_sessao,
 )
 from .servicos_conta import dias_ate_reset_utc, gerar_dossie_markdown
+from .trilhas_curadas import obter_trilha_curada, resumir_trilhas_com_progresso
 
 FRASE_CONFIRMACAO_EXCLUSAO = 'EXCLUIR MINHA CONTA'
 
@@ -227,6 +229,19 @@ def registrar_rotas_painel_conta(
         desbloqueados_ia_itens = resolver_chaves_julgados_ia(
             uso_ia.desbloqueados_mes, caminho_banco=db_path()
         )
+        slugs_estudados = {e.dispositivo_slug for e in estudados}
+        trilhas_curadas = resumir_trilhas_com_progresso(slugs_estudados)
+        novidades_estudados: list[dict[str, Any]] = []
+        if direitos.eh_pro:
+            slugs_acompanhados = (
+                slugs_estudados
+                | {m.dispositivo_slug for m in marcacoes}
+                | {f.dispositivo_slug for f in favoritos}
+            )
+            if slugs_acompanhados:
+                novidades_estudados = listar_novidades_por_dispositivos(
+                    slugs_acompanhados, limite=5, caminho_banco=db_path()
+                )
         return make_response(
             render_template(
                 'conta.html',
@@ -245,6 +260,8 @@ def registrar_rotas_painel_conta(
                 progresso_global=progresso_global,
                 progresso_secoes=progresso_secoes,
                 cadernos=cadernos,
+                trilhas_curadas=trilhas_curadas,
+                novidades_estudados=novidades_estudados,
                 marcacoes=marcacoes,
                 secoes=secoes,
                 rotulo_plano=rotulo_plano,
@@ -1262,3 +1279,66 @@ def registrar_rotas_painel_conta(
         session.pop('revisor', None)
         session.pop('csrf_token', None)
         return jsonify({'ok': True, 'mensagem': 'Conta e dados excluídos com sucesso.'}), 200
+
+    @app.post('/api/conta/trilhas/<trilha_id>/clonar')
+    def api_conta_clonar_trilha(trilha_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF inválido ou ausente.', 'codigo': 403}), 403
+        _, usuario, direitos, repo = ctx
+        if not direitos.pode_clonar_trilhas:
+            return jsonify(
+                {
+                    'erro': 'Clonar trilhas prontas é um recurso exclusivo do Plano Pro.',
+                    'codigo': 403,
+                    'requer_pro': True,
+                    'url_planos': '/planos',
+                }
+            ), 403
+
+        trilha = obter_trilha_curada(trilha_id)
+        if trilha is None:
+            return jsonify({'erro': 'Trilha curada não encontrada.', 'codigo': 404}), 404
+
+        itens: list[ItemCaderno] = []
+        agora = agora_utc_iso()
+        for slug in trilha.dispositivos_slugs[: direitos.limite_itens_caderno]:
+            disp = obter_dispositivo_por_slug(slug, caminho_banco=db_path())
+            if disp is None:
+                continue
+            itens.append(
+                ItemCaderno(
+                    dispositivo_slug=disp['slug'],
+                    rotulo_completo=disp['rotulo_completo'],
+                    secao_id=disp['secao_id'],
+                    adicionado_em=agora,
+                )
+            )
+        if not itens:
+            return jsonify(
+                {'erro': 'Nenhum dispositivo da trilha foi localizado na base.', 'codigo': 404}
+            ), 404
+
+        caderno = Caderno(
+            id=f'cad-{secrets.token_hex(6)}',
+            titulo=trilha.titulo[:80],
+            itens=itens,
+            criado_em=agora,
+            atualizado_em=agora,
+        )
+        try:
+            salvo = repo.criar_caderno(
+                usuario.uid, caderno, limite_cadernos=direitos.limite_cadernos
+            )
+        except LimitePlanoExcedidoError as exc:
+            return jsonify(
+                {
+                    'erro': str(exc),
+                    'codigo': 403,
+                    'limite_atingido': True,
+                    'url_planos': '/planos',
+                }
+            ), 403
+        return jsonify({'ok': True, 'caderno': salvo.to_dict(), 'trilha_id': trilha.trilha_id}), 201

@@ -17,8 +17,11 @@
 
   <div class="inline-tl-controles">
     <div class="tl-filtros" role="group" aria-label="Filtrar por categoria">
+      {% if disp.total_vinculantes > 0 %}
+      <button type="button" class="chip-filtro foco-prova" aria-pressed="{{ 'true' if tl.foco_prova else 'false' }}">Foco Prova</button>
+      {% endif %}
       {% for op in tl.categorias %}
-      <button type="button" class="chip-filtro{{ ' vinc' if op.vinculante else '' }}" aria-pressed="{{ 'true' if op.chave == 'todas' else 'false' }}">{{ op.rotulo }}</button>
+      <button type="button" class="chip-filtro{{ ' vinc' if op.vinculante else '' }}" aria-pressed="{{ 'true' if op.chave == 'todas' and not tl.foco_prova else 'false' }}">{{ op.rotulo }}</button>
       {% endfor %}
     </div>
   </div>
@@ -29,7 +32,7 @@
       {% if entrada.tipo == 'marco_ec' %}
       <li class="tl-marco-ec" aria-label="Marco constitucional: {{ entrada.rotulo }} ({{ entrada.detalhe }})" title="{{ entrada.texto_original }}">
         <span class="tl-marco-ec-linha" aria-hidden="true"></span>
-        <span class="tl-marco-ec-texto">{{ entrada.rotulo }} · {{ entrada.detalhe }}</span>
+        <span class="tl-marco-ec-texto">Emenda Constitucional · {{ entrada.rotulo }} ({{ entrada.detalhe }})</span>
         <span class="tl-marco-ec-linha" aria-hidden="true"></span>
       </li>
       {% else %}
@@ -45,6 +48,9 @@
             <summary>
               <div class="tl-card-topo">
                 <span class="badge-cat{{ ' vinc' if j.vinculante else '' }}">{{ rotulo_badge }}</span>
+                {% if j.anterior_ec %}
+                <span class="badge-cat anterior-ec">{{ j.anterior_ec }}</span>
+                {% endif %}
                 {% if j.julgamento or j.orgao %}
                 <span class="tl-card-data">{{ [j.julgamento, j.orgao] | select | join(' · ') }}</span>
                 {% endif %}

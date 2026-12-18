@@ -31,6 +31,7 @@
     secaoRotuloCurto: INICIAL.secaoRotuloCurto || '',
     abertoId: null,
     filtroCategoria: 'todas',
+    focoProva: false,
     buscaLocal: '',
     ordem: 'desc',
     destaqueJulgado: INICIAL.destaqueJulgado || null,
@@ -320,14 +321,34 @@
     const id = bloco.dataset.dispositivoId;
     filtrosEl.replaceChildren();
 
+    const totalVinc = Number(bloco.dataset.totalVinculantes || '0');
+    if (totalVinc > 0) {
+      filtrosEl.append(
+        criar('button', {
+          type: 'button',
+          class: 'chip-filtro foco-prova',
+          'aria-pressed': estado.focoProva ? 'true' : 'false',
+          title: 'Prioriza precedentes vinculantes mais recentes ou posteriores à última Emenda Constitucional',
+          text: 'Foco Prova',
+          onclick: () => {
+            estado.focoProva = !estado.focoProva;
+            if (estado.focoProva) estado.filtroCategoria = 'todas';
+            estado.destaqueJulgado = null;
+            carregarTimeline(id, { anexar: false, limit: LOTE_INICIAL });
+          },
+        }),
+      );
+    }
+
     for (const op of estado.categoriasAtuais) {
       filtrosEl.append(
         criar('button', {
           type: 'button',
           class: `chip-filtro${op.vinculante ? ' vinc' : ''}`,
-          'aria-pressed': estado.filtroCategoria === op.chave ? 'true' : 'false',
+          'aria-pressed': !estado.focoProva && estado.filtroCategoria === op.chave ? 'true' : 'false',
           text: op.rotulo,
           onclick: () => {
+            estado.focoProva = false;
             estado.filtroCategoria = op.chave;
             estado.destaqueJulgado = null;
             carregarTimeline(id, { anexar: false, limit: LOTE_INICIAL });
@@ -416,7 +437,7 @@
             title: marco.texto_original || marco.rotulo,
           },
           criar('span', { class: 'tl-marco-ec-linha', 'aria-hidden': 'true' }),
-          criar('span', { class: 'tl-marco-ec-texto', text: `${marco.rotulo} · ${detalhe}` }),
+          criar('span', { class: 'tl-marco-ec-texto', text: `Emenda Constitucional · ${marco.rotulo} (${detalhe})` }),
           criar('span', { class: 'tl-marco-ec-linha', 'aria-hidden': 'true' }),
         ),
       );
@@ -489,6 +510,7 @@
               'div',
               { class: 'tl-card-topo' },
               criar('span', { class: `badge-cat${j.vinculante ? ' vinc' : ''}`, text: rotuloBadge }),
+              j.anterior_ec ? criar('span', { class: 'badge-cat anterior-ec', text: j.anterior_ec }) : null,
               metaTopo ? criar('span', { class: 'tl-card-data', text: metaTopo }) : null,
             ),
             criar('span', { class: 'tl-card-titulo', text: j.titulo }),
@@ -696,6 +718,9 @@
       offset: String(offset),
       limit: String(limit),
     });
+    if (estado.focoProva) {
+      params.set('foco_prova', '1');
+    }
     if (!anexar && estado.destaqueJulgado) {
       params.set('destaque', estado.destaqueJulgado);
     }
@@ -741,6 +766,7 @@
 
     estado.abertoId = dispositivoId;
     estado.filtroCategoria = 'todas';
+    estado.focoProva = false;
     estado.buscaLocal = '';
     estado.ordem = 'desc';
     estado.destaqueJulgado = destaqueJulgado;
