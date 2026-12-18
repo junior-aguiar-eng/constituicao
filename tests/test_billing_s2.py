@@ -186,6 +186,58 @@ class BillingStripeS2Test(unittest.TestCase):
             self.assertEqual(params.get('customer_update', {}).get('name'), 'auto')
             self.assertEqual(params.get('customer_update', {}).get('address'), 'auto')
 
+    def test_seis_planos_confirmados_e_pix_uma_vez(self):
+        self.app.config.update(
+            STRIPE_PRICE_PRO_PLUS_MENSAL='price_pm',
+            STRIPE_PRICE_PRO_PLUS_ANUAL='price_pa',
+            STRIPE_PRICE_PRO_PLUS_PIX_ANUAL='price_pp',
+        )
+        csrf = self._logar_leitor()
+        for plano in (
+            'pro_mensal',
+            'pro_anual',
+            'pro_plus_mensal',
+            'pro_plus_anual',
+            'pro_pix_anual',
+            'pro_plus_pix_anual',
+        ):
+            with self.subTest(plano=plano):
+                checkout = self.client.post(
+                    '/api/billing/checkout', json={'plano': plano}, headers={'X-CSRF-Token': csrf}
+                )
+                self.assertEqual(checkout.status_code, 200)
+                sessao = {
+                    'id': 'cs_' + plano,
+                    'mode': self.stripe_fake.ultima_sessao_checkout['mode'],
+                    'metadata': {'uid': 'uid-leitor', 'plano': plano},
+                    'payment_status': 'paid',
+                }
+                fim = None
+                eventos = ['completed']
+                if 'pix' in plano:
+                    eventos = ['async_payment_succeeded', 'completed']
+                for idx, evento in enumerate(eventos):
+                    corpo = json.dumps(
+                        {
+                            'id': f'evt_{evento}_{plano}',
+                            'type': f'checkout.session.{evento}',
+                            'data': {'object': sessao},
+                        }
+                    ).encode()
+                    r = self.client.post(
+                        '/api/billing/webhook',
+                        data=corpo,
+                        headers={'Stripe-Signature': _assinar_stripe(corpo, self.webhook_secret)},
+                    )
+                    self.assertEqual(r.get_json()['status'], 'duplicado' if idx else 'ok')
+                    u = self.repo.obter_usuario('uid-leitor')
+                    self.assertEqual(u.plano, plano)
+                    self.assertEqual(calcular_direitos_plano(u).eh_pro_plus, 'plus' in plano)
+                    if idx:
+                        self.assertEqual(u.pro_ate, fim)
+                    else:
+                        fim = u.pro_ate
+
     def _checkout_assinado(self, evento, status, plano):
         pix = plano == 'pro_pix_anual'
         sessao = {
