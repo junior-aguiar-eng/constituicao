@@ -336,12 +336,14 @@ def registrar_rotas_admin(
             return res
         owner, repo = res
         kpis = _calcular_kpis(repo)
+        reportes_questoes = repo.listar_reportes_questoes(limite=50)
         return _renderizar_admin(
             'ia',
             '/admin/ia',
             'Governança de IA · Admin',
             owner,
             ia=kpis['ia'],
+            reportes_questoes=reportes_questoes,
         )
 
     @app.get('/admin/auditoria')
@@ -774,3 +776,26 @@ def registrar_rotas_admin(
             depois={'invalidado_em': agora_utc_iso()},
         )
         return jsonify({'ok': True, 'chave_cache': chave}), 200
+
+    @app.post('/api/admin/ia/reportes/<reporte_id>/resolver')
+    def api_admin_resolver_reporte_questao(reporte_id: str) -> tuple[Response, int]:
+        prep = _preparar_mutacao_admin()
+        if len(prep) == 2:
+            return prep
+        owner, repo, corpo, motivo = prep
+
+        chave = str(corpo.get('chave_cache') or '').strip()
+        invalidar = bool(corpo.get('invalidar_cache', True))
+        if invalidar and chave:
+            repo.invalidar_cache_ia_generico('questoes_ia', chave)
+        repo.resolver_reporte_questao(reporte_id)
+        _registrar_auditoria(
+            repo,
+            ator=owner,
+            acao='resolver_reporte_questao_ia',
+            alvo_uid=reporte_id,
+            motivo=motivo,
+            antes={'chave_cache': chave},
+            depois={'status': 'resolvido', 'cache_invalidado': bool(invalidar and chave)},
+        )
+        return jsonify({'ok': True, 'reporte_id': reporte_id}), 200

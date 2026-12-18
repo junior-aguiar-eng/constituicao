@@ -35,6 +35,14 @@ COTA_IA_GRATUITO_PADRAO = 5
 COTA_IA_PRO_PADRAO = 150
 COTA_IA_B2B_PADRAO = 300
 
+COTA_TREINO_GRATUITO_PADRAO = 3
+COTA_TREINO_PRO_PADRAO = 100
+COTA_TREINO_B2B_PADRAO = 300
+
+COTA_PANORAMA_GRATUITO_PADRAO = 2
+COTA_PANORAMA_PRO_PADRAO = 60
+COTA_PANORAMA_B2B_PADRAO = 150
+
 RE_COMPETENCIA = re.compile(r'^(\d{4})-(0[1-9]|1[0-2])$')
 
 
@@ -158,6 +166,8 @@ class DireitosPlano:
     limite_cadernos: int = LIMITE_CADERNOS_GRATUITO
     limite_itens_caderno: int = LIMITE_ITENS_CADERNO_GRATUITO
     pode_clonar_trilhas: bool = False
+    cota_treino_mensal: int = COTA_TREINO_GRATUITO_PADRAO
+    cota_panorama_mensal: int = COTA_PANORAMA_GRATUITO_PADRAO
 
     def to_dict(self) -> dict[str, Any]:
         dados = dataclasses.asdict(self)
@@ -216,6 +226,12 @@ def calcular_direitos_plano(
             limite_cadernos=LIMITE_CADERNOS_PRO,
             limite_itens_caderno=LIMITE_ITENS_CADERNO_PRO,
             pode_clonar_trilhas=True,
+            cota_treino_mensal=(
+                COTA_TREINO_B2B_PADRAO if usuario.plano == 'b2b' else COTA_TREINO_PRO_PADRAO
+            ),
+            cota_panorama_mensal=(
+                COTA_PANORAMA_B2B_PADRAO if usuario.plano == 'b2b' else COTA_PANORAMA_PRO_PADRAO
+            ),
         )
 
     return DireitosPlano(
@@ -232,6 +248,8 @@ def calcular_direitos_plano(
         limite_cadernos=LIMITE_CADERNOS_GRATUITO,
         limite_itens_caderno=LIMITE_ITENS_CADERNO_GRATUITO,
         pode_clonar_trilhas=False,
+        cota_treino_mensal=COTA_TREINO_GRATUITO_PADRAO,
+        cota_panorama_mensal=COTA_PANORAMA_GRATUITO_PADRAO,
     )
 
 
@@ -780,3 +798,141 @@ def calcular_ritmo_estudo(
         'total_minutos_30d': total_seg_30d // 60,
         'dias_recentes': dias_recentes,
     }
+
+
+@dataclasses.dataclass(slots=True)
+class ErroTreino:
+    """Registro privado de questão errada no Caderno de Erros (`usuarios/{uid}/erros_treino`)."""
+
+    id: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    secao_id: str
+    banca: str
+    questao_hash: str
+    enunciado: str
+    resposta_usuario: str
+    gabarito: str
+    comentario: str
+    pegadinha: str = ''
+    erro_causal: str = 'regra_desconhecida'
+    julgado_id: str | None = None
+    status: str = 'pendente'
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    revisado_em: str | None = None
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
+        self.secao_id = self.secao_id.strip()
+        self.banca = self.banca.strip().lower()
+        self.questao_hash = self.questao_hash.strip()
+        self.enunciado = self.enunciado.strip()[:1200]
+        self.resposta_usuario = self.resposta_usuario.strip().upper()[:16]
+        self.gabarito = self.gabarito.strip().upper()[:16]
+        self.comentario = self.comentario.strip()[:900]
+        self.pegadinha = self.pegadinha.strip()[:300]
+        self.erro_causal = (self.erro_causal or 'regra_desconhecida').strip()[:60]
+        if self.status not in {'pendente', 'revisado'}:
+            raise ValueError(f"Status de erro inválido: '{self.status}'.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> ErroTreino:
+        return cls(
+            id=str(dados['id']),
+            dispositivo_slug=str(dados['dispositivo_slug']),
+            dispositivo_rotulo=str(dados.get('dispositivo_rotulo') or dados['dispositivo_slug']),
+            secao_id=str(dados.get('secao_id') or ''),
+            banca=str(dados.get('banca') or 'cebraspe'),
+            questao_hash=str(dados.get('questao_hash') or ''),
+            enunciado=str(dados.get('enunciado') or ''),
+            resposta_usuario=str(dados.get('resposta_usuario') or ''),
+            gabarito=str(dados.get('gabarito') or ''),
+            comentario=str(dados.get('comentario') or ''),
+            pegadinha=str(dados.get('pegadinha') or ''),
+            erro_causal=str(dados.get('erro_causal') or 'regra_desconhecida'),
+            julgado_id=dados.get('julgado_id'),
+            status=str(dados.get('status') or 'pendente'),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            revisado_em=dados.get('revisado_em'),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class CacheGenericoIA:
+    """Documento de cache compartilhado para `questoes_ia` e `panoramas_ia`."""
+
+    chave_cache: str
+    hash_fonte: str
+    versao_template: str
+    modelo: str
+    conteudo: dict[str, Any]
+    tokens_entrada: int = 0
+    tokens_saida: int = 0
+    gerado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> CacheGenericoIA:
+        return cls(
+            chave_cache=str(dados['chave_cache']),
+            hash_fonte=str(dados.get('hash_fonte') or ''),
+            versao_template=str(dados.get('versao_template') or 'v1'),
+            modelo=str(dados.get('modelo') or ''),
+            conteudo=dict(dados.get('conteudo') or {}),
+            tokens_entrada=int(dados.get('tokens_entrada') or 0),
+            tokens_saida=int(dados.get('tokens_saida') or 0),
+            gerado_em=str(dados.get('gerado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class ReporteQuestaoIA:
+    """Reporte de possível erro em questão gerada por IA (`questoes_ia_reportes`)."""
+
+    id: str
+    chave_cache: str
+    dispositivo_slug: str
+    banca: str
+    questao_indice: int
+    motivo: str
+    uid_autor: str
+    julgado_id: str | None = None
+    status: str = 'aberto'
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.chave_cache = self.chave_cache.strip()
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.banca = self.banca.strip().lower()
+        self.questao_indice = max(0, int(self.questao_indice))
+        self.motivo = self.motivo.strip()[:400]
+        if not self.motivo:
+            raise ValueError('Descreva brevemente o erro encontrado na questão.')
+        if self.status not in {'aberto', 'resolvido'}:
+            raise ValueError(f"Status de reporte inválido: '{self.status}'.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> ReporteQuestaoIA:
+        return cls(
+            id=str(dados['id']),
+            chave_cache=str(dados['chave_cache']),
+            dispositivo_slug=str(dados.get('dispositivo_slug') or ''),
+            banca=str(dados.get('banca') or ''),
+            questao_indice=int(dados.get('questao_indice') or 0),
+            motivo=str(dados.get('motivo') or ''),
+            uid_autor=str(dados.get('uid_autor') or ''),
+            julgado_id=dados.get('julgado_id'),
+            status=str(dados.get('status') or 'aberto'),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+        )

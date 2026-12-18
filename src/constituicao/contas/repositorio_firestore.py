@@ -8,7 +8,9 @@ from google.cloud import firestore
 
 from .modelos import (
     Alerta,
+    CacheGenericoIA,
     Caderno,
+    ErroTreino,
     Estudado,
     EventoStripe,
     ExplicacaoIACache,
@@ -19,6 +21,7 @@ from .modelos import (
     OrgB2B,
     RegistroAuditoriaAdmin,
     RegistroEstudoDiario,
+    ReporteQuestaoIA,
     ResumoUsoIA,
     Usuario,
     agora_utc_iso,
@@ -116,6 +119,7 @@ class RepositorioFirestore:
             'estudados',
             'cadernos',
             'estudo_diario',
+            'erros_treino',
         ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
@@ -689,3 +693,162 @@ class RepositorioFirestore:
             .stream()
         )
         return [RegistroAuditoriaAdmin.from_dict(s.to_dict() or {}) for s in docs]
+
+    def obter_uso_ia_tipo(
+        self, uid: str, competencia: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA:
+        snap = self._ref_usuario(uid).collection('uso_ia').document(competencia).get()
+        dados = (snap.to_dict() or {}) if snap.exists else {}
+        consumidos = int(dados.get(f'{tipo}_consumidos') or 0)
+        desbloqueados = list(dados.get(f'{tipo}_desbloqueados') or [])
+        return calcular_resumo_uso_ia(
+            competencia=competencia,
+            consumidos=consumidos,
+            limite=limite,
+            desbloqueados_mes=desbloqueados,
+        )
+
+    def reservar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> tuple[ResumoUsoIA, bool]:
+        doc_ref = self._ref_usuario(uid).collection('uso_ia').document(competencia)
+        transacao = self._db.transaction()
+        campo_c = f'{tipo}_consumidos'
+        campo_d = f'{tipo}_desbloqueados'
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> tuple[ResumoUsoIA, bool]:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            consumidos = int(dados.get(campo_c) or 0)
+            desbloqueados = list(dados.get(campo_d) or [])
+            if chave_item in desbloqueados:
+                return (
+                    calcular_resumo_uso_ia(
+                        competencia=competencia,
+                        consumidos=consumidos,
+                        limite=limite,
+                        desbloqueados_mes=desbloqueados,
+                    ),
+                    True,
+                )
+            if consumidos >= limite:
+                raise CotaIAEsgotadaError(
+                    f'Cota mensal de {limite} usos de IA ({tipo}) esgotada para {competencia}.'
+                )
+            consumidos += 1
+            desbloqueados.append(chave_item)
+            tx.set(
+                doc_ref,
+                {
+                    'competencia': competencia,
+                    campo_c: consumidos,
+                    campo_d: desbloqueados,
+                    'atualizado_em': agora_utc_iso(),
+                },
+                merge=True,
+            )
+            return (
+                calcular_resumo_uso_ia(
+                    competencia=competencia,
+                    consumidos=consumidos,
+                    limite=limite,
+                    desbloqueados_mes=desbloqueados,
+                ),
+                False,
+            )
+
+        return _executar(transacao)
+
+    def estornar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA:
+        doc_ref = self._ref_usuario(uid).collection('uso_ia').document(competencia)
+        transacao = self._db.transaction()
+        campo_c = f'{tipo}_consumidos'
+        campo_d = f'{tipo}_desbloqueados'
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> ResumoUsoIA:
+            snap = doc_ref.get(transaction=tx)
+            dados = (snap.to_dict() or {}) if snap.exists else {}
+            consumidos = int(dados.get(campo_c) or 0)
+            desbloqueados = list(dados.get(campo_d) or [])
+            if chave_item in desbloqueados:
+                desbloqueados.remove(chave_item)
+                consumidos = max(0, consumidos - 1)
+                tx.set(
+                    doc_ref,
+                    {
+                        'competencia': competencia,
+                        campo_c: consumidos,
+                        campo_d: desbloqueados,
+                        'atualizado_em': agora_utc_iso(),
+                    },
+                    merge=True,
+                )
+            return calcular_resumo_uso_ia(
+                competencia=competencia,
+                consumidos=consumidos,
+                limite=limite,
+                desbloqueados_mes=desbloqueados,
+            )
+
+        return _executar(transacao)
+
+    def obter_cache_ia_generico(self, colecao: str, chave_cache: str) -> CacheGenericoIA | None:
+        snap = self._db.collection(colecao).document(chave_cache).get()
+        if not snap.exists:
+            return None
+        dados = snap.to_dict() or {}
+        dados.setdefault('chave_cache', chave_cache)
+        return CacheGenericoIA.from_dict(dados)
+
+    def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None:
+        self._db.collection(colecao).document(item.chave_cache).set(item.to_dict())
+
+    def invalidar_cache_ia_generico(self, colecao: str, chave_cache: str) -> None:
+        self._db.collection(colecao).document(chave_cache).delete()
+
+    def listar_erros_treino(self, uid: str) -> list[ErroTreino]:
+        docs = self._ref_usuario(uid).collection('erros_treino').stream()
+        itens = [ErroTreino.from_dict(d.to_dict() or {}) for d in docs]
+        itens.sort(key=lambda e: e.criado_em, reverse=True)
+        return itens
+
+    def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino:
+        self._ref_usuario(uid).collection('erros_treino').document(erro.id).set(erro.to_dict())
+        return erro
+
+    def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
+        if status not in {'pendente', 'revisado'}:
+            raise ValueError(f"Status inválido: '{status}'.")
+        doc_ref = self._ref_usuario(uid).collection('erros_treino').document(erro_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise RecursoNaoEncontradoError('Registro de erro não encontrado.')
+        erro = ErroTreino.from_dict(snap.to_dict() or {})
+        erro.status = status
+        erro.revisado_em = agora_utc_iso() if status == 'revisado' else None
+        doc_ref.set(erro.to_dict())
+        return erro
+
+    def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
+        self._db.collection('questoes_ia_reportes').document(reporte.id).set(reporte.to_dict())
+        return reporte
+
+    def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]:
+        docs = self._db.collection('questoes_ia_reportes').limit(max(1, limite)).stream()
+        itens = [ReporteQuestaoIA.from_dict(d.to_dict() or {}) for d in docs]
+        abertos = sorted(
+            [r for r in itens if r.status == 'aberto'], key=lambda r: r.criado_em, reverse=True
+        )
+        resolvidos = sorted(
+            [r for r in itens if r.status != 'aberto'], key=lambda r: r.criado_em, reverse=True
+        )
+        return [*abertos, *resolvidos][: max(1, limite)]
+
+    def resolver_reporte_questao(self, reporte_id: str) -> None:
+        self._db.collection('questoes_ia_reportes').document(reporte_id).set(
+            {'status': 'resolvido'}, merge=True
+        )

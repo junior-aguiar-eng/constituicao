@@ -328,4 +328,36 @@
       }
     });
   });
+
+  const selErroBanca = document.getElementById('filtro-erros-banca');
+  const selErroStatus = document.getElementById('filtro-erros-status');
+  function filtrarErrosTreino() {
+    const banca = selErroBanca ? selErroBanca.value : '';
+    const st = selErroStatus ? selErroStatus.value : '';
+    document.querySelectorAll('#lista-erros-treino .conta-erro-card').forEach((item) => {
+      const okBanca = !banca || item.dataset.banca === banca;
+      const okSt = !st || item.dataset.status === st;
+      item.hidden = !(okBanca && okSt);
+    });
+  }
+  if (selErroBanca) selErroBanca.addEventListener('change', filtrarErrosTreino);
+  if (selErroStatus) selErroStatus.addEventListener('change', filtrarErrosTreino);
+
+  document.querySelectorAll('[data-erro-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const erroId = btn.dataset.erroId;
+      const novoStatus = btn.dataset.novoStatus;
+      if (!erroId || !novoStatus) return;
+      btn.disabled = true;
+      try {
+        await apiJson(`/api/conta/erros/${encodeURIComponent(erroId)}`, 'PATCH', {
+          status: novoStatus,
+        });
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  });
 })();

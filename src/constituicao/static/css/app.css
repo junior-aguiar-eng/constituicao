@@ -2697,3 +2697,120 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 @media (max-width: 680px) {
   .barra-lacunas-acoes { margin-left: 0; width: 100%; }
 }
+
+/* --- Etapa S9: Treino por Banca inline, Panorama STF, Modo Prova v2 e Caderno de Erros --- */
+.treino-seletor-banca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .65rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--linha);
+  border-radius: .5rem;
+  background: var(--papel-suave);
+}
+.treino-seletor-banca[hidden],
+.treino-area-inline[hidden],
+.panorama-area-inline[hidden] { display: none; }
+.treino-seletor-rotulo { font-size: .78rem; font-weight: 600; color: var(--suave); }
+
+.treino-bloco-ia,
+.panorama-bloco-ia {
+  margin-top: .75rem;
+  margin-bottom: .75rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--linha-forte);
+  border-left: 3.5px solid var(--verde-escuro);
+  border-radius: .6rem;
+  background: var(--papel);
+  display: grid;
+  gap: .75rem;
+}
+.treino-bloco-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .7rem;
+}
+.treino-foco-resumo { font-size: .84rem; color: var(--suave); }
+.treino-lista-questoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .85rem;
+}
+.treino-questao-item {
+  padding: .75rem .85rem;
+  border: 1px solid var(--linha);
+  border-radius: .5rem;
+  background: var(--papel-suave);
+  display: grid;
+  gap: .55rem;
+}
+.treino-questao-enunciado { font-size: .89rem; line-height: 1.52; color: var(--texto); }
+.treino-opcoes { display: grid; gap: .38rem; }
+.btn-treino-alt {
+  text-align: left;
+  padding: .48rem .65rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: .42rem;
+  background: var(--papel);
+  color: var(--texto);
+  font-size: .84rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.btn-treino-opcao.selecionada {
+  border-color: var(--verde-escuro);
+  background: var(--menta);
+  color: var(--verde-escuro);
+  font-weight: 600;
+}
+.treino-questao-acoes { display: flex; flex-wrap: wrap; gap: .45rem; }
+.treino-feedback {
+  padding: .68rem .8rem;
+  border-radius: .46rem;
+  border: 1px solid var(--linha-forte);
+  background: var(--papel);
+  font-size: .84rem;
+  line-height: 1.48;
+  display: grid;
+  gap: .35rem;
+}
+.treino-feedback[hidden] { display: none; }
+.treino-feedback[data-status="acerto"] { border-left: 3px solid var(--verde-escuro); }
+.treino-feedback[data-status="erro"] { border-left: 3px solid var(--terracota); }
+.treino-fb-status { font-weight: 700; color: var(--texto); }
+.treino-fb-texto, .treino-fb-meta { color: var(--suave); }
+.treino-fb-acoes { padding-top: .25rem; }
+
+.panorama-lista {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: .32rem;
+  font-size: .85rem;
+  line-height: 1.48;
+  color: var(--suave);
+}
+.ia-modo-prova {
+  padding-top: .35rem;
+  border-top: 1px dashed var(--linha);
+}
+.conta-erros-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.conta-erro-enunciado {
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.conta-erro-comentario {
+  font-size: .85rem;
+  line-height: 1.48;
+  color: var(--suave);
+}

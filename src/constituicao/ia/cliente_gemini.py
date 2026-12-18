@@ -1,10 +1,19 @@
-"""Cliente Vertex AI (`google-genai`, `gemini-4-hydrogen`) e mock determinístico para CI (S5)."""
+"""Cliente Vertex AI (`google-genai`, `gemini-4-hydrogen`) e mock determinístico para CI (S5/S9)."""
 
 from __future__ import annotations
 
 import dataclasses
-from typing import Protocol
+from typing import Any, Protocol, TypeVar
 
+from pydantic import BaseModel
+
+from .schema_estudo_ia import (
+    SYSTEM_INSTRUCTION_PANORAMA,
+    ContextoPanoramaIA,
+    PrecedentePanoramaItem,
+    SaidaPanoramaDispositivo,
+    montar_prompt_panorama,
+)
 from .schema_explicacao import (
     LOCATION_VERTEX_PADRAO,
     MODELO_GEMINI_PADRAO,
@@ -13,6 +22,19 @@ from .schema_explicacao import (
     SaidaDidaticaModelo,
     montar_prompt_usuario,
 )
+from .schema_treino import (
+    AlternativaQuestao,
+    ContextoTreinoIA,
+    QuestaoCertoErrado,
+    QuestaoMultiplaEscolha,
+    SaidaBateriaCertoErrado,
+    SaidaBateriaMultiplaEscolha,
+    SaidaBateriaTreino,
+    montar_prompt_treino,
+    montar_system_instruction_treino,
+)
+
+TModel = TypeVar('TModel', bound=BaseModel)
 
 
 class ClienteGeminiError(RuntimeError):
@@ -26,7 +48,7 @@ class ClienteGeminiError(RuntimeError):
 
 @dataclasses.dataclass(slots=True, frozen=True)
 class ResultadoGeracaoIA:
-    saida: SaidaDidaticaModelo
+    saida: Any
     modelo: str
     tokens_entrada: int
     tokens_saida: int
@@ -39,6 +61,8 @@ class ClienteGeminiProtocol(Protocol):
     def modelo(self) -> str: ...
 
     def gerar_explicacao(self, ctx: ContextoJulgadoIA) -> ResultadoGeracaoIA: ...
+    def gerar_treino(self, ctx: ContextoTreinoIA, banca: str) -> ResultadoGeracaoIA: ...
+    def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA: ...
 
 
 class ClienteGeminiVertex:
@@ -80,15 +104,20 @@ class ClienteGeminiVertex:
     def modelo(self) -> str:
         return self._modelo
 
-    def gerar_explicacao(self, ctx: ContextoJulgadoIA) -> ResultadoGeracaoIA:
+    def _gerar_estruturado(
+        self,
+        *,
+        prompt: str,
+        system_instruction: str,
+        schema_cls: type[TModel],
+    ) -> ResultadoGeracaoIA:
         from google.genai import types
 
-        prompt = montar_prompt_usuario(ctx)
         kwargs_cfg: dict[str, object] = {
-            'system_instruction': SYSTEM_INSTRUCTION,
+            'system_instruction': system_instruction,
             'max_output_tokens': self._max_output_tokens,
             'response_mime_type': 'application/json',
-            'response_schema': SaidaDidaticaModelo,
+            'response_schema': schema_cls,
         }
         nome_modelo = self._modelo.rsplit('/', 1)[-1].lower()
         if nome_modelo.startswith(('gemini-3', 'gemini-4')):
@@ -119,13 +148,13 @@ class ClienteGeminiVertex:
         candidatos = getattr(response, 'candidates', None) or []
         finish_reason = getattr(candidatos[0], 'finish_reason', None) if candidatos else None
         try:
-            saida = SaidaDidaticaModelo.model_validate_json(response.text or '')
+            saida = schema_cls.model_validate_json(response.text or '')
         except ValueError as exc:
             detalhe = (
                 f' (finish_reason={finish_reason}, tokens_saida={tok_out})' if finish_reason else ''
             )
             raise ClienteGeminiError(
-                f'Resposta vazia ou fora do schema SaidaDidaticaModelo{detalhe}.',
+                f'Resposta vazia ou fora do schema {schema_cls.__name__}{detalhe}.',
                 tokens_entrada=tok_in,
                 tokens_saida=tok_out,
             ) from exc
@@ -135,6 +164,31 @@ class ClienteGeminiVertex:
             modelo=self._modelo,
             tokens_entrada=tok_in,
             tokens_saida=tok_out,
+        )
+
+    def gerar_explicacao(self, ctx: ContextoJulgadoIA) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_usuario(ctx),
+            system_instruction=SYSTEM_INSTRUCTION,
+            schema_cls=SaidaDidaticaModelo,
+        )
+
+    def gerar_treino(self, ctx: ContextoTreinoIA, banca: str) -> ResultadoGeracaoIA:
+        b = banca.strip().lower()
+        schema_cls: type[BaseModel] = (
+            SaidaBateriaCertoErrado if b == 'cebraspe' else SaidaBateriaMultiplaEscolha
+        )
+        return self._gerar_estruturado(
+            prompt=montar_prompt_treino(ctx, b),
+            system_instruction=montar_system_instruction_treino(b),
+            schema_cls=schema_cls,
+        )
+
+    def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_panorama(ctx),
+            system_instruction=SYSTEM_INSTRUCTION_PANORAMA,
+            schema_cls=SaidaPanoramaDispositivo,
         )
 
 
@@ -185,10 +239,222 @@ class ClienteGeminiMemoria:
                 f'{ctx.dispositivo_rotulo}.',
             ],
             pontos_de_atencao=[],
+            regra_e_excecao=(
+                f'Regra: aplica-se a orientação de {ctx.titulo} ao {ctx.dispositivo_rotulo} '
+                '| Exceção: observar ressalvas fáticas do inteiro teor oficial.'
+            ),
+            pegadinhas_de_banca=[
+                f'Inverter a regra firmada em {ctx.titulo} ou ignorar a força do precedente.',
+                f'Confundir a abrangência do {ctx.dispositivo_rotulo} com hipóteses não previstas.',
+            ],
+            resumo_vespera=f'{ctx.titulo} ({ctx.dispositivo_rotulo}): {sintese_curta[:110]}.',
         )
         return ResultadoGeracaoIA(
             saida=saida,
             modelo=self._modelo,
             tokens_entrada=780,
             tokens_saida=420,
+        )
+
+    def gerar_treino(self, ctx: ContextoTreinoIA, banca: str) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI.')
+
+        b = banca.strip().lower()
+        alvo = ctx.titulo_julgado or ctx.dispositivo_rotulo
+        saida: SaidaBateriaTreino
+        if b == 'cebraspe':
+            saida = SaidaBateriaCertoErrado(
+                banca='cebraspe',
+                foco_resumido=f'Treino Cebraspe sobre {alvo} ({ctx.dispositivo_rotulo}).',
+                questoes=[
+                    QuestaoCertoErrado(
+                        tipo='certo_errado',
+                        enunciado=(
+                            f'À luz do STF em {alvo} sobre {ctx.dispositivo_rotulo}, '
+                            'a aplicação da norma constitucional exige observância dos parâmetros '
+                            'fixados no registro oficial.'
+                        ),
+                        gabarito='C',
+                        comentario_gabarito=(
+                            f'Correto. A proposição reproduz fielmente a diretriz registrada em '
+                            f'{alvo} para {ctx.dispositivo_rotulo}.'
+                        ),
+                        pegadinha_explorada='Paráfrase fiel sem restrição indevida.',
+                        fundamento_oficial=f'{ctx.dispositivo_rotulo} · {alvo}',
+                        tecnica_banca='parafrase_fiel',
+                        erro_causal_tipico='regra_desconhecida',
+                    ),
+                    QuestaoCertoErrado(
+                        tipo='certo_errado',
+                        enunciado=(
+                            f'Segundo a jurisprudência do STF em {alvo}, é dispensável observar '
+                            f'os limites constitucionais previstos em {ctx.dispositivo_rotulo} '
+                            'quando houver conveniência administrativa.'
+                        ),
+                        gabarito='E',
+                        comentario_gabarito=(
+                            f'Errado. A conveniência administrativa não afasta os parâmetros '
+                            f'constitucionais de {ctx.dispositivo_rotulo} analisados em {alvo}.'
+                        ),
+                        pegadinha_explorada='Inversão regra vs. exceção para dispensar requisito.',
+                        fundamento_oficial=f'{ctx.dispositivo_rotulo} · {alvo}',
+                        tecnica_banca='inversao_regra_excecao',
+                        erro_causal_tipico='excecao_ignorada',
+                    ),
+                    QuestaoCertoErrado(
+                        tipo='certo_errado',
+                        enunciado=(
+                            f'Considere que autoridade pública descumpra os critérios de {alvo} '
+                            f'ao interpretar {ctx.dispositivo_rotulo}. Nessa situação, o ato '
+                            'sujeita-se ao controle constitucional cabível.'
+                        ),
+                        gabarito='C',
+                        comentario_gabarito=(
+                            f'Correto. O descumprimento dos parâmetros constitucionais em '
+                            f'{ctx.dispositivo_rotulo} admite controle conforme o ordenamento.'
+                        ),
+                        pegadinha_explorada='Mini-caso enxuto com consequência jurídica direta.',
+                        fundamento_oficial=f'{ctx.dispositivo_rotulo} · {alvo}',
+                        tecnica_banca='mini_caso_enxuto',
+                        erro_causal_tipico='leitura_comando',
+                    ),
+                ],
+            )
+        else:
+
+            def _q_me(idx: int, gab: str) -> QuestaoMultiplaEscolha:
+                alts = [
+                    AlternativaQuestao(
+                        letra='A',
+                        texto=(
+                            f'Aplica-se integralmente a orientação de {alvo} ao caso, '
+                            'respeitados os limites previstos no texto constitucional.'
+                        ),
+                        justificativa_curta=(
+                            'Correta: reflete fielmente o entendimento oficial.'
+                            if gab == 'A'
+                            else 'Incorreta: desconsidera a distinção exigida pelo enunciado.'
+                        ),
+                    ),
+                    AlternativaQuestao(
+                        letra='B',
+                        texto=(
+                            f'Afasta-se a incidência de {ctx.dispositivo_rotulo} no caso, '
+                            'prevalecendo critério administrativo discricionário local.'
+                        ),
+                        justificativa_curta=(
+                            'Correta: enquadra adequadamente a hipótese apresentada.'
+                            if gab == 'B'
+                            else 'Incorreta: discricionariedade não afasta a norma constitucional.'
+                        ),
+                    ),
+                    AlternativaQuestao(
+                        letra='C',
+                        texto=(
+                            f'Condiciona-se a aplicação de {ctx.dispositivo_rotulo} no caso '
+                            'à edição prévia de decreto regulamentar do Poder Executivo.'
+                        ),
+                        justificativa_curta=(
+                            'Correta: observa os requisitos formais exigidos na questão.'
+                            if gab == 'C'
+                            else 'Incorreta: não há exigência de decreto executivo prévio.'
+                        ),
+                    ),
+                    AlternativaQuestao(
+                        letra='D',
+                        texto=(
+                            'Reconhece-se nulidade automática da lei federal analisada, '
+                            'sem necessidade de exame dos requisitos do caso concreto.'
+                        ),
+                        justificativa_curta=(
+                            'Correta: corresponde à consequência jurídica fixada.'
+                            if gab == 'D'
+                            else 'Incorreta: generaliza consequência sem exame dos requisitos.'
+                        ),
+                    ),
+                    AlternativaQuestao(
+                        letra='E',
+                        texto=(
+                            f'Permite-se a dispensa dos parâmetros fixados em {alvo}, '
+                            'desde que haja autorização posterior de órgão administrativo.'
+                        ),
+                        justificativa_curta=(
+                            'Correta: sintetiza a ressalva aplicável ao caso concreto.'
+                            if gab == 'E'
+                            else 'Incorreta: autorização administrativa não convalida violação.'
+                        ),
+                    ),
+                ]
+                return QuestaoMultiplaEscolha(
+                    tipo='multipla_escolha',
+                    enunciado=(
+                        f'Questão prática {idx}: Maria, servidora pública, enfrenta controvérsia '
+                        f'envolvendo {ctx.dispositivo_rotulo} à luz de {alvo}. Considerando os '
+                        'dados oficiais do STF, assinale a alternativa juridicamente correta.'
+                    ),
+                    alternativas=alts,
+                    gabarito=gab,  # type: ignore[arg-type]
+                    comentario_gabarito=(
+                        f'A alternativa {gab} traduz corretamente a aplicação de {alvo} ao '
+                        f'{ctx.dispositivo_rotulo}, observados os limites do registro oficial.'
+                    ),
+                    pegadinha_explorada='Troca de pressuposto e convalidação indevida.',
+                    fundamento_oficial=f'{ctx.dispositivo_rotulo} · {alvo}',
+                    tecnica_banca='subsuncao_caso_concreto',
+                    erro_causal_tipico='regra_desconhecida',
+                )
+
+            saida = SaidaBateriaMultiplaEscolha(
+                banca=b,  # type: ignore[arg-type]
+                foco_resumido=f'Treino {b.upper()} sobre {alvo} ({ctx.dispositivo_rotulo}).',
+                questoes=[_q_me(1, 'A'), _q_me(2, 'A'), _q_me(3, 'A')],
+            )
+
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=920,
+            tokens_saida=740,
+        )
+
+    def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI.')
+
+        principais = [
+            PrecedentePanoramaItem(
+                julgado_id=str(j['julgado_id']),
+                titulo=str(j['titulo']),
+                resumo_curto=(str(j['sintese'])[:190].strip() or f'Precedente {j["titulo"]}.'),
+            )
+            for j in ctx.julgados[:3]
+        ]
+        ec_txt = (
+            f'O dispositivo registra {len(ctx.marcos_emenda)} marco(s) de Emenda Constitucional '
+            'que devem ser observados na leitura cronológica dos precedentes.'
+            if ctx.marcos_emenda
+            else 'Não há marcos de Emenda Constitucional registrados neste dispositivo.'
+        )
+        saida = SaidaPanoramaDispositivo(
+            entendimento_atual_dominante=(
+                f'A jurisprudência oficial do STF sobre {ctx.dispositivo_rotulo} consolida '
+                f'parâmetros objetivos a partir de {len(ctx.julgados)} precedente(s) analisado(s).'
+            ),
+            evolucao_e_impacto_ec=ec_txt,
+            precedentes_obrigatorios=principais,
+            pontos_mais_cobrados=[
+                f'Incidência prática do {ctx.dispositivo_rotulo} conforme a jurisprudência do STF.',
+                'Distinção entre regra constitucional geral e exceções reconhecidas pelo Tribunal.',
+            ],
+        )
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=860,
+            tokens_saida=510,
         )

@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-VERSAO_TEMPLATE_EXPLICACAO = 'v1'
+VERSAO_TEMPLATE_EXPLICACAO = 'v2'
 MODELO_GEMINI_PADRAO = 'gemini-4-hydrogen'
 LOCATION_VERTEX_PADRAO = 'global'
 
@@ -124,6 +124,27 @@ class SaidaDidaticaModelo(BaseModel):
             'aplicação). Pode retornar lista vazia se não houver ressalva adicional.'
         ),
     )
+    regra_e_excecao: str = Field(
+        default='',
+        max_length=340,
+        description=(
+            'Estrutura direta para revisão de prova no formato "Regra: ... | Exceção: ..." '
+            '(ou indicando quando não há exceção expressa na síntese oficial).'
+        ),
+    )
+    pegadinhas_de_banca: list[str] = Field(
+        default_factory=list,
+        max_length=3,
+        description=(
+            'De 1 a 3 erros clássicos construídos por bancas (Cebraspe, FGV, FCC, Vunesp) '
+            'sobre este julgado (máx. 220 chars cada).'
+        ),
+    )
+    resumo_vespera: str = Field(
+        default='',
+        max_length=180,
+        description='Frase única de memorização rápida para revisão de véspera.',
+    )
 
 
 def classificar_forca_precedente(categoria_stf: str, cat_curto: str, vinculante: bool) -> str:
@@ -214,6 +235,9 @@ def validar_e_montar_explicacao(
             saida.impacto_na_constituicao,
             *saida.na_pratica_e_provas,
             *saida.pontos_de_atencao,
+            saida.regra_e_excecao,
+            *saida.pegadinhas_de_banca,
+            saida.resumo_vespera,
         ]
     )
     if not ctx.vinculante and RE_ALUCINACAO_VINCULANTE.search(texto_gerado):
@@ -268,6 +292,11 @@ def validar_e_montar_explicacao(
         'impacto_na_constituicao': saida.impacto_na_constituicao.strip(),
         'na_pratica_e_provas': [p.strip()[:260] for p in saida.na_pratica_e_provas if p.strip()],
         'pontos_de_atencao': pontos_finais[:5],
+        'regra_e_excecao': saida.regra_e_excecao.strip()[:340],
+        'pegadinhas_de_banca': [p.strip()[:220] for p in saida.pegadinhas_de_banca if p.strip()][
+            :3
+        ],
+        'resumo_vespera': saida.resumo_vespera.strip()[:180],
         'limites_da_fonte': LIMITES_DA_FONTE_PADRAO,
         'modelo': modelo,
         'versao_template': VERSAO_TEMPLATE_EXPLICACAO,

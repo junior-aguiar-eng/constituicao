@@ -55,6 +55,7 @@
             <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
             <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
             <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
+            <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ erros_treino|length }})</a>
             <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
           </div>
         </div>
@@ -556,6 +557,68 @@
         </ul>
         {% else %}
         <p class="conta-vazio">Nenhum grifo salvo ainda. No leitor da CF/88, clique em um dispositivo, ative <strong>Grifar (G)</strong> e selecione o trecho desejado.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'erros' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <div>
+            <p class="leitor-kicker">Revisão ativa · IA por Banca</p>
+            <h2>Caderno de Erros</h2>
+          </div>
+          <span class="conta-badge-limite">{{ erros_treino|length }} registro{{ 's' if erros_treino|length != 1 else '' }}</span>
+        </div>
+
+        {% if erros_treino %}
+        <div class="conta-filtro-bar conta-erros-filtros">
+          <select id="filtro-erros-banca" aria-label="Filtrar erros por banca">
+            <option value="">Todas as bancas</option>
+            <option value="cebraspe">Cebraspe</option>
+            <option value="fgv">FGV</option>
+            <option value="fcc">FCC</option>
+            <option value="vunesp">Vunesp</option>
+          </select>
+          <select id="filtro-erros-status" aria-label="Filtrar erros por status">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendentes</option>
+            <option value="revisado">Revisadas / Superadas</option>
+          </select>
+        </div>
+
+        <ul class="conta-lista-cards" id="lista-erros-treino">
+          {% for err in erros_treino %}
+          <li class="conta-item-card coluna conta-erro-card" data-banca="{{ err.banca }}" data-status="{{ err.status }}">
+            <div class="conta-item-cabecalho">
+              <div>
+                <a href="{{ url_for('ver_dispositivo', slug_dispositivo=err.dispositivo_slug) }}{% if err.julgado_id %}?julgado={{ err.julgado_id }}{% endif %}" class="conta-item-titulo">
+                  {{ err.dispositivo_rotulo }}
+                </a>
+                <p class="conta-item-meta">
+                  Banca: <strong>{{ err.banca|upper }}</strong> · Sua resposta: <strong>{{ err.resposta_usuario }}</strong> · Gabarito: <strong>{{ err.gabarito }}</strong> · Causa: <code>{{ err.erro_causal }}</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn-acao-discreta"
+                data-erro-id="{{ err.id }}"
+                data-novo-status="{{ 'revisado' if err.status == 'pendente' else 'pendente' }}"
+              >
+                {{ 'Marcar como revisada ✓' if err.status == 'pendente' else 'Reabrir revisão' }}
+              </button>
+            </div>
+            <p class="conta-erro-enunciado">{{ err.enunciado }}</p>
+            {% if err.comentario %}
+            <p class="conta-erro-comentario"><strong>Justificativa:</strong> {{ err.comentario }}</p>
+            {% endif %}
+            {% if err.pegadinha %}
+            <p class="conta-item-meta"><strong>Pegadinha explorada:</strong> {{ err.pegadinha }}</p>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhuma questão errada registrada ainda. Use o botão <strong>Treinar este julgado</strong> na linha do tempo do leitor para praticar por banca.</p>
         {% endif %}
       </section>
 

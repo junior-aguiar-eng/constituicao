@@ -320,6 +320,38 @@
           <input type="text" name="motivo" required minlength="3" placeholder="Motivo da invalidação">
           <button type="submit" class="btn-perigo">Invalidar cache</button>
         </form>
+
+        <h3>Reportes de questões IA (curadoria do cache)</h3>
+        <div class="admin-tabela-wrap">
+          <table class="admin-tabela">
+            <thead>
+              <tr><th>Data</th><th>Banca / Alvo</th><th>Motivo</th><th>Status</th><th>Ação</th></tr>
+            </thead>
+            <tbody>
+              {% for rep in reportes_questoes or [] %}
+              <tr>
+                <td><code>{{ rep.criado_em }}</code></td>
+                <td><code>{{ rep.banca }}</code> · <code>{{ rep.chave_cache }}</code> (#{{ rep.questao_indice + 1 }})</td>
+                <td>{{ rep.motivo }}</td>
+                <td><code>{{ rep.status }}</code></td>
+                <td>
+                  {% if rep.status == 'aberto' %}
+                  <form class="conta-form-inline" data-admin-post="/api/admin/ia/reportes/{{ rep.id }}/resolver">
+                    <input type="hidden" name="chave_cache" value="{{ rep.chave_cache }}">
+                    <input type="hidden" name="motivo" value="Cache invalidado após reporte de questão">
+                    <button type="submit" class="btn-perigo">Invalidar e resolver</button>
+                  </form>
+                  {% else %}
+                  —
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5">Nenhum reporte de questão registrado.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {% elif aba_ativa == 'auditoria' %}
