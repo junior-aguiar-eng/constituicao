@@ -255,6 +255,22 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   Aplicar a [rubrica de revisão](s13/RUBRICA.md) e adjudicar antes de generalizar.
   S14–S18 estão planejadas.
 
+## S13.4 — Correções e reavaliação offline em 18/12/2026
+
+- Branch `feat/s13-auditoria-fidelidade`. Referência `129798d`. Modelo mantido em
+  `gemini-4-hydrogen`. Nenhuma nova geração, alteração no SQLite ou escrita em produção.
+- A camada de IA distingue estágio, classe e alcance. Preserva os itens completos,
+  distingue falta de detalhe e falta de precedente e rejeita indícios de desconto
+  repetido pela mesma omissão. A versão de validação do cache passou a 3.
+- [Comparação](s13/comparacao.csv) de 200 pares com os mesmos hashes de entrada e saída.
+  Aceitação técnica de 149 para 168. São 135 mantidas, 33 liberadas, 14 novos
+  bloqueios, 16 falhas de esquema mantidas e duas outras rejeições mantidas.
+- O [relatório](s13/REAVALIACAO.md) separa montagem de contexto e efeito sobre as
+  respostas históricas. Permanecem pendentes a revisão jurídica independente, a
+  confirmação em amostra nova e a medição dos novos prompts, sem autorização de gasto.
+- Validação local com Ruff, 179 testes em Python 3.12 e 3.14 e roteiro de estudo
+  em 1440, 768 e 360 px com provedores em memória.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.

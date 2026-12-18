@@ -16,6 +16,7 @@ from ..contas.modelos import (
 from ..contas.repositorio import RepositorioContas
 from ..db import conectar
 from .cliente_gemini import ClienteGeminiError, ClienteGeminiProtocol
+from .precedentes import ler_marcos, qualificar
 from .schema_explicacao import (
     VERSAO_TEMPLATE_EXPLICACAO,
     ContextoJulgadoIA,
@@ -31,6 +32,7 @@ def carregar_contexto_julgado(
     julgado_id: str,
     *,
     caminho_banco: Path | None = None,
+    registro_original: bool = False,
 ) -> ContextoJulgadoIA | None:
     """Lê exclusivamente do SQLite read-only o contexto fechado para explicar um julgado."""
     with conectar(caminho_banco, somente_leitura=True) as db:
@@ -74,27 +76,21 @@ def carregar_contexto_julgado(
         if vinc is None:
             return None
 
-        marcos_rows = db.execute(
-            """
-            SELECT numero, ano, rotulo, acao, texto_original
-            FROM marcos_emenda
-            WHERE dispositivo_id = ?
-            ORDER BY ano, numero
-            """,
-            (disp['id'],),
-        ).fetchall()
-
+        marcos = ler_marcos(db, disp['id'])
+        cat, vinculante, tema = vinc['cat_curto'], bool(vinc['vinculante']), vinc['tema_rg']
+        if not registro_original:
+            cat, vinculante, tema = qualificar(
+                vinc['classe'],
+                vinc['titulo'],
+                cat,
+                vinculante,
+                tema,
+                vinc['sintese'] or '',
+                vinc['id_canonico'],
+                vinc['citacao'],
+                db,
+            )
     divergencia = json.loads(vinc['divergencia_data']) if vinc['divergencia_data'] else None
-    marcos = [
-        {
-            'numero': int(mr['numero']),
-            'ano': int(mr['ano']),
-            'rotulo': str(mr['rotulo']),
-            'acao': str(mr['acao']),
-            'texto_original': str(mr['texto_original']),
-        }
-        for mr in marcos_rows
-    ]
     return ContextoJulgadoIA(
         dispositivo_id=str(disp['id']),
         dispositivo_slug=str(disp['slug']),
@@ -105,14 +101,14 @@ def carregar_contexto_julgado(
         titulo=str(vinc['titulo']),
         classe=vinc['classe'],
         categoria_stf=str(vinc['categoria_stf']),
-        cat_curto=str(vinc['cat_curto']),
-        vinculante=bool(vinc['vinculante']),
+        cat_curto=cat,
+        vinculante=vinculante,
         orgao=vinc['orgao'],
         relator=vinc['relator'],
         julgamento=_formatar_data_br(vinc['data_julgamento']),
         publicacao=vinc['data_publicacao'],
         ano=int(vinc['ano']) if vinc['ano'] is not None else None,
-        tema=vinc['tema_rg'],
+        tema=tema,
         sintese=str(vinc['sintese'] or ''),
         citacao=vinc['citacao'],
         divergencia_data=divergencia,

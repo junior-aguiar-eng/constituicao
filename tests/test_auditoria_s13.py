@@ -97,3 +97,20 @@ class AuditoriaS13Test(unittest.TestCase):
         self.assertEqual(campos_sinalizados(antes), ['pegadinhas_de_banca'])
         self.assertEqual(campos_cortados(antes, depois), ['tese_e_fundamentos'])
         self.assertEqual(campos_cortados(antes, antes), [])
+
+    def test_comparacao_rejeita_falta_duplicata_e_troca_de_evidencia(self):
+        import csv
+
+        from scripts.auditar_s13 import comparar
+
+        arquivo = Path(__file__).resolve().parents[1] / 'docs/s13/resultados.csv'
+        with arquivo.open(encoding='utf-8-sig') as fp:
+            referencia = list(csv.DictReader(fp, delimiter=';'))
+        self.assertEqual(len(comparar(list(reversed(referencia)))), 200)
+        for campo in ('sha256_prompt', 'sha256_resposta', 'modelo', 'operacao', 'slug', 'entrada'):
+            with self.subTest(campo=campo), self.assertRaises(ValueError):
+                comparar([{**referencia[0], campo: 'alterado'}, *referencia[1:]])
+        with self.assertRaises(ValueError):
+            comparar(referencia[1:])
+        with self.assertRaises(ValueError):
+            comparar([*referencia, referencia[0]])

@@ -205,3 +205,9 @@ provedores simulados. O acompanhamento fica em [PROGRESSO.md](PROGRESSO.md).
 O [plano de execução](PLANO_S13_S18.md) detalha responsáveis, dependências,
 evidências, decisões e critérios de saída. S13 começou com 200 processos
 distintos e controles de súmulas. S14 a S18 permanecem propostas.
+
+### S13.4 — Correção e replay offline do Hydrogen
+
+Manter a referência bruta, qualificar os precedentes para estudo e validar cada
+resposta preservada antes de qualquer geração adicional. A [reavaliação](s13/REAVALIACAO.md)
+documenta os critérios, os efeitos dos novos filtros e os limites da comparação.
