@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sqlite3
@@ -328,6 +329,7 @@ def obter_timeline_dispositivo(
     ano_min: int | None = None,
     ano_max: int | None = None,
     pos_ec: bool = False,
+    foco_prova: bool = False,
     caminho_banco: Path | None = None,
 ) -> dict[str, Any] | None:
     """Retorna a linha do tempo paginada (janela progressiva 6+10) de um dispositivo."""
@@ -426,14 +428,20 @@ def obter_timeline_dispositivo(
             """,
             (disp_id,),
         ).fetchall()
-        ultimo_ano_ec = max((int(mr['ano']) for mr in marcos_rows), default=None)
+        ultimo_marco_ec = (
+            max(marcos_rows, key=lambda mr: (int(mr['ano']), int(mr['numero'])))
+            if marcos_rows
+            else None
+        )
+        ultimo_ano_ec = int(ultimo_marco_ec['ano']) if ultimo_marco_ec is not None else None
 
         termo_norm = _normalizar_busca(q)
         relator_norm = _normalizar_busca(relator)
         orgao_norm = _normalizar_busca(orgao)
+        ano_corte_foco = max(ultimo_ano_ec or 0, dt.date.today().year - 5)
         filtrados: list[sqlite3.Row] = []
         for r in rows:
-            if categoria == 'vinculantes' and not r['vinculante']:
+            if (categoria == 'vinculantes' or foco_prova) and not r['vinculante']:
                 continue
             if categoria not in {'todas', 'vinculantes', ''} and r['cat_curto'] != categoria:
                 continue
@@ -472,6 +480,15 @@ def obter_timeline_dispositivo(
                 if termo_norm not in corpus:
                     continue
             filtrados.append(r)
+
+        foco_prova_aplicado = False
+        if foco_prova and filtrados:
+            recentes_foco = [
+                r for r in filtrados if r['ano'] is not None and int(r['ano']) >= ano_corte_foco
+            ]
+            if recentes_foco:
+                filtrados = recentes_foco
+                foco_prova_aplicado = True
 
         com_data = [r for r in filtrados if r['data_julgamento']]
         sem_data = [r for r in filtrados if not r['data_julgamento']]
@@ -598,6 +615,15 @@ def obter_timeline_dispositivo(
                 'orgao': r['orgao'],
                 'tema': r['tema_rg'],
                 'tipo_ato': r['tipo_ato'],
+                'anterior_ec': (
+                    f'Anterior à {ultimo_marco_ec["rotulo"]}'
+                    if (
+                        ultimo_marco_ec is not None
+                        and r['ano'] is not None
+                        and int(r['ano']) < int(ultimo_marco_ec['ano'])
+                    )
+                    else None
+                ),
                 'links': fontes_por_julgado.get(r['julgado_id'], []),
                 'outros_dispositivos': cruzados_por_julgado.get(r['julgado_id'], []),
             }
@@ -614,6 +640,8 @@ def obter_timeline_dispositivo(
         'retornados': len(julgados_saida),
         'restantes': restantes,
         'ordem': ordem,
+        'foco_prova': foco_prova,
+        'foco_prova_janela_ano': ano_corte_foco if foco_prova_aplicado else None,
         'marcos_emenda': marcos_emenda,
         'julgados': julgados_saida,
     }
@@ -1388,3 +1416,59 @@ def resolver_chaves_julgados_ia(
         else:
             resultado.append({'chave': chave, 'rotulo': chave, 'url': None})
     return resultado
+
+
+def listar_novidades_por_dispositivos(
+    slugs: set[str] | list[str] | tuple[str, ...],
+    *,
+    limite: int = 6,
+    caminho_banco: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Retorna aprovações editoriais recentes vinculadas a dispositivos estudados pelo usuário."""
+    slugs_limpos = sorted({str(s).strip() for s in slugs if str(s).strip()})
+    if not slugs_limpos:
+        return []
+    lim = max(1, min(20, int(limite)))
+    placeholders = ','.join('?' for _ in slugs_limpos)
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        rows = db.execute(
+            f"""
+            SELECT
+                r.id AS revisao_id,
+                r.realizada_em,
+                r.snapshot_json,
+                c.dados_json,
+                d.slug AS dispositivo_slug,
+                d.rotulo_completo
+            FROM vigilancia_revisoes r
+            JOIN vigilancia_candidatos c ON c.chave = r.candidato_chave
+            JOIN dispositivos d
+              ON d.id = COALESCE(r.dispositivo_id_final, c.dispositivo_id_sugerido)
+            WHERE r.decisao IN ('aprovar', 'ajustar_dispositivo', 'aprovado')
+              AND d.slug IN ({placeholders})
+            ORDER BY r.realizada_em DESC, r.id DESC
+            LIMIT ?
+            """,
+            [*slugs_limpos, lim],
+        ).fetchall()
+    saida: list[dict[str, Any]] = []
+    for r in rows:
+        snap = json.loads(r['snapshot_json']) if r['snapshot_json'] else {}
+        cand = json.loads(r['dados_json']) if r['dados_json'] else {}
+        titulo = str(snap.get('titulo') or cand.get('titulo') or snap.get('julgado_id') or '')
+        sintese = str(snap.get('sintese') or cand.get('sintese') or '')
+        cat_curto = str(snap.get('cat_curto') or cand.get('cat_curto') or 'Correlato')
+        julgado_id = str(snap.get('julgado_id') or '')
+        saida.append(
+            {
+                'revisao_id': int(r['revisao_id']),
+                'decidido_em': str(r['realizada_em'] or ''),
+                'julgado_id': julgado_id,
+                'titulo': titulo,
+                'sintese': sintese,
+                'cat_curto': cat_curto,
+                'dispositivo_slug': str(r['dispositivo_slug']),
+                'rotulo_completo': str(r['rotulo_completo']),
+            }
+        )
+    return saida

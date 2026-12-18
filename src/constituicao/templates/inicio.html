@@ -94,6 +94,54 @@
       </dl>
     </section>
 
+    <section class="capa-bloco capa-previa" aria-labelledby="sec-previa-interativa">
+      <div class="capa-bloco-topo">
+        <div>
+          <p class="leitor-kicker">Experimente sem login · Lei Seca + STF + Revisão Ativa</p>
+          <h2 id="sec-previa-interativa">Veja como funciona no estudo para concursos</h2>
+        </div>
+        <a href="{{ url_for('ver_dispositivo', slug_dispositivo='art-1-inc-iii') }}" class="btn-acao-discreta">Abrir Art. 1º, III completo →</a>
+      </div>
+
+      <div class="capa-previa-grid">
+        <article class="capa-previa-norma">
+          <p class="capa-previa-rotulo">CF/88 · Art. 1º, inciso III</p>
+          <blockquote class="capa-previa-texto">
+            “A República Federativa do Brasil, formada pela união indissolúvel dos Estados e Municípios e do Distrito Federal, constitui-se em Estado Democrático de Direito e tem como fundamentos: <strong>III — a dignidade da pessoa humana;</strong>”
+          </blockquote>
+          <div class="capa-previa-sv">
+            <span class="badge-cat vinc">Súmula Vinculante 11 · STF</span>
+            <p>
+              Só é lícito o uso de algemas em casos de resistência e de fundado receio de fuga ou de perigo à integridade física própria ou alheia, por parte do preso ou de terceiros, justificada a excepcionalidade por escrito, sob pena de responsabilidade disciplinar, civil e penal do agente ou da autoridade e de nulidade da prisão ou do ato processual a que se refere.
+            </p>
+          </div>
+          <div class="capa-previa-ia">
+            <span class="badge-cat ia-desbloqueada">IA · Auxiliar · Prévia</span>
+            <p><strong>Em poucas palavras:</strong> O uso de algemas é exceção e depende de justificativa escrita baseada em resistência, receio concreto de fuga ou perigo físico; o descumprimento pode anular o ato e responsabilizar o agente.</p>
+          </div>
+        </article>
+
+        <article class="capa-previa-questao" id="capa-previa-questao" data-gabarito="E">
+          <div class="capa-previa-q-topo">
+            <span class="badge-cat">Exemplo estilo Cebraspe · Certo/Errado</span>
+          </div>
+          <p class="capa-previa-enunciado">
+            “Segundo entendimento vinculante do STF fundado na dignidade da pessoa humana, o uso de algemas prescinde de justificativa escrita quando o conduzido estiver sendo julgado por crime hediondo, bastando a gravidade abstrata do delito.”
+          </p>
+          <div class="capa-previa-opcoes" role="group" aria-label="Responder questão demonstrativa">
+            <button type="button" class="btn-titulo-anterior btn-previa-resp" data-resposta-previa="C" aria-pressed="false">Certo</button>
+            <button type="button" class="btn-titulo-anterior btn-previa-resp" data-resposta-previa="E" aria-pressed="false">Errado</button>
+          </div>
+          <div class="capa-previa-feedback" id="capa-previa-feedback" hidden>
+            <p class="capa-previa-fb-status"></p>
+            <p class="capa-previa-fb-texto">
+              A <strong>Súmula Vinculante 11</strong> exige justificativa <strong>por escrito</strong> e comprovação concreta de resistência, fundado receio de fuga ou perigo à integridade física — a gravidade abstrata do delito não autoriza algemas automaticamente.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="capa-bloco" aria-labelledby="sec-titulos">
       <div class="capa-bloco-topo">
         <h2 id="sec-titulos">Navegue por Título da Constituição</h2>
@@ -171,5 +219,6 @@
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
   <script src="{{ asset_url('js/app.js') }}" defer></script>
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
+  <script src="{{ asset_url('js/capa_previa.js') }}" defer></script>
 </body>
 </html>

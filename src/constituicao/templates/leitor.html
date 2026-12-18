@@ -151,6 +151,16 @@
           {% if secao.total_com_ec > 0 %}
           <button type="button" class="btn-filtro-ec" id="btn-filtro-ec" aria-pressed="false">Somente alterados por EC ({{ secao.total_com_ec }})</button>
           {% endif %}
+          <button type="button" class="btn-filtro-ec btn-modo-lacunas" id="btn-modo-lacunas" aria-pressed="false" title="Ocultar prazos, quóruns e exceções para revisão ativa (L)">Modo Lacunas (L)</button>
+        </div>
+        <div class="barra-lacunas" id="barra-lacunas" role="region" aria-label="Controles do Modo Lacunas" hidden>
+          <span class="barra-lacunas-titulo"><strong>Modo Lacunas</strong> · Lei Seca Ativa</span>
+          <span class="barra-lacunas-contador" id="lacunas-contador">Reveladas 0 de 0</span>
+          <div class="barra-lacunas-acoes">
+            <button type="button" class="btn-acao-discreta" id="btn-lacunas-revelar">Revelar todas</button>
+            <button type="button" class="btn-acao-discreta" id="btn-lacunas-reiniciar">Reiniciar</button>
+            <button type="button" class="btn-acao-discreta" id="btn-lacunas-sair">Sair</button>
+          </div>
         </div>
         <div class="leitor-progresso" id="leitor-progresso" data-total-artigos="{{ secao.total_artigos }}" hidden>
           <div class="leitor-progresso-topo">
@@ -246,5 +256,6 @@
   <script src="{{ asset_url('js/grifos.js') }}" defer></script>
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
   <script src="{{ asset_url('js/cronometro.js') }}" defer></script>
+  <script src="{{ asset_url('js/lacunas.js') }}" defer></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 17/12/2026
-**Branch de referência:** `fix/p0-higiene-ux` (sobre `main` `ce6c36c`, PR #37)
+**Branch de referência:** `feat/s8-concursos-lacunas-trilhas` (sobre `main` `616dd33`, PR #38 em produção)
 
 ## Concluído
 
@@ -152,6 +152,15 @@
   - Revisão e versionamento de [PLANO_CONCURSO_IA.md](PLANO_CONCURSO_IA.md) (`S8–S11`, alinhado à ADR-0006, com cotas seguras de flashcards/busca semântica, schemas separados de treino e `Pro+` condicional à tração do Pro).
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **103/103 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
   - Estado verificado em produção antes do deploy da P0: Cloud Run `constituicao-e-o-supremo-00016-l5q` já servindo `schema_version = 4` (snapshot GCS de `2026-12-17T00:08:02Z`), preços Stripe e `STRIPE_WEBHOOK_SECRET` configurados, restando apenas `STRIPE_SECRET_KEY` (modo live) para abrir cobrança.
+
+- **S8 — Quick Wins de Concursos (`Custo de IA = US$ 0,00`, branch `feat/s8-concursos-lacunas-trilhas`):**
+  - **Prévia interativa na capa (`inicio.html` + `static/js/capa_previa.js`):** demonstração real sem login do `Art. 1º · Inciso III` com `Súmula Vinculante 11`, prévia `IA · Auxiliar` e questão clicável no estilo Cebraspe (Certo/Errado), 100% compatível com CSP `'self'` e sem `Set-Cookie`.
+  - **Copy de concursos em `/planos` (`planos.html`):** destaque para Modo Lacunas, Foco Prova, Trilhas Prontas Clonáveis e Alerta *"O que você estudou mudou"*.
+  - **Modo Lacunas (`static/js/lacunas.js` + `leitor.html`):** lei seca ativa 100% client-side (atalho `L`) via `TreeWalker(NodeFilter.SHOW_TEXT)` ocultando prazos/números, quóruns e operadores de exceção/competência com barra de contagem (`Reveladas X de Y`, `Revelar todas`, `Reiniciar`, `Sair`) preservando HTML e grifos intactos.
+  - **Filtro "Foco Prova" e badges de EC (`consultas.py`, `web.py`, `_timeline_ssr.html`, `app.js`):** atalho `Foco Prova` (`?foco_prova=1`, público/cacheável, priorizando vinculantes recentes ou pós-EC com fallback seguro), badge `Anterior à EC X` em julgados anteriores à última emenda e divisor cronológico de EC com wrap limpo em `360px`.
+  - **Trilhas prontas clonáveis (`contas/trilhas_curadas.py`, `modelos.py`, `rotas_painel_conta.py`, `conta.html`, `conta.js`):** 5 trilhas curadas com slugs reais verificados na CF/88, progresso cruzado com `estudados` em `/conta/cadernos` e clonagem como caderno via `POST /api/conta/trilhas/<trilha_id>/clonar` (CSRF + `pode_clonar_trilhas` exclusivo Pro).
+  - **Alerta "O que você estudou mudou" (`servicos_conta.py`, `consultas.py`, `conta.html`):** disparo pós-revisão estendido para dispositivos estudados, grifados e favoritados de assinantes Pro + banner discreto de novidades em `/conta`.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **108/108 testes `unittest`** (incluindo `tests/test_concursos_s8.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

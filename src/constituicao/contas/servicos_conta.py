@@ -225,8 +225,9 @@ def avaliar_alertas_pos_revisao(
     julgado_id: str,
     julgado_titulo: str,
     sintese: str,
+    vinculante: bool = True,
 ) -> int:
-    """Cruza decisão aprovada em `/revisao` com alertas ativos Pro e envia e-mail."""
+    """Cruza decisão aprovada em `/revisao` com alertas ativos e estudo ativo Pro e envia e-mail."""
     slug_norm = _normalizar_texto(dispositivo_slug)
     secao_norm = _normalizar_texto(secao_id)
     corpus = _normalizar_texto(f'{dispositivo_rotulo} {julgado_titulo} {sintese}')
@@ -256,10 +257,28 @@ def avaliar_alertas_pos_revisao(
             if bateu:
                 correspondentes.append(al)
 
-        if not correspondentes:
+        motivos_lista: list[str] = [a.rotulo for a in correspondentes]
+        if vinculante:
+            estudados_slugs = {
+                _normalizar_texto(e.dispositivo_slug) for e in repo.listar_estudados(usuario.uid)
+            }
+            marcacoes_slugs = {
+                _normalizar_texto(m.dispositivo_slug) for m in repo.listar_marcacoes(usuario.uid)
+            }
+            favoritos_slugs = {
+                _normalizar_texto(f.dispositivo_slug) for f in repo.listar_favoritos(usuario.uid)
+            }
+            if slug_norm in estudados_slugs:
+                motivos_lista.append('Dispositivo já estudado por você')
+            if slug_norm in marcacoes_slugs:
+                motivos_lista.append('Dispositivo com grifos seus')
+            if slug_norm in favoritos_slugs:
+                motivos_lista.append('Dispositivo nos seus favoritos')
+
+        if not motivos_lista:
             continue
 
-        motivos = ', '.join(a.rotulo for a in correspondentes)
+        motivos = ', '.join(motivos_lista)
         assunto = f'[STF · Alerta] {julgado_titulo} vinculado a {dispositivo_rotulo}'
         corpo = (
             f'Olá{f", {usuario.nome}" if usuario.nome else ""},\n\n'
