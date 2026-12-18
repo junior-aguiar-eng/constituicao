@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 17/12/2026
-**Branch de referência:** `feat/s9-ia-treino-bancas-panorama` (sobre `main` `71996f5`, PR #39 em produção)
+**Branch de referência:** `feat/s10-flashcards-anki-busca-hibrida` (sobre `main` `3751066`, PR #40 em produção)
 
 ## Concluído
 
@@ -169,6 +169,12 @@
   - **Treino inline, Caderno de Erros e Curadoria (`ia/servico_treino.py`, `ia/rotas_ia.py`, `rotas_painel_conta.py`, `rotas_admin.py`, `static/js/treino_leitor.js`, `conta.html`, `admin.html`):** botão `Treinar este julgado` + seletor de banca + resolução anti-spoiler + `Panorama STF` no leitor; `POST /api/conta/treino/responder`, `/conta/erros` (filtros por banca/status e `PATCH /api/conta/erros/<id>`) com cobertura LGPD completa; botão `Reportar erro na questão` integrado à fila de invalidação de cache em `/admin/ia`; `firestore.rules` atualizada (`erros_treino`, `questoes_ia`, `panoramas_ia`, `questoes_ia_reportes`).
   - **Pré-aquecimento Batch (`ia/preaquecer_cache.py`):** CLI gerando JSONL para Vertex AI Batch Prediction (explicações v2 + treinos) e importador com validação estrita (`max_razao_extensao=1.25`).
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **111/111 testes `unittest`** (incluindo `tests/test_ia_treino_s9.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+
+- **S10 — Flashcards IA (SM-2 / Anki) e Busca Semântica Híbrida (RRF) (branch `feat/s10-flashcards-anki-busca-hibrida`):**
+  - **Flashcards com cota mensal atômica e SM-2 (`contas/modelos.py`, `repositorio*.py`, `ia/schema_estudo_ia.py`, `ia/servico_treino.py`, `ia/rotas_ia.py`, `firestore.rules`):** `FlashcardEstudo`, algoritmo determinístico `aplicar_revisao_sm2()` (`errei`/`dificil`/`bom`/`facil`), `cota_flashcards_mensal` (`2`/`40`/`100`) + `limite_flashcards_ativos` (`20` no Gratuito), `POST /api/ia/flashcards` (a partir de grifos + julgado/dispositivo com estorno em falha), `GET /conta/revisao-flashcards`, `POST /api/conta/flashcards/<id>/revisar`, `DELETE /api/conta/flashcards/<id>`, botão `Gerar Flashcards` em `treino_leitor.js` e cobertura LGPD completa + regra `flashcards` em `firestore.rules`.
+  - **Exportação Anki (`GET /api/conta/flashcards/exportar-anki`):** exclusivo Pro (`pode_exportar_anki`), gerando `.csv` UTF-8 com BOM (`Frente;Verso;Tags`, separador `;`, preservando `{{c1::...}}`).
+  - **Busca Semântica Híbrida (`src/constituicao/embeddings.py`, `web.py`):** pipeline 100% stdlib Python (zero dependência pesada no Docker) gerando índice `.npz` read-only com contexto hierárquico (`Título + Caput + Dispositivo`), modelo configurável via `IA_MODELO_EMBEDDING` (`gemini-embedding-001`), cache LRU de 1.000 queries e fusão *Reciprocal Rank Fusion (RRF)* em `GET /api/busca?q=...&modo=hibrido` (exigindo login + `cota_busca_semantica_mensal`), preservando `GET /api/busca` FTS5 100% pública, anônima e sem `Set-Cookie`.
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **114/114 testes `unittest`** (incluindo `tests/test_s10_flashcards_busca.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

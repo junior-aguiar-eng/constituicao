@@ -9,13 +9,18 @@ from flask import Flask, Response, jsonify, request
 
 from ..contas.auth_firebase import sincronizar_usuario_login
 from ..contas.modelos import calcular_direitos_plano, competencia_utc
-from ..contas.repositorio import CircuitBreakerIAError, CotaIAEsgotadaError
+from ..contas.repositorio import (
+    CircuitBreakerIAError,
+    CotaIAEsgotadaError,
+    LimitePlanoExcedidoError,
+)
 from ..contas.rotas_conta import GerenciadorSessaoFirebase, _validar_csrf_sessao
 from .cliente_gemini import (
     ClienteGeminiError,
     ClienteGeminiProtocol,
     ClienteGeminiVertex,
 )
+from .schema_estudo_ia import ContextoFlashcardsIA
 from .schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
 from .schema_treino import BANCAS_VALIDAS
 from .servico_explicacao import (
@@ -24,6 +29,7 @@ from .servico_explicacao import (
     carregar_contexto_julgado,
 )
 from .servico_treino import (
+    ServicoFlashcardsIA,
     ServicoPanoramaIA,
     ServicoTreinoIA,
     carregar_contexto_panorama,
@@ -444,3 +450,134 @@ def registrar_rotas_ia(
                 502,
             )
         return jsonify(resultado), 200
+
+    @app.post('/api/ia/flashcards')
+    def api_ia_flashcards() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre ou crie sua conta gratuita para gerar flashcards com IA.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        dispositivo_id = str(corpo.get('dispositivo_id') or '').strip()
+        julgado_raw = corpo.get('julgado_id')
+        julgado_id = str(julgado_raw).strip() if julgado_raw else None
+        usar_grifos = bool(corpo.get('usar_grifos', True))
+        caderno_raw = corpo.get('caderno_id')
+        caderno_id = str(caderno_raw).strip() if caderno_raw else None
+        if not dispositivo_id:
+            return jsonify({'erro': 'Campo dispositivo_id é obrigatório.', 'codigo': 400}), 400
+
+        ctx_tr = carregar_contexto_treino(dispositivo_id, julgado_id, caminho_banco=db_path())
+        if ctx_tr is None:
+            return (
+                jsonify({'erro': 'Dispositivo ou julgado não encontrado.', 'codigo': 404}),
+                404,
+            )
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+
+        grifos_textos: list[str] = []
+        if usar_grifos:
+            grifos_textos = [
+                m.texto_selecionado
+                for m in repo.listar_marcacoes(usuario.uid)
+                if m.dispositivo_slug == ctx_tr.dispositivo_slug
+            ]
+
+        ctx_fc = ContextoFlashcardsIA(
+            dispositivo_id=ctx_tr.dispositivo_id,
+            dispositivo_slug=ctx_tr.dispositivo_slug,
+            dispositivo_rotulo=ctx_tr.dispositivo_rotulo,
+            dispositivo_texto=ctx_tr.dispositivo_texto,
+            julgado_id=ctx_tr.julgado_id,
+            titulo_julgado=ctx_tr.titulo_julgado,
+            sintese_julgado=ctx_tr.sintese,
+            vinculante=ctx_tr.vinculante,
+            grifos_textos=grifos_textos,
+        )
+        limite_global = int(
+            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+        )
+        servico = ServicoFlashcardsIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_mes=limite_global,
+        )
+        try:
+            resultado = servico.gerar_e_salvar(
+                usuario=usuario, direitos=direitos, ctx=ctx_fc, caderno_id=caderno_id
+            )
+        except LimitePlanoExcedidoError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 403,
+                        'requer_pro': not direitos.eh_pro,
+                        'url_planos': '/planos',
+                    }
+                ),
+                403,
+            )
+        except CotaIAEsgotadaError as exc:
+            uso_atual = repo.obter_uso_ia_tipo(
+                usuario.uid, competencia_utc(), 'flashcards', limite=direitos.cota_flashcards_mensal
+            )
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 429,
+                        'requer_pro': not direitos.eh_pro,
+                        'url_planos': '/planos',
+                        'uso_flashcards': uso_atual.to_dict(),
+                    }
+                ),
+                429,
+            )
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de novas gerações atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except (ClienteGeminiError, ValueError) as exc:
+            app.logger.warning('Falha ao gerar flashcards IA (%s): %s', dispositivo_id, exc)
+            return (
+                jsonify(
+                    {
+                        'erro': 'Não foi possível gerar os flashcards agora. '
+                        'Nenhum crédito foi descontado da sua cota.',
+                        'codigo': 502,
+                    }
+                ),
+                502,
+            )
+        return jsonify(resultado), 201

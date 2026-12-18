@@ -2814,3 +2814,18 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   line-height: 1.48;
   color: var(--suave);
 }
+
+/* --- Etapa S10: Flashcards SM-2 --- */
+.conta-fc-frente { font-size: .92rem; line-height: 1.5; color: var(--texto); }
+.conta-fc-verso-wrap {
+  padding: .75rem .85rem;
+  border-radius: .5rem;
+  border: 1px solid var(--linha-forte);
+  border-left: 3px solid var(--verde-escuro);
+  background: var(--papel-suave);
+  display: grid;
+  gap: .6rem;
+}
+.conta-fc-verso-wrap[hidden] { display: none; }
+.conta-fc-verso { font-size: .88rem; line-height: 1.5; color: var(--suave); }
+.conta-fc-botoes-sm2 { display: flex; flex-wrap: wrap; gap: .45rem; }

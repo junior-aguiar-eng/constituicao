@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -155,3 +155,76 @@ def validar_e_montar_panorama(
         'modelo': modelo,
         'versao_template': VERSAO_TEMPLATE_PANORAMA,
     }
+
+
+SYSTEM_INSTRUCTION_FLASHCARDS = (
+    'Você é um especialista em revisão espaçada (Anki / SM-2) para Direito Constitucional.\n'
+    'Sua tarefa é gerar de 3 a 5 flashcards atômicos, curtos e de alta retenção a partir do '
+    'dispositivo da CF/88, dos grifos do estudante e/ou do julgado oficial do STF fornecidos.\n\n'
+    'Regras obrigatórias:\n'
+    '1. Grounding fechado: use apenas o conteúdo fornecido na entrada.\n'
+    '2. Cada card testa um único conceito (prazo, quórum, exceção, competência ou tese STF).\n'
+    '3. Nos cards do tipo `omissao_cloze`, use exatamente a sintaxe Anki `{{c1::termo}}` na '
+    'frente e a explicação curta no verso.\n'
+    '4. Jamais atribua efeito vinculante a precedente indicado como não vinculante.'
+)
+
+
+@dataclasses.dataclass(slots=True)
+class ContextoFlashcardsIA:
+    dispositivo_id: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    dispositivo_texto: str
+    julgado_id: str | None = None
+    titulo_julgado: str | None = None
+    sintese_julgado: str = ''
+    vinculante: bool = True
+    grifos_textos: list[str] = dataclasses.field(default_factory=list)
+
+
+class FlashcardModelo(BaseModel):
+    tipo: Literal['pergunta_resposta', 'omissao_cloze']
+    frente: str = Field(min_length=12, max_length=420)
+    verso: str = Field(min_length=8, max_length=520)
+
+
+class SaidaFlashcardsIA(BaseModel):
+    cards: list[FlashcardModelo] = Field(min_length=3, max_length=5)
+
+
+def montar_prompt_flashcards(ctx: ContextoFlashcardsIA) -> str:
+    linhas = [
+        f'Dispositivo constitucional: {ctx.dispositivo_rotulo}',
+        f'Texto oficial:\n{ctx.dispositivo_texto.strip()}',
+    ]
+    if ctx.grifos_textos:
+        linhas.append('\nTrechos grifados pelo estudante (priorize estes pontos):')
+        for g in ctx.grifos_textos[:6]:
+            linhas.append(f'- "{g.strip()}"')
+    if ctx.julgado_id and ctx.titulo_julgado:
+        forca = 'Vinculante' if ctx.vinculante else 'Não vinculante (persuasivo)'
+        linhas.append(f'\nJulgado STF ({forca}): {ctx.titulo_julgado}')
+        if ctx.sintese_julgado:
+            linhas.append(f'Síntese oficial: {ctx.sintese_julgado.strip()}')
+    return '\n'.join(linhas)
+
+
+def validar_flashcards_ia(
+    ctx: ContextoFlashcardsIA,
+    saida: SaidaFlashcardsIA,
+) -> list[dict[str, str]]:
+    textos: list[str] = []
+    cards_out: list[dict[str, str]] = []
+    for c in saida.cards:
+        frente = c.frente.strip()
+        verso = c.verso.strip()
+        if c.tipo == 'omissao_cloze' and '{{c1::' not in frente:
+            raise ValueError('Flashcard omissao_cloze deve conter marcação {{c1::...}} na frente.')
+        textos.extend([frente, verso])
+        cards_out.append({'tipo': c.tipo, 'frente': frente, 'verso': verso})
+    if not ctx.vinculante and RE_ALUCINACAO_VINCULANTE.search(' '.join(textos)):
+        raise ValueError(
+            'Flashcards rejeitados: atribuíram efeito vinculante a precedente não vinculante.'
+        )
+    return cards_out

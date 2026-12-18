@@ -15,6 +15,7 @@ from .modelos import (
     EventoStripe,
     ExplicacaoIACache,
     Favorito,
+    FlashcardEstudo,
     ItemCaderno,
     Marcacao,
     Nota,
@@ -120,6 +121,7 @@ class RepositorioFirestore:
             'cadernos',
             'estudo_diario',
             'erros_treino',
+            'flashcards',
         ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
@@ -852,3 +854,43 @@ class RepositorioFirestore:
         self._db.collection('questoes_ia_reportes').document(reporte_id).set(
             {'status': 'resolvido'}, merge=True
         )
+
+    def listar_flashcards(
+        self, uid: str, *, caderno_id: str | None = None
+    ) -> list[FlashcardEstudo]:
+        docs = self._ref_usuario(uid).collection('flashcards').stream()
+        itens = [FlashcardEstudo.from_dict(d.to_dict() or {}) for d in docs]
+        if caderno_id:
+            itens = [c for c in itens if c.caderno_id == caderno_id]
+        itens.sort(key=lambda c: (c.proxima_revisao_em, c.criado_em))
+        return itens
+
+    def obter_flashcard(self, uid: str, card_id: str) -> FlashcardEstudo | None:
+        snap = self._ref_usuario(uid).collection('flashcards').document(card_id).get()
+        if not snap.exists:
+            return None
+        return FlashcardEstudo.from_dict(snap.to_dict() or {})
+
+    def salvar_flashcards(
+        self, uid: str, cards: list[FlashcardEstudo], *, limite_ativos: int | None
+    ) -> list[FlashcardEstudo]:
+        col = self._ref_usuario(uid).collection('flashcards')
+        if limite_ativos is not None:
+            existentes = sum(1 for _ in col.stream())
+            if existentes + len(cards) > limite_ativos:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite_ativos} flashcards ativos do plano gratuito atingido.'
+                )
+        for c in cards:
+            col.document(c.id).set(c.to_dict())
+        return cards
+
+    def atualizar_flashcard(self, uid: str, card: FlashcardEstudo) -> FlashcardEstudo:
+        doc_ref = self._ref_usuario(uid).collection('flashcards').document(card.id)
+        if not doc_ref.get().exists:
+            raise RecursoNaoEncontradoError('Flashcard não encontrado.')
+        doc_ref.set(card.to_dict())
+        return card
+
+    def remover_flashcard(self, uid: str, card_id: str) -> None:
+        self._ref_usuario(uid).collection('flashcards').document(card_id).delete()
