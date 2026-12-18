@@ -360,4 +360,46 @@
       }
     });
   });
+
+  document.querySelectorAll('[data-mostrar-verso]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.mostrarVerso;
+      const box = document.querySelector(`[data-fc-verso="${CSS.escape(id)}"]`);
+      if (box) {
+        box.hidden = false;
+        btn.hidden = true;
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-revisar-fc]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.revisarFc;
+      const qualidade = btn.dataset.qualidade;
+      if (!id || !qualidade) return;
+      btn.disabled = true;
+      try {
+        await apiJson(`/api/conta/flashcards/${encodeURIComponent(id)}/revisar`, 'POST', {
+          qualidade,
+        });
+        window.location.reload();
+      } catch (err) {
+        btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-remover-flashcard]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.removerFlashcard;
+      if (!id) return;
+      try {
+        await apiJson(`/api/conta/flashcards/${encodeURIComponent(id)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
 })();

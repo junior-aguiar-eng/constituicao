@@ -56,6 +56,7 @@
             <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
             <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
             <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ erros_treino|length }})</a>
+            <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards ({{ flashcards|length }})</a>
             <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
           </div>
         </div>
@@ -619,6 +620,61 @@
         </ul>
         {% else %}
         <p class="conta-vazio">Nenhuma questão errada registrada ainda. Use o botão <strong>Treinar este julgado</strong> na linha do tempo do leitor para praticar por banca.</p>
+        {% endif %}
+      </section>
+
+      {% elif aba_ativa == 'flashcards' %}
+      <section class="conta-secao">
+        <div class="conta-secao-topo">
+          <div>
+            <p class="leitor-kicker">Revisão Espaçada · Algoritmo SM-2</p>
+            <h2>Flashcards e Exportação Anki</h2>
+          </div>
+          <div class="conta-topo-acoes">
+            <span class="conta-badge-limite">
+              {{ flashcards_pendentes|length }} para revisar hoje · {{ flashcards|length }}{% if direitos.limite_flashcards_ativos %} de {{ direitos.limite_flashcards_ativos }}{% endif %} ativos
+            </span>
+            {% if direitos.pode_exportar_anki %}
+            <a href="{{ url_for('api_conta_exportar_anki') }}" class="btn-titulo-anterior">Exportar Anki (.csv) ↓</a>
+            {% else %}
+            <a href="{{ url_for('pagina_planos') }}" class="btn-acao-discreta">Exportar Anki (Plano Pro) →</a>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if flashcards %}
+        <ul class="conta-lista-cards" id="lista-flashcards">
+          {% for fc in flashcards %}
+          <li class="conta-item-card coluna conta-fc-card" data-card-id="{{ fc.id }}">
+            <div class="conta-item-cabecalho">
+              <div>
+                <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fc.dispositivo_slug) }}{% if fc.julgado_id %}?julgado={{ fc.julgado_id }}{% endif %}" class="conta-item-titulo">
+                  {{ fc.dispositivo_rotulo }}
+                </a>
+                <p class="conta-item-meta">
+                  Tipo: <code>{{ fc.tipo }}</code> · Próxima revisão: <strong>{{ fc.proxima_revisao_em }}</strong> · Intervalo: {{ fc.intervalo_dias }}d · Repetições: {{ fc.repeticoes }}
+                </p>
+              </div>
+              <button type="button" class="btn-acao-discreta" data-remover-flashcard="{{ fc.id }}">Excluir</button>
+            </div>
+            <p class="conta-fc-frente"><strong>Frente:</strong> {{ fc.frente }}</p>
+            <div class="conta-fc-verso-wrap" data-fc-verso="{{ fc.id }}" hidden>
+              <p class="conta-fc-verso"><strong>Verso:</strong> {{ fc.verso }}</p>
+              <div class="conta-fc-botoes-sm2" role="group" aria-label="Avaliar dificuldade SM-2">
+                <button type="button" class="btn-acao-discreta" data-revisar-fc="{{ fc.id }}" data-qualidade="errei">Errei (1d)</button>
+                <button type="button" class="btn-acao-discreta" data-revisar-fc="{{ fc.id }}" data-qualidade="dificil">Difícil</button>
+                <button type="button" class="btn-acao-discreta" data-revisar-fc="{{ fc.id }}" data-qualidade="bom">Bom</button>
+                <button type="button" class="btn-acao-discreta" data-revisar-fc="{{ fc.id }}" data-qualidade="facil">Fácil</button>
+              </div>
+            </div>
+            <div>
+              <button type="button" class="btn-titulo-anterior" data-mostrar-verso="{{ fc.id }}">Mostrar verso</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="conta-vazio">Nenhum flashcard gerado ainda. Abra um julgado no leitor e clique em <strong>Gerar Flashcards</strong> para criar cards a partir dos seus grifos e precedentes.</p>
         {% endif %}
       </section>
 

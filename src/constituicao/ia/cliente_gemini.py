@@ -8,10 +8,15 @@ from typing import Any, Protocol, TypeVar
 from pydantic import BaseModel
 
 from .schema_estudo_ia import (
+    SYSTEM_INSTRUCTION_FLASHCARDS,
     SYSTEM_INSTRUCTION_PANORAMA,
+    ContextoFlashcardsIA,
     ContextoPanoramaIA,
+    FlashcardModelo,
     PrecedentePanoramaItem,
+    SaidaFlashcardsIA,
     SaidaPanoramaDispositivo,
+    montar_prompt_flashcards,
     montar_prompt_panorama,
 )
 from .schema_explicacao import (
@@ -63,6 +68,7 @@ class ClienteGeminiProtocol(Protocol):
     def gerar_explicacao(self, ctx: ContextoJulgadoIA) -> ResultadoGeracaoIA: ...
     def gerar_treino(self, ctx: ContextoTreinoIA, banca: str) -> ResultadoGeracaoIA: ...
     def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA: ...
+    def gerar_flashcards(self, ctx: ContextoFlashcardsIA) -> ResultadoGeracaoIA: ...
 
 
 class ClienteGeminiVertex:
@@ -189,6 +195,13 @@ class ClienteGeminiVertex:
             prompt=montar_prompt_panorama(ctx),
             system_instruction=SYSTEM_INSTRUCTION_PANORAMA,
             schema_cls=SaidaPanoramaDispositivo,
+        )
+
+    def gerar_flashcards(self, ctx: ContextoFlashcardsIA) -> ResultadoGeracaoIA:
+        return self._gerar_estruturado(
+            prompt=montar_prompt_flashcards(ctx),
+            system_instruction=SYSTEM_INSTRUCTION_FLASHCARDS,
+            schema_cls=SaidaFlashcardsIA,
         )
 
 
@@ -457,4 +470,44 @@ class ClienteGeminiMemoria:
             modelo=self._modelo,
             tokens_entrada=860,
             tokens_saida=510,
+        )
+
+    def gerar_flashcards(self, ctx: ContextoFlashcardsIA) -> ResultadoGeracaoIA:
+        self.total_chamadas += 1
+        if self.falhar_proxima:
+            self.falhar_proxima = False
+            raise ClienteGeminiError('Falha simulada na Vertex AI.')
+
+        alvo = ctx.titulo_julgado or ctx.dispositivo_rotulo
+        trecho = ctx.grifos_textos[0][:80] if ctx.grifos_textos else ctx.dispositivo_rotulo
+        saida = SaidaFlashcardsIA(
+            cards=[
+                FlashcardModelo(
+                    tipo='pergunta_resposta',
+                    frente=f'Qual o núcleo constitucional do {ctx.dispositivo_rotulo} ({alvo})?',
+                    verso=(
+                        f'Fixa diretriz oficial aplicável a {ctx.dispositivo_rotulo}, '
+                        'devendo ser observada conforme o registro do STF.'
+                    ),
+                ),
+                FlashcardModelo(
+                    tipo='omissao_cloze',
+                    frente=f'Em {ctx.dispositivo_rotulo}, destaque-se: {{{{c1::{trecho}}}}}.',
+                    verso=f'Ponto central extraído de {ctx.dispositivo_rotulo} ({alvo}).',
+                ),
+                FlashcardModelo(
+                    tipo='pergunta_resposta',
+                    frente=f'Em provas de concurso, qual cuidado principal em {alvo}?',
+                    verso=(
+                        'Distinguir a regra geral das exceções e verificar a força do precedente '
+                        'no texto constitucional vigente.'
+                    ),
+                ),
+            ]
+        )
+        return ResultadoGeracaoIA(
+            saida=saida,
+            modelo=self._modelo,
+            tokens_entrada=540,
+            tokens_saida=360,
         )

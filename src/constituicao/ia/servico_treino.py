@@ -12,6 +12,7 @@ from ..contas.modelos import (
     CacheGenericoIA,
     DireitosPlano,
     ErroTreino,
+    FlashcardEstudo,
     ReporteQuestaoIA,
     Usuario,
     competencia_utc,
@@ -21,10 +22,12 @@ from ..db import conectar
 from .cliente_gemini import ClienteGeminiError, ClienteGeminiProtocol
 from .schema_estudo_ia import (
     VERSAO_TEMPLATE_PANORAMA,
+    ContextoFlashcardsIA,
     ContextoPanoramaIA,
     chave_cache_panorama,
     gerar_hash_panorama,
     validar_e_montar_panorama,
+    validar_flashcards_ia,
 )
 from .schema_treino import (
     BANCAS_VALIDAS,
@@ -525,4 +528,112 @@ class ServicoPanoramaIA:
             'uso_panorama': uso_atual.to_dict(),
             'ja_desbloqueado': ja_desbloqueado,
             'cache_hit': False,
+        }
+
+
+class ServicoFlashcardsIA:
+    """Gera flashcards privados (dos grifos/dispositivo/julgado) com cota mensal atômica (S10)."""
+
+    def __init__(
+        self,
+        *,
+        repo: RepositorioContas,
+        cliente_gemini: ClienteGeminiProtocol | None,
+        limite_global_mes: int = LIMITE_GLOBAL_IA_PADRAO,
+    ) -> None:
+        self._repo = repo
+        self._cliente = cliente_gemini
+        self._limite_global_mes = max(1, int(limite_global_mes))
+
+    def gerar_e_salvar(
+        self,
+        *,
+        usuario: Usuario,
+        direitos: DireitosPlano,
+        ctx: ContextoFlashcardsIA,
+        caderno_id: str | None = None,
+    ) -> dict[str, Any]:
+        comp = competencia_utc()
+        chave_op = f'fc-{secrets.token_hex(6)}'
+
+        existentes = self._repo.listar_flashcards(usuario.uid)
+        if (
+            direitos.limite_flashcards_ativos is not None
+            and len(existentes) >= direitos.limite_flashcards_ativos
+        ):
+            from ..contas.repositorio import LimitePlanoExcedidoError
+
+            raise LimitePlanoExcedidoError(
+                f'Limite de {direitos.limite_flashcards_ativos} flashcards ativos do plano '
+                'gratuito atingido.'
+            )
+
+        uso_atual, _ = self._repo.reservar_cota_ia_tipo(
+            usuario.uid, comp, chave_op, 'flashcards', limite=direitos.cota_flashcards_mensal
+        )
+
+        if self._cliente is None:
+            self._repo.estornar_cota_ia_tipo(
+                usuario.uid, comp, chave_op, 'flashcards', limite=direitos.cota_flashcards_mensal
+            )
+            raise ClienteGeminiError('Camada de IA não configurada neste ambiente.')
+
+        try:
+            self._repo.registrar_geracao_ia_global(
+                comp,
+                limite_global=self._limite_global_mes,
+                tokens_entrada=0,
+                tokens_saida=0,
+            )
+        except Exception:
+            self._repo.estornar_cota_ia_tipo(
+                usuario.uid, comp, chave_op, 'flashcards', limite=direitos.cota_flashcards_mensal
+            )
+            raise
+
+        try:
+            res = self._cliente.gerar_flashcards(ctx)
+            cards_dicts = validar_flashcards_ia(ctx, res.saida)
+            cards_objs = [
+                FlashcardEstudo(
+                    id=f'fc-{secrets.token_hex(6)}',
+                    frente=c['frente'],
+                    verso=c['verso'],
+                    tipo=c['tipo'],
+                    dispositivo_slug=ctx.dispositivo_slug,
+                    dispositivo_rotulo=ctx.dispositivo_rotulo,
+                    julgado_id=ctx.julgado_id,
+                    caderno_id=caderno_id,
+                )
+                for c in cards_dicts
+            ]
+            # Ajusta para não estourar limite_ativos do gratuito em lote parcial
+            if direitos.limite_flashcards_ativos is not None:
+                vagas = max(0, direitos.limite_flashcards_ativos - len(existentes))
+                cards_objs = cards_objs[:vagas]
+            salvos = self._repo.salvar_flashcards(
+                usuario.uid, cards_objs, limite_ativos=direitos.limite_flashcards_ativos
+            )
+            with contextlib.suppress(Exception):
+                self._repo.concluir_geracao_ia_global(
+                    comp,
+                    tokens_entrada=res.tokens_entrada,
+                    tokens_saida=res.tokens_saida,
+                    falhou=False,
+                )
+        except Exception as exc:
+            tok_in = int(getattr(exc, 'tokens_entrada', 0) or 0)
+            tok_out = int(getattr(exc, 'tokens_saida', 0) or 0)
+            with contextlib.suppress(Exception):
+                self._repo.concluir_geracao_ia_global(
+                    comp, tokens_entrada=tok_in, tokens_saida=tok_out, falhou=True
+                )
+            self._repo.estornar_cota_ia_tipo(
+                usuario.uid, comp, chave_op, 'flashcards', limite=direitos.cota_flashcards_mensal
+            )
+            raise
+
+        return {
+            'cards': [c.to_dict() for c in salvos],
+            'uso_flashcards': uso_atual.to_dict(),
         }

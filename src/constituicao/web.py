@@ -61,6 +61,11 @@ from .contas.servicos_conta import (
     obter_notificador_alertas_env,
 )
 from .db import SchemaIncompativelError, caminho_banco_padrao
+from .embeddings import (
+    IndiceVetorialReadOnly,
+    ProvedorEmbeddingVertex,
+    fundir_rrf,
+)
 from .ia.rotas_ia import GerenciadorIAExplicacao, registrar_rotas_ia
 from .ia.schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
 from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
@@ -1312,9 +1317,27 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             resp.headers['Cache-Control'] = 'private, no-store'
         return resp
 
+    _indice_vetorial_cache: dict[str, IndiceVetorialReadOnly | None] = {}
+
+    def _obter_indice_vetorial() -> IndiceVetorialReadOnly | None:
+        injetado = app.config.get('EMBEDDINGS_INDICE')
+        if injetado is not None:
+            return injetado
+        caminho_cfg = app.config.get('EMBEDDINGS_PATH') or os.environ.get(
+            'CONSTITUICAO_EMBEDDINGS_PATH', ''
+        )
+        if not caminho_cfg:
+            return None
+        chave = str(caminho_cfg)
+        if chave not in _indice_vetorial_cache:
+            arq = Path(chave)
+            _indice_vetorial_cache[chave] = IndiceVetorialReadOnly(arq) if arq.is_file() else None
+        return _indice_vetorial_cache[chave]
+
     @app.get('/api/busca')
     def api_busca() -> tuple[Response, int] | Response:
         q = (request.args.get('q') or '').strip()
+        modo = (request.args.get('modo') or 'fts5').strip().lower()
         if len(q) > 200:
             return jsonify(
                 {'erro': "Parâmetro 'q' excede o limite de 200 caracteres.", 'codigo': 400}
@@ -1325,13 +1348,89 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         except ValueError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
 
+        if modo != 'hibrido' or len(q.split()) < 3:
+            resultado = buscar_global(
+                q,
+                limite_dispositivos=lim_disp,
+                limite_julgados=lim_julg,
+                caminho_banco=db_path(),
+            )
+            return jsonify(resultado)
+
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            resp_401 = jsonify(
+                {
+                    'erro': 'A busca semântica por caso concreto exige conta autenticada.',
+                    'codigo': 401,
+                    'requer_login': True,
+                    'url_entrar': '/entrar',
+                }
+            )
+            resp_401.headers['Cache-Control'] = 'private, no-store'
+            return resp_401, 401
+
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        from .contas.modelos import competencia_utc
+        from .contas.repositorio import CotaIAEsgotadaError
+
+        comp = competencia_utc()
+        chave_q = f'q-{q.lower()[:80]}'
+        try:
+            uso_sem, _ = repo.reservar_cota_ia_tipo(
+                usuario.uid,
+                comp,
+                chave_q,
+                'busca_semantica',
+                limite=direitos.cota_busca_semantica_mensal,
+            )
+        except CotaIAEsgotadaError as exc:
+            resp_429 = jsonify(
+                {
+                    'erro': str(exc),
+                    'codigo': 429,
+                    'requer_pro': not direitos.eh_pro,
+                    'url_planos': '/planos',
+                }
+            )
+            resp_429.headers['Cache-Control'] = 'private, no-store'
+            return resp_429, 429
+
         resultado = buscar_global(
             q,
-            limite_dispositivos=lim_disp,
+            limite_dispositivos=30,
             limite_julgados=lim_julg,
             caminho_banco=db_path(),
         )
-        return jsonify(resultado)
+        indice = _obter_indice_vetorial()
+        provedor = app.config.get('EMBEDDINGS_PROVEDOR')
+        if provedor is None and indice is not None:
+            proj = str(app.config.get('IA_VERTEX_PROJECT') or '').strip()
+            if proj:
+                provedor = ProvedorEmbeddingVertex(project=proj)
+
+        if indice is not None and provedor is not None:
+            vec_hits = indice.buscar(q, provedor=provedor, top_k=30)
+            resultado['dispositivos'] = fundir_rrf(
+                resultado.get('dispositivos') or [], vec_hits, k=60, limite=lim_disp
+            )
+            resultado['modo_efetivo'] = 'hibrido'
+        else:
+            resultado['dispositivos'] = (resultado.get('dispositivos') or [])[:lim_disp]
+            resultado['modo_efetivo'] = 'fts5_fallback'
+
+        resultado['uso_busca_semantica'] = uso_sem.to_dict()
+        resp = jsonify(resultado)
+        resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
 
     # --- Camada 2: Painel Editorial Protegido (/revisao e /api/revisao/*) ---
 

@@ -43,6 +43,14 @@ COTA_PANORAMA_GRATUITO_PADRAO = 2
 COTA_PANORAMA_PRO_PADRAO = 60
 COTA_PANORAMA_B2B_PADRAO = 150
 
+COTA_FLASHCARDS_GRATUITO_PADRAO = 2
+COTA_FLASHCARDS_PRO_PADRAO = 40
+COTA_FLASHCARDS_B2B_PADRAO = 100
+LIMITE_FLASHCARDS_ATIVOS_GRATUITO = 20
+
+COTA_BUSCA_SEMANTICA_GRATUITO_PADRAO = 20
+COTA_BUSCA_SEMANTICA_PRO_PADRAO = 500
+
 RE_COMPETENCIA = re.compile(r'^(\d{4})-(0[1-9]|1[0-2])$')
 
 
@@ -168,6 +176,10 @@ class DireitosPlano:
     pode_clonar_trilhas: bool = False
     cota_treino_mensal: int = COTA_TREINO_GRATUITO_PADRAO
     cota_panorama_mensal: int = COTA_PANORAMA_GRATUITO_PADRAO
+    cota_flashcards_mensal: int = COTA_FLASHCARDS_GRATUITO_PADRAO
+    limite_flashcards_ativos: int | None = LIMITE_FLASHCARDS_ATIVOS_GRATUITO
+    cota_busca_semantica_mensal: int = COTA_BUSCA_SEMANTICA_GRATUITO_PADRAO
+    pode_exportar_anki: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         dados = dataclasses.asdict(self)
@@ -232,6 +244,12 @@ def calcular_direitos_plano(
             cota_panorama_mensal=(
                 COTA_PANORAMA_B2B_PADRAO if usuario.plano == 'b2b' else COTA_PANORAMA_PRO_PADRAO
             ),
+            cota_flashcards_mensal=(
+                COTA_FLASHCARDS_B2B_PADRAO if usuario.plano == 'b2b' else COTA_FLASHCARDS_PRO_PADRAO
+            ),
+            limite_flashcards_ativos=None,
+            cota_busca_semantica_mensal=COTA_BUSCA_SEMANTICA_PRO_PADRAO,
+            pode_exportar_anki=True,
         )
 
     return DireitosPlano(
@@ -250,6 +268,10 @@ def calcular_direitos_plano(
         pode_clonar_trilhas=False,
         cota_treino_mensal=COTA_TREINO_GRATUITO_PADRAO,
         cota_panorama_mensal=COTA_PANORAMA_GRATUITO_PADRAO,
+        cota_flashcards_mensal=COTA_FLASHCARDS_GRATUITO_PADRAO,
+        limite_flashcards_ativos=LIMITE_FLASHCARDS_ATIVOS_GRATUITO,
+        cota_busca_semantica_mensal=COTA_BUSCA_SEMANTICA_GRATUITO_PADRAO,
+        pode_exportar_anki=False,
     )
 
 
@@ -936,3 +958,109 @@ class ReporteQuestaoIA:
             status=str(dados.get('status') or 'aberto'),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
         )
+
+
+TIPOS_FLASHCARD_VALIDOS: frozenset[str] = frozenset({'pergunta_resposta', 'omissao_cloze'})
+QUALIDADES_SM2: dict[str, int] = {'errei': 1, 'dificil': 3, 'bom': 4, 'facil': 5}
+
+
+@dataclasses.dataclass(slots=True)
+class FlashcardEstudo:
+    """Flashcard privado com parâmetros SM-2 (`usuarios/{uid}/flashcards/{card_id}`)."""
+
+    id: str
+    frente: str
+    verso: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    tipo: str = 'pergunta_resposta'
+    julgado_id: str | None = None
+    caderno_id: str | None = None
+    facilidade: float = 2.5
+    intervalo_dias: int = 0
+    repeticoes: int = 0
+    proxima_revisao_em: str = dataclasses.field(default_factory=data_hoje_iso)
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.frente = self.frente.strip()[:600]
+        self.verso = self.verso.strip()[:900]
+        self.dispositivo_slug = self.dispositivo_slug.strip()
+        self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
+        self.tipo = self.tipo.strip().lower()
+        if self.tipo not in TIPOS_FLASHCARD_VALIDOS:
+            raise ValueError(f"Tipo de flashcard inválido: '{self.tipo}'.")
+        if not self.frente or not self.verso:
+            raise ValueError('Frente e verso do flashcard são obrigatórios.')
+        self.facilidade = max(1.3, round(float(self.facilidade or 2.5), 2))
+        self.intervalo_dias = max(0, int(self.intervalo_dias or 0))
+        self.repeticoes = max(0, int(self.repeticoes or 0))
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> FlashcardEstudo:
+        return cls(
+            id=str(dados['id']),
+            frente=str(dados['frente']),
+            verso=str(dados['verso']),
+            dispositivo_slug=str(dados.get('dispositivo_slug') or ''),
+            dispositivo_rotulo=str(
+                dados.get('dispositivo_rotulo') or dados.get('dispositivo_slug') or ''
+            ),
+            tipo=str(dados.get('tipo') or 'pergunta_resposta'),
+            julgado_id=dados.get('julgado_id'),
+            caderno_id=dados.get('caderno_id'),
+            facilidade=float(dados.get('facilidade') or 2.5),
+            intervalo_dias=int(dados.get('intervalo_dias') or 0),
+            repeticoes=int(dados.get('repeticoes') or 0),
+            proxima_revisao_em=str(dados.get('proxima_revisao_em') or data_hoje_iso()),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
+        )
+
+
+def aplicar_revisao_sm2(
+    card: FlashcardEstudo,
+    qualidade: str,
+    *,
+    hoje: dt.date | None = None,
+) -> FlashcardEstudo:
+    """Aplica o algoritmo determinístico SuperMemo-2 (SM-2) retornando o card atualizado."""
+    chave = qualidade.strip().lower()
+    if chave not in QUALIDADES_SM2:
+        raise ValueError(
+            f"Qualidade SM-2 inválida: '{qualidade}'. Use errei, dificil, bom ou facil."
+        )
+    q = QUALIDADES_SM2[chave]
+    ref = hoje or dt.datetime.now(dt.UTC).date()
+
+    ef = float(card.facilidade)
+    reps = int(card.repeticoes)
+    intervalo = int(card.intervalo_dias)
+
+    if q < 3:
+        reps = 0
+        intervalo = 1
+        ef = max(1.3, round(ef - 0.2, 2))
+    else:
+        ef = max(1.3, round(ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)), 2))
+        if reps == 0:
+            intervalo = 3 if chave == 'facil' else 1
+        elif reps == 1:
+            intervalo = 6
+        else:
+            fator = 0.85 if chave == 'dificil' else (1.15 if chave == 'facil' else 1.0)
+            intervalo = max(1, round(intervalo * ef * fator))
+        reps += 1
+
+    prox_data = (ref + dt.timedelta(days=intervalo)).isoformat()
+    card.facilidade = ef
+    card.repeticoes = reps
+    card.intervalo_dias = intervalo
+    card.proxima_revisao_em = prox_data
+    card.atualizado_em = agora_utc_iso()
+    return card

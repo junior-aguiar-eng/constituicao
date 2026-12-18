@@ -16,6 +16,7 @@ from .modelos import (
     EventoStripe,
     ExplicacaoIACache,
     Favorito,
+    FlashcardEstudo,
     ItemCaderno,
     Marcacao,
     Nota,
@@ -203,6 +204,16 @@ class RepositorioContas(Protocol):
     def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]: ...
     def resolver_reporte_questao(self, reporte_id: str) -> None: ...
 
+    def listar_flashcards(
+        self, uid: str, *, caderno_id: str | None = None
+    ) -> list[FlashcardEstudo]: ...
+    def obter_flashcard(self, uid: str, card_id: str) -> FlashcardEstudo | None: ...
+    def salvar_flashcards(
+        self, uid: str, cards: list[FlashcardEstudo], *, limite_ativos: int | None
+    ) -> list[FlashcardEstudo]: ...
+    def atualizar_flashcard(self, uid: str, card: FlashcardEstudo) -> FlashcardEstudo: ...
+    def remover_flashcard(self, uid: str, card_id: str) -> None: ...
+
     def registrar_geracao_ia_global(
         self,
         competencia: str,
@@ -267,6 +278,7 @@ class RepositorioMemoria:
         self._cadernos: dict[str, dict[str, Caderno]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
+        self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
         self._uso_ia_tipos: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._cache_ia: dict[str, ExplicacaoIACache] = {}
@@ -331,6 +343,7 @@ class RepositorioMemoria:
             self._cadernos.pop(uid, None)
             self._estudo_diario.pop(uid, None)
             self._erros_treino.pop(uid, None)
+            self._flashcards.pop(uid, None)
             for chave in [k for k in self._uso_ia_tipos if k[0] == uid]:
                 self._uso_ia_tipos.pop(chave, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
@@ -934,3 +947,46 @@ class RepositorioMemoria:
             rep = self._reportes_questoes.get(reporte_id)
             if rep is not None:
                 rep.status = 'resolvido'
+
+    def listar_flashcards(
+        self, uid: str, *, caderno_id: str | None = None
+    ) -> list[FlashcardEstudo]:
+        with self._lock:
+            itens = list(self._flashcards.get(uid, {}).values())
+            if caderno_id:
+                itens = [c for c in itens if c.caderno_id == caderno_id]
+            itens.sort(key=lambda c: (c.proxima_revisao_em, c.criado_em))
+            return [copy.deepcopy(c) for c in itens]
+
+    def obter_flashcard(self, uid: str, card_id: str) -> FlashcardEstudo | None:
+        with self._lock:
+            card = self._flashcards.get(uid, {}).get(card_id)
+            return copy.deepcopy(card) if card else None
+
+    def salvar_flashcards(
+        self, uid: str, cards: list[FlashcardEstudo], *, limite_ativos: int | None
+    ) -> list[FlashcardEstudo]:
+        with self._lock:
+            mapa = self._flashcards.setdefault(uid, {})
+            novos = [c for c in cards if c.id not in mapa]
+            if limite_ativos is not None and len(mapa) + len(novos) > limite_ativos:
+                raise LimitePlanoExcedidoError(
+                    f'Limite de {limite_ativos} flashcards ativos do plano gratuito atingido.'
+                )
+            salvos: list[FlashcardEstudo] = []
+            for c in cards:
+                mapa[c.id] = copy.deepcopy(c)
+                salvos.append(copy.deepcopy(c))
+            return salvos
+
+    def atualizar_flashcard(self, uid: str, card: FlashcardEstudo) -> FlashcardEstudo:
+        with self._lock:
+            mapa = self._flashcards.get(uid, {})
+            if card.id not in mapa:
+                raise RecursoNaoEncontradoError('Flashcard não encontrado.')
+            mapa[card.id] = copy.deepcopy(card)
+            return copy.deepcopy(card)
+
+    def remover_flashcard(self, uid: str, card_id: str) -> None:
+        with self._lock:
+            self._flashcards.get(uid, {}).pop(card_id, None)

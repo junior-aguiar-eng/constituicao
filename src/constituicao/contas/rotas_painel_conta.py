@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import secrets
 from collections.abc import Callable
 from pathlib import Path
@@ -44,6 +46,7 @@ from .modelos import (
     Nota,
     Usuario,
     agora_utc_iso,
+    aplicar_revisao_sm2,
     calcular_direitos_plano,
     calcular_ritmo_estudo,
     competencia_utc,
@@ -163,6 +166,9 @@ def registrar_rotas_painel_conta(
         cadernos = repo.listar_cadernos(usuario.uid)
         marcacoes = repo.listar_marcacoes(usuario.uid)
         erros_treino = repo.listar_erros_treino(usuario.uid)
+        flashcards = repo.listar_flashcards(usuario.uid)
+        hoje_iso = data_hoje_iso()
+        flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
         registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
         ritmo_estudo = calcular_ritmo_estudo(
             registros_estudo,
@@ -265,6 +271,8 @@ def registrar_rotas_painel_conta(
                 trilhas_curadas=trilhas_curadas,
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
+                flashcards=flashcards,
+                flashcards_pendentes=flashcards_pendentes,
                 marcacoes=marcacoes,
                 secoes=secoes,
                 rotulo_plano=rotulo_plano,
@@ -316,6 +324,12 @@ def registrar_rotas_painel_conta(
     @app.get('/conta/erros')
     def pagina_conta_erros() -> Response:
         return _renderizar_aba_conta('erros', '/conta/erros', 'Caderno de Erros · Minha conta')
+
+    @app.get('/conta/revisao-flashcards')
+    def pagina_conta_flashcards() -> Response:
+        return _renderizar_aba_conta(
+            'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+        )
 
     @app.get('/conta/privacidade')
     def pagina_conta_privacidade() -> Response:
@@ -1218,6 +1232,7 @@ def registrar_rotas_painel_conta(
             'estudados': [e.to_dict() for e in repo.listar_estudados(usuario.uid)],
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
+            'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
             'estudo_diario': [
                 r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=365)
             ],
@@ -1424,3 +1439,70 @@ def registrar_rotas_painel_conta(
         except ValueError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
         return jsonify({'ok': True, 'erro': atualizado.to_dict()}), 200
+
+    @app.post('/api/conta/flashcards/<card_id>/revisar')
+    def api_conta_revisar_flashcard(card_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        qualidade = str(corpo.get('qualidade') or '').strip().lower()
+        card = repo.obter_flashcard(usuario.uid, card_id)
+        if card is None:
+            return jsonify({'erro': 'Flashcard não encontrado.', 'codigo': 404}), 404
+        try:
+            atualizado = aplicar_revisao_sm2(card, qualidade)
+            salvo = repo.atualizar_flashcard(usuario.uid, atualizado)
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify({'ok': True, 'flashcard': salvo.to_dict()}), 200
+
+    @app.delete('/api/conta/flashcards/<card_id>')
+    def api_conta_remover_flashcard(card_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        repo.remover_flashcard(usuario.uid, card_id)
+        return jsonify({'ok': True}), 200
+
+    @app.get('/api/conta/flashcards/exportar-anki')
+    def api_conta_exportar_anki() -> tuple[Response, int] | Response:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, direitos, repo = ctx
+        if not direitos.pode_exportar_anki:
+            return jsonify(
+                {
+                    'erro': 'A exportação de flashcards para o Anki é exclusiva do Plano Pro.',
+                    'codigo': 403,
+                    'requer_pro': True,
+                    'url_planos': '/planos',
+                }
+            ), 403
+        caderno_id = (request.args.get('caderno_id') or '').strip() or None
+        cards = repo.listar_flashcards(usuario.uid, caderno_id=caderno_id)
+        buf = io.StringIO()
+        writer = csv.writer(buf, delimiter=';', quoting=csv.QUOTE_MINIMAL, lineterminator='\n')
+        writer.writerow(['Frente', 'Verso', 'Tags'])
+        for c in cards:
+            tags = ['cf88', c.dispositivo_slug, c.tipo]
+            if c.julgado_id:
+                tags.append(c.julgado_id)
+            writer.writerow([c.frente, c.verso, ' '.join(t for t in tags if t)])
+        csv_bytes = ('\ufeff' + buf.getvalue()).encode('utf-8')
+        resp = make_response(csv_bytes)
+        resp.headers['Content-Type'] = 'text/csv; charset=utf-8'
+        resp.headers['Content-Disposition'] = (
+            'attachment; filename="constituicao-flashcards-anki.csv"'
+        )
+        resp.headers['Cache-Control'] = 'private, no-store'
+        return resp

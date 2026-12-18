@@ -339,7 +339,42 @@
         },
       });
 
-      acoes.append(btnTreinar);
+      const btnFlashcards = el('button', {
+        type: 'button',
+        class: 'btn-acao-discreta btn-gerar-flashcards',
+        text: 'Gerar Flashcards',
+        onclick: async () => {
+          areaTreino.hidden = false;
+          renderizarAviso(areaTreino, 'Gerando flashcards a partir do julgado e dos seus grifos…');
+          try {
+            const dados = await postJson('/api/ia/flashcards', {
+              dispositivo_id: dispId,
+              julgado_id: julgId,
+              usar_grifos: true,
+            });
+            const qtd = (dados.cards || []).length;
+            renderizarAviso(
+              areaTreino,
+              `${qtd} flashcard${qtd === 1 ? '' : 's'} salvo${qtd === 1 ? '' : 's'} na sua fila de revisão espaçada (SM-2).`,
+              { linkHref: '/conta/revisao-flashcards', linkTexto: 'Abrir fila de Flashcards →' },
+            );
+          } catch (err) {
+            if (err.requerLogin) {
+              renderizarAviso(areaTreino, err.message, {
+                linkHref: `/entrar?proximo=${encodeURIComponent(window.location.pathname)}`,
+                linkTexto: 'Entrar ou criar conta gratuita →',
+              });
+            } else {
+              renderizarAviso(areaTreino, err.message, {
+                linkHref: err.dados?.requer_pro ? '/planos' : null,
+                linkTexto: 'Conhecer o Plano Pro →',
+              });
+            }
+          }
+        },
+      });
+
+      acoes.append(btnTreinar, btnFlashcards);
       ficha.append(seletorBanca, areaTreino);
     });
   }
