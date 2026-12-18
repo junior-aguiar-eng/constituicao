@@ -35,6 +35,15 @@
     cadernos: [],
   };
   let blocoContextualAtivo = null;
+  // Uma sessão de leitura, sem gravar notas privadas no armazenamento do navegador.
+  const rascunhos = new Map();
+  function vincularRascunho(area, slug) {
+    area.value = rascunhos.get(slug) ?? estadoConta.notas.get(slug) ?? '';
+    area.addEventListener('input', () => rascunhos.set(slug, area.value));
+  }
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted && estadoConta.autenticado) window.location.reload();
+  });
 
   function el(tag, attrs = {}, ...filhos) {
     const node = document.createElement(tag);
@@ -447,7 +456,7 @@
       rows: '3',
       placeholder: 'Sua anotação privada (Markdown) para este dispositivo…',
     });
-    area.value = estadoConta.notas.get(slug) || '';
+    vincularRascunho(area, slug);
 
     const barra = el('div', { class: 'gaveta-nota-acoes' });
     const status = el('span', { class: 'gaveta-nota-status' });
@@ -476,11 +485,14 @@
         });
         if (resp.ok) {
           estadoConta.notas.set(slug, texto);
+          if (rascunhos.get(slug)?.trim() === texto) rascunhos.delete(slug);
           btnNota.textContent = 'Nota ✓';
           status.textContent = 'Nota salva na nuvem.';
         } else {
           status.textContent = 'Erro ao salvar anotação.';
         }
+      } catch {
+        status.textContent = 'Não foi possível salvar. O rascunho continua nesta página.';
       } finally {
         btnSalvar.disabled = false;
       }
@@ -620,7 +632,7 @@
       rows: '3',
       placeholder: 'Sua anotação privada (Markdown) para este dispositivo…',
     });
-    area.value = estadoConta.notas.get(slug) || '';
+    vincularRascunho(area, slug);
     const barra = el('div', { class: 'gaveta-nota-acoes' });
     const status = el('span', { class: 'gaveta-nota-status' });
     const btnSalvar = el('button', {
@@ -648,12 +660,15 @@
         });
         if (resp.ok) {
           estadoConta.notas.set(slug, texto);
+          if (rascunhos.get(slug)?.trim() === texto) rascunhos.delete(slug);
           btnNota.textContent = 'Nota ✓';
           btnNota.setAttribute('aria-pressed', 'true');
           status.textContent = 'Nota salva na nuvem.';
         } else {
           status.textContent = 'Erro ao salvar anotação.';
         }
+      } catch {
+        status.textContent = 'Não foi possível salvar. O rascunho continua nesta página.';
       } finally {
         btnSalvar.disabled = false;
       }

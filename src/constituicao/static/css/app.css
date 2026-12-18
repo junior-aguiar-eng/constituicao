@@ -200,6 +200,12 @@ h1, h2, h3, h4, p { margin: 0; }
   box-shadow: 0 .8rem 2.2rem #1a2d241c;
   padding: .4rem;
 }
+.barra .busca-painel {
+  left: auto;
+  width: min(28rem, 100vw - 2rem);
+  max-height: min(25rem, 58dvh);
+}
+.busca-semantica { margin: .3rem .5rem .45rem; }
 .busca-painel[hidden] { display: none; }
 .busca-grupo-titulo { padding: .35rem .55rem .2rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--sutil); }
 .busca-item {
@@ -563,12 +569,35 @@ h1, h2, h3, h4, p { margin: 0; }
   .cf-bloco.tipo-inciso > .cf-no, .cf-bloco.tipo-paragrafo > .cf-no { padding-left: 1rem; }
   .cf-bloco.tipo-alinea > .cf-no, .cf-bloco.tipo-item_num > .cf-no { padding-left: 1.4rem; }
   .btn-timeline { justify-self: start; }
-  .inline-tl-topo { top: 6.45rem; padding: .58rem .8rem; }
+  .inline-tl-topo { padding: .5rem .6rem; gap: .35rem; }
+  .barra:has(#btn-toc-mobile) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .4rem;
+    padding-block: .4rem;
+  }
+  .barra:has(#btn-toc-mobile) .marca { gap: .35rem; }
+  .barra:has(#btn-toc-mobile) .marca-nome { font-size: .92rem; }
+  #btn-toc-mobile { justify-self: end; padding-inline: .55rem; }
+  .barra:has(#btn-toc-mobile) .nav-conta-link { grid-area: 2 / 2; padding-inline: .5rem; }
+  .barra:has(#btn-toc-mobile) .busca-topo { grid-area: 2 / 1; max-width: none; }
+  .barra:has(#btn-toc-mobile) .busca-painel { left: 0; right: auto; }
   .inline-tl-controles, .inline-tl-corpo, .inline-tl-rodape { padding-inline: .8rem; }
   .tl-barra-busca { flex: 1 1 100%; }
   .tl-grupo-ano { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0 .75rem; }
   .tl-grupo-ano::before { left: 2.92rem; }
   .tl-card:first-child::before { left: -.58rem; width: .58rem; }
+}
+
+@media (max-width: 480px) {
+  .inline-tl-corpo { padding-inline: .55rem; }
+  .tl-grupo-ano { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+  .tl-grupo-ano::before { left: .12rem; top: 1.8rem; }
+  .tl-ano-col { justify-content: flex-start; padding-top: .15rem; }
+  .tl-cards-ano { margin-left: .8rem; }
+  .tl-card:first-child::before { left: -.7rem; width: .7rem; }
+  .tl-ficha { padding: .7rem .6rem; grid-template-columns: minmax(0, 1fr); }
+  .tl-ficha .ia-bloco-explicacao { margin-inline: -.35rem; }
 }
 
 /* Camada 2 — Painel de Revisão Editorial (/revisao) */
@@ -2859,7 +2888,8 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   top: 0;
   right: 0;
   width: min(440px, 100vw);
-  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   background: var(--papel);
   border-left: 1px solid var(--linha);
   box-shadow: -8px 0 28px rgba(0, 0, 0, 0.08);
