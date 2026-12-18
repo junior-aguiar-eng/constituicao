@@ -16,6 +16,7 @@ from constituicao.consultas import (
     obter_dispositivo_por_slug,
     obter_timeline_dispositivo,
     obter_titulo,
+    resolver_chaves_julgados_ia,
 )
 from constituicao.ingestao import ingerir_dados
 from test_ingestao import _payload_sintetico
@@ -196,6 +197,29 @@ class ConsultasReadOnlyTest(unittest.TestCase):
             destaques = listar_dispositivos_destaque(limite=3, caminho_banco=banco)
             self.assertGreaterEqual(len(destaques), 2)
             self.assertEqual(destaques[0]['slug'], 'art-1')
+
+    def test_resolver_chaves_julgados_ia_retorna_rotulo_legivel_e_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            banco = Path(tmp) / 'cf-ia-chaves.sqlite3'
+            ingerir_dados(_payload_sintetico(), banco)
+            disp = obter_dispositivo_por_slug('art-1-inc-iii', banco)
+            self.assertIsNotNone(disp)
+            tl = obter_timeline_dispositivo(disp['id'], caminho_banco=banco)
+            self.assertIsNotNone(tl)
+            julgado = tl['julgados'][0]
+            chave_valida = f'{disp["id"]}__{julgado["julgado_id"]}'
+            itens = resolver_chaves_julgados_ia(
+                [chave_valida, 'chave-invalida'],
+                caminho_banco=banco,
+            )
+            self.assertEqual(len(itens), 2)
+            self.assertIn(julgado['titulo'], itens[0]['rotulo'])
+            self.assertEqual(
+                itens[0]['url'],
+                f'/cf/art-1-inc-iii?julgado={julgado["julgado_id"]}',
+            )
+            self.assertEqual(itens[1]['rotulo'], 'chave-invalida')
+            self.assertIsNone(itens[1]['url'])
 
 
 if __name__ == '__main__':

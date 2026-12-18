@@ -78,17 +78,29 @@ class AuthFirebaseS1Test(unittest.TestCase):
             self.assertIn('public', r_pub.headers.get('Cache-Control', ''))
             self.assertNotIn('gstatic.com', r_pub.headers['Content-Security-Policy'])
 
-        # Modelo híbrido (ADR-0006): leitor e índices exigem conta gratuita
-        for rota_app in ('/titulo/titulo-1', '/cf/art-1-inc-iii', '/sumulas-vinculantes'):
-            r_app = self.client.get(rota_app, follow_redirects=False)
-            self.assertEqual(r_app.status_code, 302, rota_app)
-            self.assertIn('/entrar?proximo=', r_app.headers.get('Location', ''))
-            self.assertEqual(r_app.headers.get('Cache-Control'), 'private, no-store')
+        # Leitura pública e índices permanecem abertos e cacheáveis para SEO (ADR-0006 rev.)
+        for rota_leitor in ('/titulo/titulo-1', '/cf/art-1-inc-iii', '/sumulas-vinculantes'):
+            r_leitor = self.client.get(rota_leitor, follow_redirects=False)
+            self.assertEqual(r_leitor.status_code, 200, rota_leitor)
+            self.assertNotIn('Set-Cookie', r_leitor.headers)
+            self.assertIn('public', r_leitor.headers.get('Cache-Control', ''))
 
         for rota_api in ('/api/busca?q=dignidade', '/api/dispositivos/item-4/timeline'):
             r_api = self.client.get(rota_api)
-            self.assertEqual(r_api.status_code, 401, rota_api)
-            self.assertTrue(r_api.get_json().get('requer_login'))
+            self.assertEqual(r_api.status_code, 200, rota_api)
+
+        # Sitemap inclui Títulos e dispositivos mesmo com Firebase Auth ativo
+        r_sitemap = self.client.get('/sitemap.xml')
+        self.assertEqual(r_sitemap.status_code, 200)
+        xml_sitemap = r_sitemap.get_data(as_text=True)
+        self.assertIn('/titulo/titulo-1', xml_sitemap)
+        self.assertIn('/cf/art-1-inc-iii', xml_sitemap)
+
+        # Área da conta e estudo ativo seguem protegidos por login
+        r_conta = self.client.get('/conta', follow_redirects=False)
+        self.assertEqual(r_conta.status_code, 302)
+        self.assertIn('/entrar?proximo=', r_conta.headers.get('Location', ''))
+        self.assertEqual(r_conta.headers.get('Cache-Control'), 'private, no-store')
 
         # Confirmação de saída em /entrar?saiu=1
         r_saiu = self.client.get('/entrar?saiu=1')

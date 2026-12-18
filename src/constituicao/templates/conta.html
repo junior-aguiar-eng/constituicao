@@ -47,15 +47,25 @@
         </div>
       </header>
 
-      <nav class="conta-abas" aria-label="Seções da conta">
-        <a href="{{ url_for('pagina_conta_visao_geral') }}"{% if aba_ativa == 'geral' %} aria-current="page"{% endif %}>Visão geral</a>
-        <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
-        <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
-        <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ estudados|length }})</a>
-        <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
-        <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
-        <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
-        <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
+      <nav class="conta-abas-grupos" aria-label="Seções da conta">
+        <div class="conta-abas-grupo">
+          <span class="conta-abas-rotulo">Meu estudo</span>
+          <div class="conta-abas">
+            <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ estudados|length }})</a>
+            <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
+            <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
+            <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
+            <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
+          </div>
+        </div>
+        <div class="conta-abas-grupo">
+          <span class="conta-abas-rotulo">Conta</span>
+          <div class="conta-abas">
+            <a href="{{ url_for('pagina_conta_visao_geral') }}"{% if aba_ativa == 'geral' %} aria-current="page"{% endif %}>Visão geral</a>
+            <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
+            <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
+          </div>
+        </div>
       </nav>
 
       <p class="revisao-alerta erro" id="conta-erro" role="alert" hidden></p>
@@ -96,16 +106,16 @@
           </p>
           <progress class="ia-barra-progresso" value="{{ uso_ia.consumidos }}" max="{{ uso_ia.limite if uso_ia.limite > 0 else 1 }}">{{ uso_ia.percentual_uso }}%</progress>
           <p class="conta-ia-reset">
-            Próximo reset em <strong>{{ uso_ia.reseta_em_br }} às 00:00 UTC</strong>
+            Próximo reset em <strong>{{ uso_ia.reseta_em_br }}</strong>
             (em {{ dias_reset_ia }} dia{{ 's' if dias_reset_ia != 1 else '' }}).
             Reabrir julgados já desbloqueados no mês não consome novo crédito.
           </p>
-          {% if uso_ia.desbloqueados_mes %}
+          {% if desbloqueados_ia_itens %}
           <details class="conta-ia-historico">
-            <summary>Julgados desbloqueados neste mês ({{ uso_ia.desbloqueados_mes|length }})</summary>
+            <summary>Julgados desbloqueados neste mês ({{ desbloqueados_ia_itens|length }})</summary>
             <ul>
-              {% for chave in uso_ia.desbloqueados_mes %}
-              <li><code>{{ chave }}</code></li>
+              {% for item in desbloqueados_ia_itens %}
+              <li>{% if item.url %}<a href="{{ item.url }}">{{ item.rotulo }}</a>{% else %}{{ item.rotulo }}{% endif %}</li>
               {% endfor %}
             </ul>
           </details>
@@ -142,7 +152,7 @@
           <div class="conta-ritmo-bloco">
             <span class="conta-ritmo-rotulo">Últimos 7 / 30 dias</span>
             <strong>{{ ritmo_estudo.total_minutos_7d }} min · {{ ritmo_estudo.total_minutos_30d }} min</strong>
-            <span class="conta-item-meta">Use o botão <strong>Estudar</strong> no topo do leitor para cronometrar blocos.</span>
+            <span class="conta-item-meta">Use o botão <strong>Cronômetro</strong> no topo do leitor para cronometrar blocos.</span>
           </div>
         </div>
 

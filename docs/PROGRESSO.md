@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
-**Atualizado em:** 16/12/2026
-**Branch de referência:** `main` (`055a8c9`, PR #33 em produção) / `feat/s7-1-ux-barra-remissoes-ec`
+**Atualizado em:** 17/12/2026
+**Branch de referência:** `fix/p0-higiene-ux` (sobre `main` `ce6c36c`, PR #37)
 
 ## Concluído
 
@@ -146,11 +146,20 @@
   - Painel `/conta` (`conta.html`, `conta.js`): cartão **Ritmo e meta diária** com progresso de hoje (minutos + dispositivos), histórico visual dos últimos 7 dias e formulário para ajustar metas.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, `test_meta_diaria_sessoes_cronometro_ritmo_e_lgpd_s7_4` (11/11 em `test_bloco_estudo_s6.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem violações de CSP, erros nem overflow.
 
+- **P0 — Higiene UX, Revisão ADR-0006 (Leitura Aberta + SEO) e Plano Concursos/IA (branch `fix/p0-higiene-ux`):**
+  - [ADR-0006](adr/0006-acesso-hibrido-capa-aberta-e-leitor-autenticado.md) revisada em 17/12/2026: leitura integral da CF/88, timelines básicas, índices orgânicos e busca FTS5 reabertos como públicos e cacheáveis (`sitemap.xml` completo), preservando autenticação em estudo ativo, `/conta`, `/api/ia/*`, filtros Pro, `/api/billing/*`, `/revisao*` e `/admin*`.
+  - Melhorias de UX: link `Planos` integrado ao cabeçalho (com ajuste responsivo sem overflow em `1440×920`, `768×1024` e `360×800`), seletor Mensal/Anual em `/planos`, abas agrupadas em `/conta`, selo de explicação IA já desbloqueada no leitor e ajustes de smoke checks em `scripts/publicar_gcp.ps1`.
+  - Revisão e versionamento de [PLANO_CONCURSO_IA.md](PLANO_CONCURSO_IA.md) (`S8–S11`, alinhado à ADR-0006, com cotas seguras de flashcards/busca semântica, schemas separados de treino e `Pro+` condicional à tração do Pro).
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **103/103 testes `unittest`** e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+  - Estado verificado em produção antes do deploy da P0: Cloud Run `constituicao-e-o-supremo-00016-l5q` já servindo `schema_version = 4` (snapshot GCS de `2026-12-17T00:08:02Z`), preços Stripe e `STRIPE_WEBHOOK_SECRET` configurados, restando apenas `STRIPE_SECRET_KEY` (modo live) para abrir cobrança.
+
 ## Próximo passo
 
-- **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` ao Google Search Console e acompanhar indexação.
-- **Lançamento comercial (Stripe live):** quando autorizado, configurar `STRIPE_SECRET_KEY` (modo live) no Cloud Run, registrar o webhook `https://constituicaoeosupremo.com.br/api/billing/webhook` na Stripe com o segredo de produção e validar uma assinatura real ponta a ponta.
+- **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
+- **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
+- **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
+- **Próximo ciclo (`S8–S11`):** após validar go-live comercial e SEO, iniciar `S8` conforme [PLANO_CONCURSO_IA.md](PLANO_CONCURSO_IA.md).
 
 ## Bloqueios ou decisões pendentes
 
-- O alerta de orçamento observado foi de R$ 10, com avisos em 50%, 90% e 100%. O benefício de US$ 10 mensais ainda precisa de confirmação. O limite de gerações não garante um teto em dinheiro.
+- Orçamento GCP `Constituicao e o Supremo - Alerta Mensal` segue em **R$ 10** (`billingAccounts/01F613-01A496-ECFAFD`); confirmar elegibilidade dos créditos mensais de US$ 10 e ajustar o alerta antes de ampliar o consumo de Vertex AI.
