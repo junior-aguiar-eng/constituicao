@@ -179,3 +179,23 @@ constituicao-e-o-supremo/
 3. **Executar E3 + E4.1 (Sentinela determinística + revisão `/revisao`):** garante que a base nunca envelheça, com custo zero de IA.
 4. **Ativar E4.2 (Conector MCP para Claude Duet / ChatGPT Dots)** quando quiser o briefing semanal proativo sobre a fila determinística.
 5. **Fechar E5** (marcos de Emendas Constitucionais, verificador de links e homologação para deploy).
+
+## S12 — Estabilização do leitor e dos planos de estudo
+
+A partir da revisão de 18/12/2026, executar em ordem. Para cada etapa, reproduzir a
+falha com teste, corrigir e repetir a verificação. Preservar o acervo SQLite e usar
+provedores simulados. O acompanhamento fica em [PROGRESSO.md](PROGRESSO.md).
+
+1. **S12.1** — Cobrir os seis planos no webhook, inclusive Pix assíncrono e repetido.
+   Unificar as reservas de IA por categoria e conferir contadores legados, falhas
+   e chamadas intercaladas no painel e nos repositórios.
+2. **S12.2** — Exercitar Tutor e Panorama no leitor e validar seleção, reenvio e
+   concorrência de discursivas. Corrigir o acesso e manter uma correção por questão.
+3. **S12.3** — Validar remissões, seleção de julgados antes do limite, força do
+   precedente e integridade do espelho, incluindo saídas simuladas inconsistentes.
+4. **S12.4** — Testar rascunhos, falha e repetição do registro de erros e
+   exportação de históricos acima dos limites de tela.
+5. **S12.5** — Ajustar topo, área de leitura e busca. Testar a cota sem índice e
+   em falhas e verificar o carregamento de cada aba da conta.
+6. **S12.6** — Rodar Ruff, unittest e Playwright em 1440, 768 e 360 px, revisar o
+   diff e distinguir os testes locais da homologação dos serviços externos.
