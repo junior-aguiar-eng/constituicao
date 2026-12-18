@@ -160,6 +160,20 @@
 
       const uso = estadoConta.usoIa;
       const ja = julgadoJaDesbloqueado(chave);
+      const topoCard = card.querySelector('.tl-card-topo');
+      if (topoCard) {
+        const seloExistente = topoCard.querySelector('.badge-cat.ia-desbloqueada');
+        if (ja && !seloExistente) {
+          const selo = el('span', {
+            class: 'badge-cat ia-desbloqueada',
+            text: 'IA desbloqueada',
+            title: 'Explicação por IA já desbloqueada neste mês — reabertura livre',
+          });
+          topoCard.append(selo);
+        } else if (!ja && seloExistente) {
+          seloExistente.remove();
+        }
+      }
       let novoBtn = 'Entenda melhor com IA';
       let novaLeg = '';
       if (ja) {

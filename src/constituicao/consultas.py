@@ -1321,3 +1321,70 @@ def obter_previa_dispositivo(
             for m in marcos
         ],
     }
+
+
+def resolver_chaves_julgados_ia(
+    chaves: list[str],
+    *,
+    caminho_banco: Path | None = None,
+) -> list[dict[str, str | None]]:
+    """Resolve chaves `dispositivo_id__julgado_id` para rótulos legíveis e links (read-only)."""
+    if not chaves:
+        return []
+    pares: list[tuple[str, str | None, str | None]] = []
+    disp_ids: set[str] = set()
+    julg_ids: set[str] = set()
+    for chave in chaves:
+        if '__' in chave:
+            d_id, j_id = chave.split('__', 1)
+            pares.append((chave, d_id, j_id))
+            if d_id:
+                disp_ids.add(d_id)
+            if j_id:
+                julg_ids.add(j_id)
+        else:
+            pares.append((chave, None, None))
+
+    disps: dict[str, tuple[str, str]] = {}
+    julgs: dict[str, str] = {}
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        if disp_ids:
+            placeholders = ','.join('?' for _ in disp_ids)
+            rows_d = db.execute(
+                f'SELECT id, slug, rotulo_completo FROM dispositivos WHERE id IN ({placeholders})',
+                tuple(disp_ids),
+            ).fetchall()
+            disps = {r['id']: (r['slug'], r['rotulo_completo']) for r in rows_d}
+        if julg_ids:
+            placeholders = ','.join('?' for _ in julg_ids)
+            rows_j = db.execute(
+                f'SELECT id_canonico, titulo FROM julgados WHERE id_canonico IN ({placeholders})',
+                tuple(julg_ids),
+            ).fetchall()
+            julgs = {r['id_canonico']: r['titulo'] for r in rows_j}
+
+    resultado: list[dict[str, str | None]] = []
+    for chave, d_id, j_id in pares:
+        disp_info = disps.get(d_id) if d_id else None
+        titulo_julg = julgs.get(j_id) if j_id else None
+        if disp_info and titulo_julg:
+            slug, rotulo_disp = disp_info
+            resultado.append(
+                {
+                    'chave': chave,
+                    'rotulo': f'{titulo_julg} — {rotulo_disp}',
+                    'url': f'/cf/{slug}?julgado={j_id}',
+                }
+            )
+        elif disp_info:
+            slug, rotulo_disp = disp_info
+            resultado.append(
+                {
+                    'chave': chave,
+                    'rotulo': f'{rotulo_disp} ({j_id or chave})',
+                    'url': f'/cf/{slug}',
+                }
+            )
+        else:
+            resultado.append({'chave': chave, 'rotulo': chave, 'url': None})
+    return resultado

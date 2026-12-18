@@ -53,9 +53,8 @@ uv run --with playwright python -X utf8 tests/validar_navegador.py
 
 ## Estado atual
 
-- **E0 (Fundação e governança):** concluída.
-- **E1 (Normalizador CF/88 + SQLite + FTS5):** concluída.
-- **E2 (Aplicação Web: leitor por Título + linha do tempo inline + FTS5):** concluída.
-- **E3 (Camada 1 da Vigilância — Sentinela determinística do STF):** concluída (`uv run --locked python -X utf8 -m constituicao.vigilancia`).
-- **E4 (Camada 2 da Vigilância — Painel `/revisao` + Conector MCP):** concluída.
-- **E5 (Enriquecimento Jurídico e Publicação):** marcos de EC na linha do tempo (`SCHEMA_VERSION = 2`), verificador periódico de links (`python -m constituicao.verificador_links`), backup/restauração (`python -m constituicao.backup`), WSGI (`constituicao.wsgi:app`), workflow semanal e [docs/DEPLOY_E_OPERACAO.md](docs/DEPLOY_E_OPERACAO.md).
+- **E0–E5 (Base constitucional, leitor, vigilância STF, `/revisao`, MCP e publicação):** concluídas e em produção (`constituicaoeosupremo.com.br`, Cloud Run `southamerica-east1` + Firebase Hosting + GCS).
+- **C1–C3 (Prontidão comercial, SEO técnico, LGPD e vigilância semanal em nuvem):** concluídas (Cloud Run Job + Cloud Scheduler ativos).
+- **S0–S5 (Plataforma SaaS Pro):** concluídas — Firebase Auth (`__session` + RBAC), Firestore (`default-deny`), Stripe (Cartão/Pix anual, homologada em sandbox e oculta em produção até abertura comercial), `/conta`, `/admin` e *"Entenda melhor com IA"* (Vertex AI `google-genai` com cache compartilhado e *circuit breaker*).
+- **S6–S7.4 (Estudo ativo e enriquecimento oficial · `SCHEMA_VERSION = 4`):** concluídas — estudados com progresso real por Título e global, cadernos, grifos multi-cor, remissões internas da CF/88 com prévia inline, filtro de Emendas Constitucionais, espelhos oficiais do STF (`relator_acordao` e links oficiais) e cronômetro/Pomodoro persistente com meta diária.
+- **Próximos passos:** acompanhados em [docs/PROGRESSO.md](docs/PROGRESSO.md).

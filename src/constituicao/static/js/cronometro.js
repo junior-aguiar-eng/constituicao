@@ -114,7 +114,7 @@
     if (estado.rodando || dec > 0) {
       labelTopo.textContent = display;
     } else {
-      labelTopo.textContent = 'Estudar';
+      labelTopo.textContent = 'Cronômetro';
     }
     btnTopo.classList.toggle('cronometro-rodando', estado.rodando);
 
@@ -284,7 +284,7 @@
     p1.setAttribute('d', 'M8 5.5V8.5L10.2 9.8M6 1.8H10');
     icone.append(c, p1);
 
-    labelTopo = el('span', { text: 'Estudar' });
+    labelTopo = el('span', { text: 'Cronômetro' });
     btnTopo = el(
       'button',
       {

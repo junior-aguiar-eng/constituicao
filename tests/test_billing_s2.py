@@ -89,6 +89,8 @@ class BillingStripeS2Test(unittest.TestCase):
         self.assertIn('Pro Anual', html)
         self.assertIn('Pix', html)
         self.assertIn('Entenda melhor com IA', html)
+        self.assertIn('btn-ciclo-plano', html)
+        self.assertIn('grifos (5 cores)', html)
         self.assertEqual(html.count('btn-assinar-plano'), 3)
         self.assertIn(
             '<link rel="canonical" href="https://constituicaoeosupremo.com.br/planos">', html

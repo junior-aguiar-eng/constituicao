@@ -66,61 +66,66 @@
       <p class="editorial-sub">As assinaturas Pro ainda não estão disponíveis. Você já pode criar sua conta gratuita.</p>
       {% endif %}
 
+      {% set ciclo_inicial = 'mensal' if (planos_disponiveis.pro_mensal and not planos_disponiveis.pro_anual and not planos_disponiveis.pro_pix_anual) else 'anual' %}
       <div class="planos-grade">
         <article class="plano-card">
           <p class="leitor-kicker">Gratuito</p>
           <h2>Plano Gratuito</h2>
           <p class="plano-preco"><strong>R$ 0</strong><span>/ sempre aberto</span></p>
           <ul class="plano-lista">
-            <li>Leitura integral dos 11 Títulos da CF/88 + linhas do tempo do STF</li>
-            <li>Busca global instantânea (FTS5), Súmulas Vinculantes e Repercussão Geral</li>
-            <li>Cópia de citação forense e impressão limpa em PDF</li>
-            <li>Até <strong>10 favoritos</strong> sincronizados na conta gratuita</li>
-            <li>Até <strong>{{ cota_ia_gratuito }} consultas/mês</strong> no recurso <em>Entenda melhor com IA</em></li>
+            <li>Leitura integral dos 11 Títulos da CF/88 + linhas do tempo oficiais do STF</li>
+            <li>Busca global instantânea (FTS5), Súmulas Vinculantes, Repercussão Geral e remissões com prévia inline</li>
+            <li>Progresso por Título, cronômetro/Pomodoro, citação forense e impressão limpa em PDF</li>
+            <li>Até <strong>10 favoritos</strong>, <strong>20 grifos</strong> (1 cor) e <strong>1 caderno</strong> sincronizados na conta</li>
+            <li>Até <strong>{{ cota_ia_gratuito }} consultas/mês</strong> em <em>Entenda melhor com IA</em></li>
           </ul>
           <div class="plano-cta">
             <a href="{{ url_for('pagina_criar_conta') }}" class="btn-titulo-anterior">Criar conta gratuita →</a>
           </div>
         </article>
 
-        <article class="plano-card destaque">
-          <p class="leitor-kicker">Mais procurado · Cartão recorrente</p>
-          <h2>Pro Mensal</h2>
-          <p class="plano-preco"><strong>R$ 29,90</strong><span>/ mês · cancele quando quiser</span></p>
+        <article class="plano-card destaque" id="card-plano-pro">
+          <div class="plano-card-topo">
+            <p class="leitor-kicker">Mais procurado · Estudo completo</p>
+            <div class="plano-ciclo-toggle" role="group" aria-label="Escolher período de cobrança do Plano Pro">
+              <button type="button" class="btn-ciclo-plano" data-ciclo="anual" aria-pressed="{{ 'true' if ciclo_inicial == 'anual' else 'false' }}">Pro Anual <span class="plano-badge-off">-30%</span></button>
+              <button type="button" class="btn-ciclo-plano" data-ciclo="mensal" aria-pressed="{{ 'true' if ciclo_inicial == 'mensal' else 'false' }}">Pro Mensal</button>
+            </div>
+          </div>
+          <h2>Plano Pro</h2>
+
+          <div class="plano-ciclo-painel" data-ciclo-painel="anual"{% if ciclo_inicial != 'anual' %} hidden{% endif %}>
+            <p class="plano-preco"><strong>R$ 249,00</strong><span>/ ano (R$ 20,75/mês · ~30% de desconto)</span></p>
+            <p class="plano-ciclo-nota">Cartão recorrente ou <strong>passe pré-pago de 365 dias via Pix</strong>, sem renovação automática surpresa.</p>
+          </div>
+
+          <div class="plano-ciclo-painel" data-ciclo-painel="mensal"{% if ciclo_inicial != 'mensal' %} hidden{% endif %}>
+            <p class="plano-preco"><strong>R$ 29,90</strong><span>/ mês · cancele quando quiser</span></p>
+            <p class="plano-ciclo-nota">Assinatura recorrente no cartão com cancelamento em 1 clique pelo Portal Stripe.</p>
+          </div>
+
           <ul class="plano-lista">
-            <li>Tudo do Gratuito + <strong>favoritos e anotações ilimitados</strong> na nuvem</li>
+            <li>Tudo do Gratuito + <strong>favoritos, grifos (5 cores), cadernos e anotações ilimitados</strong> na nuvem</li>
             <li>Até <strong>{{ cota_ia_pro }} consultas/mês</strong> em <em>Entenda melhor com IA</em> (reabrir no mês não consome crédito)</li>
             <li>Até <strong>50 alertas personalizados</strong> por artigo, Título ou matéria</li>
-            <li>Filtros avançados (Relator, Órgão, período e pré/pós-EC)</li>
+            <li>Filtros avançados na timeline (Relator, Órgão, período e pré/pós-EC)</li>
             <li>Exportação de dossiê jurisprudencial em Markdown e PDF</li>
           </ul>
-          {% if planos_disponiveis.pro_mensal %}
-          <div class="plano-cta">
-            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_mensal">Assinar Pro Mensal →</button>
-          </div>
-          {% endif %}
-        </article>
 
-        <article class="plano-card">
-          <p class="leitor-kicker">Economia anual · Cartão ou Pix</p>
-          <h2>Pro Anual</h2>
-          <p class="plano-preco"><strong>R$ 249,00</strong><span>/ ano (~30% de desconto)</span></p>
-          <ul class="plano-lista">
-            <li>Todos os recursos do Plano Pro por 12 meses completos</li>
-            <li>Até <strong>{{ cota_ia_pro }} consultas/mês</strong> em <em>Entenda melhor com IA</em></li>
-            <li>Opção de assinatura recorrente no cartão ou <strong>passe pré-pago de 365 dias via Pix</strong></li>
-            <li>Portal Stripe para recibos, faturas e cancelamento em 1 clique</li>
-          </ul>
-          {% if planos_disponiveis.pro_anual or planos_disponiveis.pro_pix_anual %}
-          <div class="plano-cta plano-cta-duplo">
+          <div class="plano-cta plano-cta-duplo" data-ciclo-cta="anual"{% if ciclo_inicial != 'anual' %} hidden{% endif %}>
             {% if planos_disponiveis.pro_anual %}
-            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_anual">Assinar Anual (Cartão) →</button>
+            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_anual">Assinar Pro Anual (Cartão) →</button>
             {% endif %}
             {% if planos_disponiveis.pro_pix_anual %}
-            <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_pix_anual">Pagar Anual no Pix →</button>
+            <button type="button" class="btn-titulo-anterior btn-assinar-plano" data-plano="pro_pix_anual">Pagar Anual no Pix (365 dias) →</button>
             {% endif %}
           </div>
-          {% endif %}
+
+          <div class="plano-cta" data-ciclo-cta="mensal"{% if ciclo_inicial != 'mensal' %} hidden{% endif %}>
+            {% if planos_disponiveis.pro_mensal %}
+            <button type="button" class="btn-proximo-titulo btn-assinar-plano" data-plano="pro_mensal">Assinar Pro Mensal →</button>
+            {% endif %}
+          </div>
         </article>
 
         <article class="plano-card">
@@ -128,7 +133,7 @@
           <h2>Institucional / B2B</h2>
           <p class="plano-preco"><strong>Sob medida</strong><span>/ múltiplos assentos</span></p>
           <ul class="plano-lista">
-            <li>Gestão de assentos por domínio de e-mail da equipe</li>
+            <li>Todos os recursos do Plano Pro com gestão de assentos por domínio de e-mail</li>
             <li>Até <strong>{{ cota_ia_b2b }} consultas/mês por assento</strong> em <em>Entenda melhor com IA</em></li>
             <li>Faturamento corporativo (CNPJ) e suporte prioritário</li>
           </ul>

@@ -25,6 +25,7 @@ from ..consultas import (
     obter_artigos_slugs_por_secao,
     obter_dispositivo_por_slug,
     obter_timeline_dispositivo,
+    resolver_chaves_julgados_ia,
 )
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .modelos import (
@@ -223,6 +224,9 @@ def registrar_rotas_painel_conta(
             if owner_sem_assinatura
             else ROTULO_STATUS.get(usuario.status_assinatura, usuario.status_assinatura)
         )
+        desbloqueados_ia_itens = resolver_chaves_julgados_ia(
+            uso_ia.desbloqueados_mes, caminho_banco=db_path()
+        )
         return make_response(
             render_template(
                 'conta.html',
@@ -231,6 +235,7 @@ def registrar_rotas_painel_conta(
                 papel_efetivo=papel_efetivo,
                 direitos=direitos,
                 uso_ia=uso_ia,
+                desbloqueados_ia_itens=desbloqueados_ia_itens,
                 dias_reset_ia=dias_ate_reset_utc(uso_ia.reseta_em),
                 favoritos=favoritos,
                 notas=notas,

@@ -170,7 +170,8 @@ class PainelContaProLGPDTest(unittest.TestCase):
         self.assertIn('2 de 5', html)
         self.assertIn('3 restantes', html)
         self.assertIn('Assinar Plano Pro', html)
-        self.assertIn('item-7__sv-11', html)
+        self.assertIn('Súmula Vinculante 11', html)
+        self.assertIn('/cf/art-1-inc-iii?julgado=sv-11', html)
 
         for aba in ('/conta/favoritos', '/conta/notas', '/conta/alertas', '/conta/privacidade'):
             ra = self.client.get(aba)
@@ -233,10 +234,12 @@ class PainelContaProLGPDTest(unittest.TestCase):
         self.assertEqual(len(lista['favoritos']), 12)
 
     def test_recursos_pro_notas_alertas_dossie_e_filtros_avancados(self):
-        # 1. No modelo híbrido (auth habilitado), timeline anônima retorna 401 requer_login
+        # 1. Timeline básica permanece pública/cacheável (200); filtros Pro exigem login (401)
         r_anon = self.client.get('/api/dispositivos/item-4/timeline')
-        self.assertEqual(r_anon.status_code, 401)
-        self.assertTrue(r_anon.get_json().get('requer_login'))
+        self.assertEqual(r_anon.status_code, 200)
+        self.assertIn('public', r_anon.headers.get('Cache-Control', ''))
+        r_anon_pro = self.client.get('/api/dispositivos/item-4/timeline?orgao=Plenário')
+        self.assertEqual(r_anon_pro.status_code, 401)
 
         # 2. Gratuito acessa timeline básica (200), mas recebe 403 requer_pro nos recursos Pro
         csrf_free = self._logar('tok-free')
