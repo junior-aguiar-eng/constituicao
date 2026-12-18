@@ -42,6 +42,9 @@ class ConfigPlanosStripe:
     price_pro_mensal: str = ''
     price_pro_anual: str = ''
     price_pro_pix_anual: str = ''
+    price_pro_plus_mensal: str = ''
+    price_pro_plus_anual: str = ''
+    price_pro_plus_pix_anual: str = ''
     dias_carencia: int = 3
     dias_passe_pix: int = 365
 
@@ -60,6 +63,18 @@ class ConfigPlanosStripe:
             if not self.price_pro_pix_anual:
                 raise PlanoInvalidoError('Preço do Plano Pro Anual via Pix não configurado.')
             return self.price_pro_pix_anual, 'payment', ['pix']
+        if chave == 'pro_plus_mensal':
+            if not self.price_pro_plus_mensal:
+                raise PlanoInvalidoError('Preço do Plano Pro+ Mensal não configurado.')
+            return self.price_pro_plus_mensal, 'subscription', None
+        if chave == 'pro_plus_anual':
+            if not self.price_pro_plus_anual:
+                raise PlanoInvalidoError('Preço do Plano Pro+ Anual não configurado.')
+            return self.price_pro_plus_anual, 'subscription', None
+        if chave == 'pro_plus_pix_anual':
+            if not self.price_pro_plus_pix_anual:
+                raise PlanoInvalidoError('Preço do Plano Pro+ Anual via Pix não configurado.')
+            return self.price_pro_plus_pix_anual, 'payment', ['pix']
         raise PlanoInvalidoError(f"Plano de checkout inválido: '{plano}'.")
 
     def plano_por_price_id(self, price_id: str | None) -> str | None:
@@ -71,6 +86,12 @@ class ConfigPlanosStripe:
             return 'pro_anual'
         if price_id == self.price_pro_pix_anual:
             return 'pro_pix_anual'
+        if price_id == self.price_pro_plus_mensal:
+            return 'pro_plus_mensal'
+        if price_id == self.price_pro_plus_anual:
+            return 'pro_plus_anual'
+        if price_id == self.price_pro_plus_pix_anual:
+            return 'pro_plus_pix_anual'
         return None
 
 

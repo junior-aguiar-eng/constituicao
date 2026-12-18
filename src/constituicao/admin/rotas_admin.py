@@ -129,6 +129,9 @@ def registrar_rotas_admin(
             'pro_mensal': 0,
             'pro_anual': 0,
             'pro_pix_anual': 0,
+            'pro_plus_mensal': 0,
+            'pro_plus_anual': 0,
+            'pro_plus_pix_anual': 0,
             'cortesia': 0,
             'b2b': 0,
             'gratuito': 0,
@@ -156,10 +159,14 @@ def registrar_rotas_admin(
 
         preco_mensal = float(app.config.get('ADMIN_MRR_PRO_MENSAL', 29.90))
         preco_anual_mes = float(app.config.get('ADMIN_MRR_PRO_ANUAL_MES', 24.90))
+        preco_plus_mensal = float(app.config.get('ADMIN_MRR_PRO_PLUS_MENSAL', 59.90))
+        preco_plus_anual_mes = float(app.config.get('ADMIN_MRR_PRO_PLUS_ANUAL_MES', 41.58))
         preco_b2b_assento = float(app.config.get('ADMIN_MRR_B2B_ASSENTO', 19.90))
         mrr_estimado = round(
             por_plano['pro_mensal'] * preco_mensal
             + (por_plano['pro_anual'] + por_plano['pro_pix_anual']) * preco_anual_mes
+            + por_plano['pro_plus_mensal'] * preco_plus_mensal
+            + (por_plano['pro_plus_anual'] + por_plano['pro_plus_pix_anual']) * preco_plus_anual_mes
             + por_plano['b2b'] * preco_b2b_assento,
             2,
         )
@@ -173,7 +180,17 @@ def registrar_rotas_admin(
         limite_global = int(
             app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
         )
+        limite_comp = int(app.config.get('IA_LIMITE_GLOBAL_COMPARTILHADA_MES', limite_global))
+        limite_ded = int(app.config.get('IA_LIMITE_GLOBAL_DEDICADA_MES', 2500))
+        ger_comp = int(met_ia.get('geracoes_compartilhadas') or geracoes)
+        ger_ded = int(met_ia.get('geracoes_dedicadas') or 0)
         pct_cb = min(100, round((geracoes / limite_global) * 100)) if limite_global > 0 else 100
+        pct_comp = min(100, round((ger_comp / limite_comp) * 100)) if limite_comp > 0 else 100
+        pct_ded = min(100, round((ger_ded / limite_ded) * 100)) if limite_ded > 0 else 100
+        tok_in = int(met_ia.get('tokens_entrada_total') or 0)
+        tok_out = int(met_ia.get('tokens_saida_total') or 0)
+        custo_usd = round((tok_in / 1_000_000) * 0.30 + (tok_out / 1_000_000) * 2.50, 4)
+        custo_brl = round(custo_usd * 5.80, 2)
 
         try:
             rev = listar_candidatos(estado='pendente', limite=1, caminho_banco=db_path())
@@ -193,6 +210,15 @@ def registrar_rotas_admin(
             'ia': {
                 'competencia': comp,
                 'geracoes_novas': geracoes,
+                'geracoes_compartilhadas': ger_comp,
+                'limite_compartilhada': limite_comp,
+                'pct_compartilhada': pct_comp,
+                'geracoes_dedicadas': ger_ded,
+                'limite_dedicada': limite_ded,
+                'pct_dedicada': pct_ded,
+                'operacoes': dict(met_ia.get('operacoes') or {}),
+                'custo_estimado_usd': custo_usd,
+                'custo_estimado_brl': custo_brl,
                 'cache_hits': hits,
                 'cache_hit_rate_pct': hit_rate,
                 'tokens_entrada_total': int(met_ia.get('tokens_entrada_total') or 0),
