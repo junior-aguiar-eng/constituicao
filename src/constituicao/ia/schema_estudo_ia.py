@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from .schema_explicacao import RE_ALUCINACAO_VINCULANTE
+from .schema_explicacao import atribui_vinculacao
 
 VERSAO_TEMPLATE_PANORAMA = 'v1'
 
@@ -70,6 +70,7 @@ def gerar_hash_panorama(
     versao_template: str = VERSAO_TEMPLATE_PANORAMA,
 ) -> str:
     payload = {
+        'validacao': 2,
         'versao_template': versao_template,
         'dispositivo_id': ctx.dispositivo_id,
         'dispositivo_texto': ctx.dispositivo_texto,
@@ -111,16 +112,18 @@ def validar_e_montar_panorama(
     *,
     modelo: str,
 ) -> dict[str, Any]:
-    ids_validos = {str(j['julgado_id']) for j in ctx.julgados}
+    forca_por_id = {str(j['julgado_id']): bool(j.get('vinculante')) for j in ctx.julgados}
     titulos_validos = {str(j['julgado_id']): str(j['titulo']) for j in ctx.julgados}
 
     precedentes_validados: list[dict[str, str]] = []
     for p in saida.precedentes_obrigatorios:
         jid = p.julgado_id.strip()
-        if jid not in ids_validos:
+        if jid not in forca_por_id:
             raise ValueError(
                 f'Panorama rejeitado: citou julgado_id ausente da base do dispositivo ({jid}).'
             )
+        if not forca_por_id[jid] and atribui_vinculacao(p.resumo_curto):
+            raise ValueError('O resumo contradiz a classificação do precedente.')
         precedentes_validados.append(
             {
                 'julgado_id': jid,
@@ -129,7 +132,7 @@ def validar_e_montar_panorama(
             }
         )
 
-    texto_total = ' '.join(
+    texto_total = '. '.join(
         [
             saida.entendimento_atual_dominante,
             saida.evolucao_e_impacto_ec,
@@ -137,7 +140,7 @@ def validar_e_montar_panorama(
             *(p['resumo_curto'] for p in precedentes_validados),
         ]
     )
-    if not ctx.tem_vinculantes and RE_ALUCINACAO_VINCULANTE.search(texto_total):
+    if not ctx.tem_vinculantes and atribui_vinculacao(texto_total):
         raise ValueError(
             'Panorama rejeitado: atribuiu efeito vinculante a dispositivo sem vinculantes.'
         )
@@ -223,7 +226,7 @@ def validar_flashcards_ia(
             raise ValueError('Flashcard omissao_cloze deve conter marcação {{c1::...}} na frente.')
         textos.extend([frente, verso])
         cards_out.append({'tipo': c.tipo, 'frente': frente, 'verso': verso})
-    if not ctx.vinculante and RE_ALUCINACAO_VINCULANTE.search(' '.join(textos)):
+    if not ctx.vinculante and atribui_vinculacao(' '.join(textos)):
         raise ValueError(
             'Flashcards rejeitados: atribuíram efeito vinculante a precedente não vinculante.'
         )
@@ -420,22 +423,37 @@ def montar_prompt_corrigir_discursiva(
     )
 
 
+def validar_espelho(espelho: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    por_codigo = {str(e.get('codigo') or '').strip(): e for e in espelho}
+    if '' in por_codigo or len(por_codigo) != len(espelho) or len(espelho) < 2:
+        raise ValueError('Códigos ausentes ou repetidos no espelho.')
+    pesos = [float(e.get('peso') or 0) for e in espelho]
+    if any(not 0.5 <= p <= 10 for p in pesos) or round(sum(pesos), 2) != 10:
+        raise ValueError('O espelho deve somar dez pontos.')
+    return por_codigo
+
+
 def consolidar_correcao_discursiva(
     saida: SaidaCorrecaoDiscursiva, espelho: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """Garante teto de nota por critério e calcula somatório determinístico."""
-    pesos_oficiais = {str(e.get('codigo') or ''): float(e.get('peso') or 0.0) for e in espelho}
-    nota_maxima = round(sum(pesos_oficiais.values()) or 10.0, 2)
+    criterios = validar_espelho(espelho)
+    avaliados = {item.codigo.strip(): item for item in saida.itens}
+    if len(avaliados) != len(saida.itens) or avaliados.keys() != criterios.keys():
+        raise ValueError('A correção deve avaliar exatamente uma vez cada critério do espelho.')
+    nota_maxima = 10.0
     itens_limpos: list[dict[str, Any]] = []
     soma = 0.0
-    for item in saida.itens:
-        peso_ref = pesos_oficiais.get(item.codigo, float(item.peso))
+    for codigo, criterio in criterios.items():
+        item = avaliados[codigo]
+        peso_ref = float(criterio['peso'])
         nota_item = round(max(0.0, min(peso_ref, float(item.nota_item))), 2)
         soma += nota_item
         itens_limpos.append(
             {
-                'codigo': item.codigo,
-                'criterio': item.criterio.strip(),
+                'codigo': codigo,
+                'criterio': criterio['criterio'],
+                'fundamento_oficial': criterio.get('fundamento_oficial', ''),
                 'peso': round(peso_ref, 2),
                 'nota_item': nota_item,
                 'atendido': item.atendido,

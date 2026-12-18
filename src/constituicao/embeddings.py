@@ -257,6 +257,8 @@ class IndiceVetorialReadOnly:
             self._cache_lru.move_to_end(chave)
             return self._cache_lru[chave]
         vec = provedor.gerar_embeddings([query])[0]
+        if len(vec) != self.dimensao:
+            raise ValueError('Dimensão incompatível com o índice de busca.')
         self._cache_lru[chave] = vec
         if len(self._cache_lru) > CACHE_QUERIES_MAX:
             self._cache_lru.popitem(last=False)

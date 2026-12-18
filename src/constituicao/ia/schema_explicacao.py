@@ -20,11 +20,25 @@ LIMITES_DA_FONTE_PADRAO = (
     'inteiro teor oficial no STF para aplicação em caso concreto.'
 )
 
-RE_ALUCINACAO_VINCULANTE = re.compile(
-    r'\b(?:efeito\s+vinculante|vinculante\s+erga\s+omnes|efic[aá]cia\s+erga\s+omnes|'
-    r'for[cç]a\s+vinculante\s+geral|obriga\s+toda\s+a\s+administra[cç][aã]o)\b',
-    re.IGNORECASE,
+# A classificação é da base. Aqui só se detectam atribuições textuais explícitas.
+_ATRIBUICAO = re.compile(
+    r'\b(?:(?:efeitos?|for[cç]a|efic[aá]cia|car[aá]ter)\s+(?:vinculantes?|erga\s+omnes)|'
+    r'(?:é|são|precedente|decisão|tese|acórdão)\s+vinculantes?|'
+    r'vinculante\s+erga\s+omnes|vincula(?:m)?\s+(?:todos?|todas?|os|as|a|o|demais)\b|'
+    r'(?:é|são)\s+de\s+(?:observância|aplica[cç][aã]o)\s+obrigat[oó]rias?|'
+    r'obriga\s+toda\s+a\s+administra[cç][aã]o)\b',
+    re.I,
 )
+_NEGACAO = re.compile(
+    r'\b(?:sem|não|nunca|jamais|desprovid[oa]\s+de|não\s+(?:possui|tem|produz|gera|confere|'
+    r'apresenta|detém|lhe\s+atribui|há|se\s+atribui|se\s+trata\s+de))\s+(?:qualquer\s+)?$',
+    re.I,
+)
+
+
+def atribui_vinculacao(texto: str) -> bool:
+    return any(not _NEGACAO.search(texto[: m.start()]) for m in _ATRIBUICAO.finditer(texto))
+
 
 SYSTEM_INSTRUCTION = (
     'Você é um editor jurídico especializado em Direito Constitucional brasileiro.\n'
@@ -190,7 +204,7 @@ def gerar_hash_fonte(
     versao_template: str = VERSAO_TEMPLATE_EXPLICACAO,
 ) -> str:
     """Gera hash SHA-256 determinístico para invalidação automática do cache compartilhado."""
-    payload = {'versao_template': versao_template, **dataclasses.asdict(ctx)}
+    payload = {'validacao': 2, 'versao_template': versao_template, **dataclasses.asdict(ctx)}
     serializado = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(serializado.encode('utf-8')).hexdigest()
 
@@ -227,7 +241,7 @@ def validar_e_montar_explicacao(
     modelo: str,
 ) -> dict[str, Any]:
     """Aplica travas anti-alucinação e injeta ficha técnica + avisos determinísticos."""
-    texto_gerado = ' '.join(
+    texto_gerado = '. '.join(
         [
             saida.o_que_decidiu,
             saida.controversia_constitucional,
@@ -240,7 +254,7 @@ def validar_e_montar_explicacao(
             saida.resumo_vespera,
         ]
     )
-    if not ctx.vinculante and RE_ALUCINACAO_VINCULANTE.search(texto_gerado):
+    if not ctx.vinculante and atribui_vinculacao(texto_gerado):
         raise ValueError(
             'Saída da IA rejeitada pelo validador: atribuiu efeito vinculante a precedente '
             'marcado como não vinculante na base oficial.'

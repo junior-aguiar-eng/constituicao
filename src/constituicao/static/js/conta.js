@@ -405,6 +405,29 @@
 
   const formGerarDisc = document.getElementById('form-gerar-discursiva');
   if (formGerarDisc) {
+    const campo = formGerarDisc.elements.dispositivo_id;
+    const opcoes = document.getElementById('opcoes-dispositivo');
+    let temporizador;
+    campo.addEventListener('input', () => {
+      clearTimeout(temporizador);
+      const termo = campo.value.trim();
+      if (termo.length < 2) return opcoes.replaceChildren();
+      temporizador = setTimeout(async () => {
+        try {
+          const r = await fetch('/api/busca?q=' + encodeURIComponent(termo));
+          const dados = await r.json();
+          if (termo !== campo.value.trim()) return;
+          opcoes.replaceChildren(...(dados.dispositivos || []).map(d => {
+            const opcao = document.createElement('option');
+            opcao.value = d.slug;
+            opcao.label = d.rotulo_completo;
+            return opcao;
+          }));
+        } catch {
+          if (campo.value.trim() === termo) opcoes.replaceChildren();
+        }
+      }, 250);
+    });
     formGerarDisc.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const fd = new FormData(formGerarDisc);

@@ -242,6 +242,29 @@ class ExplicacaoIAS5Test(unittest.TestCase):
         self.assertEqual(met['tokens_saida_total'], 420)
         self.assertEqual(self.repo.obter_uso_ia('uid-u1', '2026-12', limite=5).consumidos, 1)
 
+    def test_validador_distingue_afirmacao_e_negacao(self):
+        ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
+        ctx = dataclasses.replace(ctx, vinculante=False, categoria_stf='Outros', cat_curto='Outros')
+        saida = self.gemini_fake.gerar_explicacao(ctx).saida
+        for frase in (
+            'Este precedente não possui efeito vinculante.',
+            'Sem força vinculante geral.',
+            'Não se trata de precedente vinculante.',
+            'Não vincula os demais órgãos.',
+        ):
+            with self.subTest(frase=frase):
+                saida.o_que_decidiu = frase
+                validar_e_montar_explicacao(ctx, saida, modelo='teste')
+        for frase in (
+            'Este precedente possui força vinculante para toda a Administração.',
+            'O acórdão vincula todos os tribunais.',
+            'O precedente é de observância obrigatória.',
+            'Não há dúvida de que possui efeito vinculante.',
+        ):
+            with self.subTest(frase=frase), self.assertRaises(ValueError):
+                saida.o_que_decidiu = frase
+                validar_e_montar_explicacao(ctx, saida, modelo='teste')
+
     def test_validador_tambem_verifica_pontos_de_atencao(self):
         ctx = carregar_contexto_julgado('item-7', 'sv-11', caminho_banco=self.banco)
         ctx = dataclasses.replace(ctx, vinculante=False, categoria_stf='Outros', cat_curto='Outros')

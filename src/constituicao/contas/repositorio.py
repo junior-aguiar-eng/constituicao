@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import threading
+import time
 from typing import Any, Protocol
 
 from .modelos import (
@@ -76,6 +77,17 @@ class ContasError(RuntimeError):
     """Erro base da camada de contas e assinaturas."""
 
 
+class ConflitoCorrecaoError(ContasError):
+    """Uma outra tentativa está corrigindo a questão ou já a concluiu."""
+
+
+def nova_reserva_correcao(status: str, atual: dict[str, Any] | None, token: str) -> dict[str, Any]:
+    agora = time.time()
+    if status != 'aberta' or (atual and atual.get('ate', 0) > agora):
+        raise ConflitoCorrecaoError('Correção já iniciada. Atualize a página para ver o resultado.')
+    return {'token': token, 'ate': agora + 600}
+
+
 class LimitePlanoExcedidoError(ContasError):
     """Operação excede o limite permitido pelo plano atual do usuário."""
 
@@ -108,6 +120,7 @@ def incrementos_geracao_ia(tokens_entrada: int, tokens_saida: int, falhou: bool)
 class RepositorioContas(Protocol):
     """Protocolo desacoplado implementado por `RepositorioMemoria` e `RepositorioFirestore`."""
 
+    def contar_itens(self, uid: str, colecao: str) -> int: ...
     def obter_usuario(self, uid: str) -> Usuario | None: ...
     def obter_usuario_por_email(self, email: str) -> Usuario | None: ...
     def obter_usuario_por_stripe_customer(self, customer_id: str) -> Usuario | None: ...
@@ -159,7 +172,7 @@ class RepositorioContas(Protocol):
     def remover_item_caderno(self, uid: str, caderno_id: str, dispositivo_slug: str) -> Caderno: ...
 
     def listar_estudo_diario(
-        self, uid: str, *, limite_dias: int = 35
+        self, uid: str, *, limite_dias: int | None = 35
     ) -> list[RegistroEstudoDiario]: ...
     def registrar_sessao_estudo(
         self,
@@ -286,12 +299,18 @@ class RepositorioContas(Protocol):
     ) -> None: ...
 
     def obter_sessao_tutor(self, uid: str, sessao_id: str) -> SessaoTutorIA | None: ...
-    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]: ...
+    def listar_sessoes_tutor(self, uid: str, *, limite: int | None = 30) -> list[SessaoTutorIA]: ...
     def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA: ...
 
     def obter_discursiva(self, uid: str, disc_id: str) -> DiscursivaEstudo | None: ...
-    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]: ...
+    def listar_discursivas(
+        self, uid: str, *, limite: int | None = 30
+    ) -> list[DiscursivaEstudo]: ...
     def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo: ...
+    def reservar_correcao(self, uid: str, disc_id: str, token: str) -> None: ...
+    def finalizar_correcao(
+        self, uid: str, disc_id: str, token: str, disc: DiscursivaEstudo | None
+    ) -> None: ...
 
 
 class RepositorioMemoria:
@@ -310,6 +329,7 @@ class RepositorioMemoria:
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
         self._sessoes_tutor: dict[str, dict[str, SessaoTutorIA]] = {}
+        self._reservas_correcao: dict[str, dict[str, dict[str, Any]]] = {}
         self._discursivas: dict[str, dict[str, DiscursivaEstudo]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
         self._uso_ia_tipos: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -320,6 +340,10 @@ class RepositorioMemoria:
         self._eventos_stripe: dict[str, EventoStripe] = {}
         self._orgs_b2b: dict[str, OrgB2B] = {}
         self._auditoria: list[RegistroAuditoriaAdmin] = []
+
+    def contar_itens(self, uid: str, colecao: str) -> int:
+        with self._lock:
+            return len(getattr(self, '_' + colecao).get(uid, {}))
 
     def obter_usuario(self, uid: str) -> Usuario | None:
         with self._lock:
@@ -378,6 +402,7 @@ class RepositorioMemoria:
             self._flashcards.pop(uid, None)
             self._sessoes_tutor.pop(uid, None)
             self._discursivas.pop(uid, None)
+            self._reservas_correcao.pop(uid, None)
             for chave in [k for k in self._uso_ia_tipos if k[0] == uid]:
                 self._uso_ia_tipos.pop(chave, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
@@ -591,12 +616,12 @@ class RepositorioMemoria:
             return copy.deepcopy(atual)
 
     def listar_estudo_diario(
-        self, uid: str, *, limite_dias: int = 35
+        self, uid: str, *, limite_dias: int | None = 35
     ) -> list[RegistroEstudoDiario]:
         with self._lock:
             itens = [copy.deepcopy(r) for r in self._estudo_diario.get(uid, {}).values()]
         itens.sort(key=lambda r: r.data, reverse=True)
-        return itens[: max(1, int(limite_dias))]
+        return itens if limite_dias is None else itens[: max(1, int(limite_dias))]
 
     def registrar_sessao_estudo(
         self,
@@ -721,27 +746,15 @@ class RepositorioMemoria:
         )
 
     def registrar_geracao_ia_global(
-        self,
-        competencia: str,
-        *,
-        limite_global: int,
-        tokens_entrada: int,
-        tokens_saida: int,
+        self, competencia: str, *, limite_global: int, tokens_entrada: int, tokens_saida: int
     ) -> dict[str, Any]:
-        with self._lock:
-            m = self._garantir_metrica_ia(competencia)
-            if int(m['geracoes_novas']) >= limite_global:
-                raise CircuitBreakerIAError(
-                    f'Teto mensal global de {limite_global} gerações inéditas de IA atingido.'
-                )
-            m['geracoes_novas'] += 1
-            m['geracoes_compartilhadas'] = int(m.get('geracoes_compartilhadas') or 0) + 1
-            ops = m.setdefault('operacoes', {})
-            ops['explicacao'] = int(ops.get('explicacao') or 0) + 1
-            m['tokens_entrada_total'] += max(0, int(tokens_entrada))
-            m['tokens_saida_total'] += max(0, int(tokens_saida))
-            m['atualizado_em'] = agora_utc_iso()
-            return copy.deepcopy(m)
+        return self.registrar_geracao_ia_categoria(
+            competencia,
+            categoria='compartilhada',
+            limite_global=limite_global,
+            tokens_entrada=tokens_entrada,
+            tokens_saida=tokens_saida,
+        )
 
     def concluir_geracao_ia_global(
         self,
@@ -751,12 +764,13 @@ class RepositorioMemoria:
         tokens_saida: int = 0,
         falhou: bool = False,
     ) -> None:
-        with self._lock:
-            m = self._garantir_metrica_ia(competencia)
-            deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
-            for campo, delta in deltas.items():
-                m[campo] += delta
-            m['atualizado_em'] = agora_utc_iso()
+        self.concluir_geracao_ia_categoria(
+            competencia,
+            categoria='compartilhada',
+            tokens_entrada=tokens_entrada,
+            tokens_saida=tokens_saida,
+            falhou=falhou,
+        )
 
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]:
         with self._lock:
@@ -950,8 +964,7 @@ class RepositorioMemoria:
     def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino:
         with self._lock:
             mapa = self._erros_treino.setdefault(uid, {})
-            mapa[erro.id] = copy.deepcopy(erro)
-            return copy.deepcopy(erro)
+            return copy.deepcopy(mapa.setdefault(erro.id, copy.deepcopy(erro)))
 
     def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
         with self._lock:
@@ -1081,7 +1094,7 @@ class RepositorioMemoria:
             deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
             for k, delta in deltas.items():
                 m[k] = max(0, int(m.get(k) or 0) + delta)
-            if falhou:
+            if deltas.get('geracoes_novas') == -1:
                 m[campo] = max(0, int(m.get(campo) or 0) - 1)
             m['atualizado_em'] = agora_utc_iso()
 
@@ -1090,11 +1103,11 @@ class RepositorioMemoria:
             s = self._sessoes_tutor.get(uid, {}).get(sessao_id)
             return copy.deepcopy(s) if s else None
 
-    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]:
+    def listar_sessoes_tutor(self, uid: str, *, limite: int | None = 30) -> list[SessaoTutorIA]:
         with self._lock:
             itens = list(self._sessoes_tutor.get(uid, {}).values())
         itens.sort(key=lambda s: s.atualizado_em, reverse=True)
-        return [copy.deepcopy(s) for s in itens[: max(1, limite)]]
+        return copy.deepcopy(itens if limite is None else itens[: max(1, limite)])
 
     def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA:
         with self._lock:
@@ -1108,14 +1121,33 @@ class RepositorioMemoria:
             d = self._discursivas.get(uid, {}).get(disc_id)
             return copy.deepcopy(d) if d else None
 
-    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]:
+    def listar_discursivas(self, uid: str, *, limite: int | None = 30) -> list[DiscursivaEstudo]:
         with self._lock:
             itens = list(self._discursivas.get(uid, {}).values())
         itens.sort(key=lambda d: d.criado_em, reverse=True)
-        return [copy.deepcopy(d) for d in itens[: max(1, limite)]]
+        return copy.deepcopy(itens if limite is None else itens[: max(1, limite)])
 
     def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo:
         with self._lock:
             copia = copy.deepcopy(disc)
             self._discursivas.setdefault(uid, {})[copia.id] = copia
             return copy.deepcopy(copia)
+
+    def reservar_correcao(self, uid: str, disc_id: str, token: str) -> None:
+        with self._lock:
+            reservas = self._reservas_correcao.setdefault(uid, {})
+            disc = self._discursivas.get(uid, {}).get(disc_id)
+            reservas[disc_id] = nova_reserva_correcao(
+                disc.status if disc else '', reservas.get(disc_id), token
+            )
+
+    def finalizar_correcao(
+        self, uid: str, disc_id: str, token: str, disc: DiscursivaEstudo | None
+    ) -> None:
+        with self._lock:
+            reservas = self._reservas_correcao.get(uid, {})
+            if reservas.get(disc_id, {}).get('token') != token:
+                raise ConflitoCorrecaoError('A reserva de correção expirou.')
+            if disc is not None:
+                self._discursivas[uid][disc_id] = copy.deepcopy(disc)
+            del reservas[disc_id]

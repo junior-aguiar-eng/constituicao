@@ -97,10 +97,11 @@
           <p class="leitor-kicker">Vertex AI · {{ kpis.ia.competencia }}</p>
           <h2>Saúde e orçamento de IA</h2>
           <p class="conta-ia-numeros">
-            Gerações inéditas: <strong>{{ kpis.ia.geracoes_novas }} / {{ kpis.ia.limite_global }}</strong>
+            Gerações inéditas: <strong>{{ kpis.ia.geracoes_novas }}</strong>
             · Cache hit rate: <strong>{{ kpis.ia.cache_hit_rate_pct }}%</strong>
           </p>
-          <progress class="ia-barra-progresso" value="{{ kpis.ia.geracoes_novas }}" max="{{ kpis.ia.limite_global if kpis.ia.limite_global > 0 else 1 }}">{{ kpis.ia.percentual_circuit_breaker }}%</progress>
+          <p>Compartilhadas {{ kpis.ia.geracoes_compartilhadas }} / {{ kpis.ia.limite_compartilhada }}
+            · Dedicadas {{ kpis.ia.geracoes_dedicadas }} / {{ kpis.ia.limite_dedicada }}</p>
           <p class="conta-ia-reset">
             Cache hits: {{ kpis.ia.cache_hits }} · Tokens entrada: {{ kpis.ia.tokens_entrada_total }} · Saída: {{ kpis.ia.tokens_saida_total }}
           </p>
@@ -308,7 +309,7 @@
           <div class="conta-metrica"><strong>{{ ia.geracoes_novas }}</strong><span>Gerações inéditas (Vertex AI)</span></div>
           <div class="conta-metrica"><strong>{{ ia.cache_hits }}</strong><span>Cache hits (custo US$ 0)</span></div>
           <div class="conta-metrica"><strong>{{ ia.cache_hit_rate_pct }}%</strong><span>Taxa de reaproveitamento</span></div>
-          <div class="conta-metrica"><strong>{{ ia.percentual_circuit_breaker }}%</strong><span>Circuit breaker ({{ ia.limite_global }}/mês)</span></div>
+          <div class="conta-metrica"><strong>{{ ia.pct_compartilhada }}% / {{ ia.pct_dedicada }}%</strong><span>Uso dos limites compartilhado e dedicado</span></div>
         </div>
         <div class="conta-resumo-metricas">
           <div class="conta-metrica"><strong>{{ ia.geracoes_compartilhadas }} / {{ ia.limite_compartilhada }}</strong><span>CB Compartilhada ({{ ia.pct_compartilhada }}%)</span></div>
