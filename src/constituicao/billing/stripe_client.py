@@ -13,6 +13,9 @@ from typing import Any, Protocol
 from ..contas.modelos import Usuario, agora_utc_iso
 from ..contas.repositorio import RepositorioContas
 
+PLANOS_PIX = ('pro_pix_anual', 'pro_plus_pix_anual')
+PLANOS_ASSINATURA = ('pro_mensal', 'pro_anual', 'pro_plus_mensal', 'pro_plus_anual')
+PLANOS_CHECKOUT = (*PLANOS_ASSINATURA, *PLANOS_PIX)
 EVENTOS_CHECKOUT = {'checkout.session.completed', 'checkout.session.async_payment_succeeded'}
 
 MAPA_STATUS_STRIPE: dict[str, str] = {
@@ -51,47 +54,20 @@ class ConfigPlanosStripe:
     def resolver_checkout(self, plano: str) -> tuple[str, str, list[str] | None]:
         """Retorna `(price_id, mode, payment_method_types)` para o plano escolhido."""
         chave = plano.strip().lower()
-        if chave == 'pro_mensal':
-            if not self.price_pro_mensal:
-                raise PlanoInvalidoError('Preço do Plano Pro Mensal não configurado.')
-            return self.price_pro_mensal, 'subscription', None
-        if chave == 'pro_anual':
-            if not self.price_pro_anual:
-                raise PlanoInvalidoError('Preço do Plano Pro Anual não configurado.')
-            return self.price_pro_anual, 'subscription', None
-        if chave == 'pro_pix_anual':
-            if not self.price_pro_pix_anual:
-                raise PlanoInvalidoError('Preço do Plano Pro Anual via Pix não configurado.')
-            return self.price_pro_pix_anual, 'payment', ['pix']
-        if chave == 'pro_plus_mensal':
-            if not self.price_pro_plus_mensal:
-                raise PlanoInvalidoError('Preço do Plano Pro+ Mensal não configurado.')
-            return self.price_pro_plus_mensal, 'subscription', None
-        if chave == 'pro_plus_anual':
-            if not self.price_pro_plus_anual:
-                raise PlanoInvalidoError('Preço do Plano Pro+ Anual não configurado.')
-            return self.price_pro_plus_anual, 'subscription', None
-        if chave == 'pro_plus_pix_anual':
-            if not self.price_pro_plus_pix_anual:
-                raise PlanoInvalidoError('Preço do Plano Pro+ Anual via Pix não configurado.')
-            return self.price_pro_plus_pix_anual, 'payment', ['pix']
-        raise PlanoInvalidoError(f"Plano de checkout inválido: '{plano}'.")
+        if chave not in PLANOS_CHECKOUT:
+            raise PlanoInvalidoError(f"Plano de checkout inválido: '{plano}'.")
+        preco = getattr(self, f'price_{chave}')
+        if not preco:
+            raise PlanoInvalidoError('Preço do plano não configurado.')
+        if chave in PLANOS_PIX:
+            return preco, 'payment', ['pix']
+        return preco, 'subscription', None
 
     def plano_por_price_id(self, price_id: str | None) -> str | None:
-        if not price_id:
-            return None
-        if price_id == self.price_pro_mensal:
-            return 'pro_mensal'
-        if price_id == self.price_pro_anual:
-            return 'pro_anual'
-        if price_id == self.price_pro_pix_anual:
-            return 'pro_pix_anual'
-        if price_id == self.price_pro_plus_mensal:
-            return 'pro_plus_mensal'
-        if price_id == self.price_pro_plus_anual:
-            return 'pro_plus_anual'
-        if price_id == self.price_pro_plus_pix_anual:
-            return 'pro_plus_pix_anual'
+        if price_id:
+            for plano in PLANOS_CHECKOUT:
+                if price_id == getattr(self, f'price_{plano}'):
+                    return plano
         return None
 
 
@@ -387,10 +363,10 @@ class ServicoBillingStripe:
             if obj.get('payment_status') not in {'paid', 'no_payment_required'}:
                 return 'ignorado', usuario.uid, {}, None
             estender_dias: int | None = None
-            if mode == 'payment' and plano_meta == 'pro_pix_anual':
-                campos['plano'] = 'pro_pix_anual'
+            if mode == 'payment' and plano_meta in PLANOS_PIX:
+                campos['plano'] = plano_meta
                 estender_dias = self._planos.dias_passe_pix
-            elif mode == 'subscription' and plano_meta in {'pro_mensal', 'pro_anual'}:
+            elif mode == 'subscription' and plano_meta in PLANOS_ASSINATURA:
                 sub_id = str(obj.get('subscription') or '').strip()
                 if sub_id:
                     campos['stripe_subscription_id'] = sub_id
@@ -471,7 +447,7 @@ class ServicoBillingStripe:
         if (
             tipo in EVENTOS_CHECKOUT
             and obj.get('mode') == 'payment'
-            and plano_meta == 'pro_pix_anual'
+            and plano_meta in PLANOS_PIX
             and obj.get('payment_status') in {'paid', 'no_payment_required'}
             and obj.get('id')
         ):

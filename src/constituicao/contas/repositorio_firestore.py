@@ -33,13 +33,22 @@ from .modelos import (
 from .repositorio import (
     TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
     CircuitBreakerIAError,
+    ConflitoCorrecaoError,
     CotaIAEsgotadaError,
     LimitePlanoExcedidoError,
     RecursoNaoEncontradoError,
     calcular_novo_pro_ate,
     evento_stripe_bloqueado,
     incrementos_geracao_ia,
+    nova_reserva_correcao,
 )
+
+
+def _compartilhadas(dados: dict[str, Any]) -> int:
+    # Documentos antigos contêm apenas o total. Preservar também o zero explícito.
+    if 'geracoes_compartilhadas' in dados:
+        return int(dados['geracoes_compartilhadas'])
+    return max(0, int(dados.get('geracoes_novas') or 0) - int(dados.get('geracoes_dedicadas') or 0))
 
 
 class RepositorioFirestore:
@@ -50,6 +59,10 @@ class RepositorioFirestore:
 
     def _ref_usuario(self, uid: str) -> firestore.DocumentReference:
         return self._db.collection('usuarios').document(uid)
+
+    def contar_itens(self, uid: str, colecao: str) -> int:
+        resultado = self._ref_usuario(uid).collection(colecao).count().get()
+        return int(resultado[0][0].value)
 
     def obter_usuario(self, uid: str) -> Usuario | None:
         snap = self._ref_usuario(uid).get()
@@ -347,16 +360,28 @@ class RepositorioFirestore:
         doc_ref.set(atual.to_dict())
         return atual
 
-    def listar_estudo_diario(
-        self, uid: str, *, limite_dias: int = 35
-    ) -> list[RegistroEstudoDiario]:
-        docs = (
+    def _historico(self, uid: str, colecao: str, campo: str, limite: int | None):
+        consulta = (
             self._ref_usuario(uid)
-            .collection('estudo_diario')
-            .order_by('data', direction=firestore.Query.DESCENDING)
-            .limit(max(1, int(limite_dias)))
-            .stream()
+            .collection(colecao)
+            .order_by(campo, direction=firestore.Query.DESCENDING)
         )
+        if limite is not None:
+            yield from consulta.limit(max(1, limite)).stream()
+            return
+        # O cursor por snapshot inclui a chave do documento mesmo em datas iguais.
+        tamanho = 200
+        while True:
+            pagina = list(consulta.limit(tamanho).stream())
+            yield from pagina
+            if len(pagina) < tamanho:
+                return
+            consulta = consulta.start_after(pagina[-1])
+
+    def listar_estudo_diario(
+        self, uid: str, *, limite_dias: int | None = 35
+    ) -> list[RegistroEstudoDiario]:
+        docs = self._historico(uid, 'estudo_diario', 'data', limite_dias)
         return [RegistroEstudoDiario.from_dict(d.to_dict() or {}) for d in docs]
 
     def registrar_sessao_estudo(
@@ -450,6 +475,7 @@ class RepositorioFirestore:
                     'desbloqueados': desbloqueados,
                     'atualizado_em': agora_utc_iso(),
                 },
+                merge=True,
             )
             return (
                 calcular_resumo_uso_ia(
@@ -487,6 +513,7 @@ class RepositorioFirestore:
                         'desbloqueados': desbloqueados,
                         'atualizado_em': agora_utc_iso(),
                     },
+                    merge=True,
                 )
             return calcular_resumo_uso_ia(
                 competencia=competencia,
@@ -512,40 +539,15 @@ class RepositorioFirestore:
         self._db.collection('explicacoes_ia').document(chave_cache).delete()
 
     def registrar_geracao_ia_global(
-        self,
-        competencia: str,
-        *,
-        limite_global: int,
-        tokens_entrada: int,
-        tokens_saida: int,
+        self, competencia: str, *, limite_global: int, tokens_entrada: int, tokens_saida: int
     ) -> dict[str, Any]:
-        doc_ref = self._db.collection('ia_metricas_mensais').document(competencia)
-        transacao = self._db.transaction()
-
-        @firestore.transactional
-        def _executar(tx: firestore.Transaction) -> dict[str, Any]:
-            snap = doc_ref.get(transaction=tx)
-            dados = (snap.to_dict() or {}) if snap.exists else {}
-            geracoes = int(dados.get('geracoes_novas') or 0)
-            if geracoes >= limite_global:
-                raise CircuitBreakerIAError(
-                    f'Teto mensal global de {limite_global} gerações inéditas de IA atingido.'
-                )
-            novo = {
-                'competencia': competencia,
-                'geracoes_novas': geracoes + 1,
-                'cache_hits': int(dados.get('cache_hits') or 0),
-                'tokens_entrada_total': int(dados.get('tokens_entrada_total') or 0)
-                + max(0, int(tokens_entrada)),
-                'tokens_saida_total': int(dados.get('tokens_saida_total') or 0)
-                + max(0, int(tokens_saida)),
-                'erros': int(dados.get('erros') or 0),
-                'atualizado_em': agora_utc_iso(),
-            }
-            tx.set(doc_ref, novo)
-            return novo
-
-        return _executar(transacao)
+        return self.registrar_geracao_ia_categoria(
+            competencia,
+            categoria='compartilhada',
+            limite_global=limite_global,
+            tokens_entrada=tokens_entrada,
+            tokens_saida=tokens_saida,
+        )
 
     def concluir_geracao_ia_global(
         self,
@@ -555,10 +557,12 @@ class RepositorioFirestore:
         tokens_saida: int = 0,
         falhou: bool = False,
     ) -> None:
-        deltas = incrementos_geracao_ia(tokens_entrada, tokens_saida, falhou)
-        campos = {campo: firestore.Increment(delta) for campo, delta in deltas.items() if delta}
-        self._db.collection('ia_metricas_mensais').document(competencia).update(
-            {**campos, 'atualizado_em': agora_utc_iso()}
+        self.concluir_geracao_ia_categoria(
+            competencia,
+            categoria='compartilhada',
+            tokens_entrada=tokens_entrada,
+            tokens_saida=tokens_saida,
+            falhou=falhou,
         )
 
     def registrar_cache_hit_ia_global(self, competencia: str) -> dict[str, Any]:
@@ -579,9 +583,7 @@ class RepositorioFirestore:
         return {
             'competencia': competencia,
             'geracoes_novas': int(dados.get('geracoes_novas') or 0),
-            'geracoes_compartilhadas': int(
-                dados.get('geracoes_compartilhadas') or dados.get('geracoes_novas') or 0
-            ),
+            'geracoes_compartilhadas': _compartilhadas(dados),
             'geracoes_dedicadas': int(dados.get('geracoes_dedicadas') or 0),
             'operacoes': dict(dados.get('operacoes') or {}),
             'cache_hits': int(dados.get('cache_hits') or 0),
@@ -828,8 +830,17 @@ class RepositorioFirestore:
         return itens
 
     def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino:
-        self._ref_usuario(uid).collection('erros_treino').document(erro.id).set(erro.to_dict())
-        return erro
+        ref = self._ref_usuario(uid).collection('erros_treino').document(erro.id)
+
+        @firestore.transactional
+        def salvar(tx):
+            snap = ref.get(transaction=tx)
+            if snap.exists:
+                return ErroTreino.from_dict(snap.to_dict() or {})
+            tx.set(ref, erro.to_dict())
+            return erro
+
+        return salvar(self._db.transaction())
 
     def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
         if status not in {'pendente', 'revisado'}:
@@ -926,6 +937,7 @@ class RepositorioFirestore:
         def _executar(tx: firestore.Transaction) -> dict[str, Any]:
             snap = doc_ref.get(transaction=tx)
             dados = (snap.to_dict() or {}) if snap.exists else {}
+            dados['geracoes_compartilhadas'] = _compartilhadas(dados)
             atual = int(dados.get(campo) or 0)
             if atual >= limite_global:
                 raise CircuitBreakerIAError(
@@ -972,7 +984,7 @@ class RepositorioFirestore:
         campos: dict[str, Any] = {
             k: firestore.Increment(delta) for k, delta in deltas.items() if delta
         }
-        if falhou:
+        if deltas.get('geracoes_novas') == -1:
             campos[campo] = firestore.Increment(-1)
         self._db.collection('ia_metricas_mensais').document(competencia).set(
             {**campos, 'atualizado_em': agora_utc_iso()}, merge=True
@@ -984,14 +996,8 @@ class RepositorioFirestore:
             return None
         return SessaoTutorIA.from_dict(snap.to_dict() or {})
 
-    def listar_sessoes_tutor(self, uid: str, *, limite: int = 30) -> list[SessaoTutorIA]:
-        docs = (
-            self._ref_usuario(uid)
-            .collection('sessoes_tutor')
-            .order_by('atualizado_em', direction=firestore.Query.DESCENDING)
-            .limit(max(1, limite))
-            .stream()
-        )
+    def listar_sessoes_tutor(self, uid: str, *, limite: int | None = 30) -> list[SessaoTutorIA]:
+        docs = self._historico(uid, 'sessoes_tutor', 'atualizado_em', limite)
         return [SessaoTutorIA.from_dict(d.to_dict() or {}) for d in docs]
 
     def salvar_sessao_tutor(self, uid: str, sessao: SessaoTutorIA) -> SessaoTutorIA:
@@ -1005,16 +1011,38 @@ class RepositorioFirestore:
             return None
         return DiscursivaEstudo.from_dict(snap.to_dict() or {})
 
-    def listar_discursivas(self, uid: str, *, limite: int = 30) -> list[DiscursivaEstudo]:
-        docs = (
-            self._ref_usuario(uid)
-            .collection('discursivas')
-            .order_by('criado_em', direction=firestore.Query.DESCENDING)
-            .limit(max(1, limite))
-            .stream()
-        )
+    def listar_discursivas(self, uid: str, *, limite: int | None = 30) -> list[DiscursivaEstudo]:
+        docs = self._historico(uid, 'discursivas', 'criado_em', limite)
         return [DiscursivaEstudo.from_dict(d.to_dict() or {}) for d in docs]
 
     def salvar_discursiva(self, uid: str, disc: DiscursivaEstudo) -> DiscursivaEstudo:
         self._ref_usuario(uid).collection('discursivas').document(disc.id).set(disc.to_dict())
         return disc
+
+    def reservar_correcao(self, uid: str, disc_id: str, token: str) -> None:
+        ref = self._ref_usuario(uid).collection('discursivas').document(disc_id)
+
+        @firestore.transactional
+        def reservar(tx):
+            dados = ref.get(transaction=tx).to_dict() or {}
+            reserva = nova_reserva_correcao(
+                dados.get('status', ''), dados.get('reserva_correcao'), token
+            )
+            tx.update(ref, {'reserva_correcao': reserva})
+
+        reservar(self._db.transaction())
+
+    def finalizar_correcao(
+        self, uid: str, disc_id: str, token: str, disc: DiscursivaEstudo | None
+    ) -> None:
+        ref = self._ref_usuario(uid).collection('discursivas').document(disc_id)
+
+        @firestore.transactional
+        def finalizar(tx):
+            dados = ref.get(transaction=tx).to_dict() or {}
+            if dados.get('reserva_correcao', {}).get('token') != token:
+                raise ConflitoCorrecaoError('A reserva de correção expirou.')
+            campos = disc.to_dict() if disc is not None else {}
+            tx.update(ref, {**campos, 'reserva_correcao': firestore.DELETE_FIELD})
+
+        finalizar(self._db.transaction())

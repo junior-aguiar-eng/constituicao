@@ -10,6 +10,14 @@
   const INICIAL = elEstado ? JSON.parse(elEstado.textContent || '{}') : {};
 
   const elWorkspace = document.querySelector('.workspace');
+  const topo = document.querySelector('.topo');
+  if (topo && elWorkspace) {
+    const ajustarTopo = () => {
+      elWorkspace.style.setProperty('--topo-h', Math.ceil(topo.getBoundingClientRect().height) + 'px');
+    };
+    ajustarTopo();
+    new ResizeObserver(ajustarTopo).observe(topo);
+  }
   const elArvore = document.getElementById('cf-arvore');
   const elSumario = document.getElementById('sumario-cf');
   const elBackdrop = document.getElementById('backdrop');
@@ -822,39 +830,55 @@
     }
   }
 
-  async function executarBuscaGlobal(termoBruto) {
+  async function executarBuscaGlobal(termoBruto, hibrida = false) {
     const termo = termoBruto.trim();
     if (elLimparBusca) elLimparBusca.hidden = !termo;
     if (elAtalhoBusca) elAtalhoBusca.hidden = Boolean(termo);
     if (!elBuscaPainel) return;
 
+    const seq = ++estado.buscaSeq;
     if (termo.length < 2) {
       elBuscaPainel.hidden = true;
       return;
     }
 
-    const seq = ++estado.buscaSeq;
+    const parametros = new URLSearchParams({ q: termo });
+    if (hibrida) parametros.set('modo', 'hibrido');
     try {
-      const resp = await window.fetch(`/api/busca?q=${encodeURIComponent(termo)}`, {
+      const resp = await window.fetch('/api/busca?' + parametros, {
         headers: { Accept: 'application/json' },
       });
+      const dados = await resp.json();
       if (seq !== estado.buscaSeq) return;
-      if (resp.status === 401) {
-        elBuscaPainel.replaceChildren(
-          el(
-            'a',
-            { class: 'busca-item', href: `/entrar?proximo=${encodeURIComponent('/titulo/titulo-1')}` },
-            el('strong', { text: 'Entre gratuitamente para pesquisar na CF/88 e no STF →' }),
-            el('span', { text: 'A consulta completa de dispositivos e julgados requer conta gratuita.' }),
-          ),
-        );
+      if (resp.status === 401 || resp.status === 429) {
+        const entrar = resp.status === 401;
+        const retorno = encodeURIComponent(window.location.pathname);
+        elBuscaPainel.replaceChildren(criar('a', {
+          class: 'busca-item',
+          href: entrar ? '/entrar?proximo=' + retorno : '/planos',
+          text: entrar ? 'Entre para usar a busca semântica' : 'Cota de busca esgotada. Ver planos',
+        }));
         elBuscaPainel.hidden = false;
         return;
       }
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const dados = await resp.json();
-
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
       elBuscaPainel.replaceChildren();
+      elBuscaPainel.scrollTop = 0;
+      if (hibrida) {
+        const texto = dados.modo_efetivo === 'hibrido'
+          ? 'Busca semântica · ' + dados.uso_busca_semantica.restantes + ' consultas restantes'
+          : 'Exibindo busca textual · sem desconto de crédito';
+        elBuscaPainel.append(criar('p', { class: 'busca-vazia', role: 'status', text: texto }));
+      } else if (termo.split(/\s+/).length >= 3) {
+        elBuscaPainel.append(criar('button', {
+          type: 'button', class: 'btn-acao-discreta busca-semantica',
+          text: 'Busca semântica · até 1 crédito',
+          onclick: (ev) => {
+            ev.currentTarget.disabled = true;
+            executarBuscaGlobal(termo, true);
+          },
+        }));
+      }
       const disps = dados.dispositivos || [];
       const julgs = dados.julgados || [];
 
@@ -888,7 +912,7 @@
                 },
               },
               criar('strong', {
-                text: `${no.rotulo_completo} · ${no.secao_rotulo}${no.total_julgados ? ` (${no.total_julgados} julgados)` : ''}`,
+                text: `${[no.rotulo_completo, no.secao_rotulo].filter(Boolean).join(' · ')}${no.total_julgados ? ` (${no.total_julgados} julgados)` : ''}`,
               }),
               criar('span', { text: no.texto }),
             ),
@@ -960,6 +984,8 @@
 
   if (elBuscaGlobal) {
     elBuscaGlobal.addEventListener('input', (e) => {
+      estado.buscaSeq++;
+      if (elBuscaPainel) elBuscaPainel.hidden = true;
       clearTimeout(estado.timerBuscaGlobal);
       const valor = e.target.value;
       estado.timerBuscaGlobal = setTimeout(() => executarBuscaGlobal(valor), 140);
@@ -969,6 +995,7 @@
   if (elLimparBusca) {
     elLimparBusca.addEventListener('click', () => {
       if (!elBuscaGlobal) return;
+      clearTimeout(estado.timerBuscaGlobal);
       elBuscaGlobal.value = '';
       executarBuscaGlobal('');
       elBuscaGlobal.focus();
@@ -1049,6 +1076,8 @@
       estado.sumarioAberto = !estado.sumarioAberto;
       atualizarLayoutSumario();
     } else if (e.key === 'Escape') {
+      estado.buscaSeq++;
+      clearTimeout(estado.timerBuscaGlobal);
       if (elBuscaPainel) elBuscaPainel.hidden = true;
       fecharDrawerMobile();
     }

@@ -330,6 +330,7 @@ def obter_timeline_dispositivo(
     ano_max: int | None = None,
     pos_ec: bool = False,
     foco_prova: bool = False,
+    priorizar_vinculantes: bool = False,
     caminho_banco: Path | None = None,
 ) -> dict[str, Any] | None:
     """Retorna a linha do tempo paginada (janela progressiva 6+10) de um dispositivo."""
@@ -498,6 +499,8 @@ def obter_timeline_dispositivo(
         )
         sem_data.sort(key=lambda r: (_normalizar_busca(r['titulo']), r['ordem']))
         ordenados = [*com_data, *sem_data]
+        if priorizar_vinculantes:
+            ordenados.sort(key=lambda r: not r['vinculante'])
 
         destaque_norm = _normalizar_busca(destaque) if destaque else ''
         fim_fatia = offset + limit

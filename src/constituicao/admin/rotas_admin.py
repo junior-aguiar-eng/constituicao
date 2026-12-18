@@ -182,8 +182,9 @@ def registrar_rotas_admin(
         )
         limite_comp = int(app.config.get('IA_LIMITE_GLOBAL_COMPARTILHADA_MES', limite_global))
         limite_ded = int(app.config.get('IA_LIMITE_GLOBAL_DEDICADA_MES', 2500))
-        ger_comp = int(met_ia.get('geracoes_compartilhadas') or geracoes)
+        ger_comp = int(met_ia.get('geracoes_compartilhadas', geracoes))
         ger_ded = int(met_ia.get('geracoes_dedicadas') or 0)
+        limite_global = limite_comp + limite_ded
         pct_cb = min(100, round((geracoes / limite_global) * 100)) if limite_global > 0 else 100
         pct_comp = min(100, round((ger_comp / limite_comp) * 100)) if limite_comp > 0 else 100
         pct_ded = min(100, round((ger_ded / limite_ded) * 100)) if limite_ded > 0 else 100

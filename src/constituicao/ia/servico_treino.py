@@ -40,6 +40,10 @@ from .schema_treino import (
 from .servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 
 
+class CacheIndisponivelError(RuntimeError):
+    """Falha de leitura anterior à reserva de crédito de estudo."""
+
+
 def carregar_contexto_treino(
     dispositivo_ident: str,
     julgado_id: str | None = None,
@@ -249,7 +253,7 @@ class ServicoTreinoIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_global_mes = max(1, int(limite_global_mes))
+        self._limite_global_mes = max(0, int(limite_global_mes))
 
     def gerar_ou_obter_bateria(
         self,
@@ -266,11 +270,14 @@ class ServicoTreinoIA:
         comp = competencia_utc()
         chave = chave_cache_treino(ctx.dispositivo_id, ctx.julgado_id, b)
         hash_atual = gerar_hash_treino(ctx, b)
+        try:
+            cache_item = self._repo.obter_cache_ia_generico(self.COLECAO_CACHE, chave)
+        except Exception as exc:
+            raise CacheIndisponivelError('Não foi possível consultar o cache de estudo.') from exc
 
         uso_atual, ja_desbloqueado = self._repo.reservar_cota_ia_tipo(
             usuario.uid, comp, chave, 'treinos', limite=direitos.cota_treino_mensal
         )
-        cache_item = self._repo.obter_cache_ia_generico(self.COLECAO_CACHE, chave)
         if (
             cache_item is not None
             and cache_item.hash_fonte == hash_atual
@@ -294,8 +301,10 @@ class ServicoTreinoIA:
             raise ClienteGeminiError('Camada de IA não configurada neste ambiente.')
 
         try:
-            self._repo.registrar_geracao_ia_global(
+            self._repo.registrar_geracao_ia_categoria(
                 comp,
+                categoria='compartilhada',
+                operacao='treino',
                 limite_global=self._limite_global_mes,
                 tokens_entrada=0,
                 tokens_saida=0,
@@ -307,12 +316,15 @@ class ServicoTreinoIA:
                 )
             raise
 
+        res = None
         try:
             res = self._cliente.gerar_treino(ctx, b)
             conteudo = validar_bateria_treino(ctx, res.saida, modelo=res.modelo, banca=b)
         except Exception as exc:
-            tok_in = int(getattr(exc, 'tokens_entrada', 0) or 0)
-            tok_out = int(getattr(exc, 'tokens_saida', 0) or 0)
+            # Uma resposta rejeitada pelo validador já consumiu tokens no provedor.
+            consumo = res if res is not None else exc
+            tok_in = int(getattr(consumo, 'tokens_entrada', 0) or 0)
+            tok_out = int(getattr(consumo, 'tokens_saida', 0) or 0)
             with contextlib.suppress(Exception):
                 self._repo.concluir_geracao_ia_global(
                     comp, tokens_entrada=tok_in, tokens_saida=tok_out, falhou=True
@@ -429,7 +441,7 @@ class ServicoPanoramaIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_global_mes = max(1, int(limite_global_mes))
+        self._limite_global_mes = max(0, int(limite_global_mes))
 
     def gerar_ou_obter_panorama(
         self,
@@ -441,11 +453,14 @@ class ServicoPanoramaIA:
         comp = competencia_utc()
         chave = chave_cache_panorama(ctx.dispositivo_id)
         hash_atual = gerar_hash_panorama(ctx)
+        try:
+            cache_item = self._repo.obter_cache_ia_generico(self.COLECAO_CACHE, chave)
+        except Exception as exc:
+            raise CacheIndisponivelError('Não foi possível consultar o cache de estudo.') from exc
 
         uso_atual, ja_desbloqueado = self._repo.reservar_cota_ia_tipo(
             usuario.uid, comp, chave, 'panoramas', limite=direitos.cota_panorama_mensal
         )
-        cache_item = self._repo.obter_cache_ia_generico(self.COLECAO_CACHE, chave)
         if (
             cache_item is not None
             and cache_item.hash_fonte == hash_atual
@@ -468,8 +483,10 @@ class ServicoPanoramaIA:
             raise ClienteGeminiError('Camada de IA não configurada neste ambiente.')
 
         try:
-            self._repo.registrar_geracao_ia_global(
+            self._repo.registrar_geracao_ia_categoria(
                 comp,
+                categoria='compartilhada',
+                operacao='panorama',
                 limite_global=self._limite_global_mes,
                 tokens_entrada=0,
                 tokens_saida=0,
@@ -481,12 +498,15 @@ class ServicoPanoramaIA:
                 )
             raise
 
+        res = None
         try:
             res = self._cliente.gerar_panorama(ctx)
             conteudo = validar_e_montar_panorama(ctx, res.saida, modelo=res.modelo)
         except Exception as exc:
-            tok_in = int(getattr(exc, 'tokens_entrada', 0) or 0)
-            tok_out = int(getattr(exc, 'tokens_saida', 0) or 0)
+            # Uma resposta rejeitada pelo validador já consumiu tokens no provedor.
+            consumo = res if res is not None else exc
+            tok_in = int(getattr(consumo, 'tokens_entrada', 0) or 0)
+            tok_out = int(getattr(consumo, 'tokens_saida', 0) or 0)
             with contextlib.suppress(Exception):
                 self._repo.concluir_geracao_ia_global(
                     comp, tokens_entrada=tok_in, tokens_saida=tok_out, falhou=True
@@ -543,7 +563,7 @@ class ServicoFlashcardsIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_global_mes = max(1, int(limite_global_mes))
+        self._limite_global_mes = max(0, int(limite_global_mes))
 
     def gerar_e_salvar(
         self,
@@ -579,8 +599,10 @@ class ServicoFlashcardsIA:
             raise ClienteGeminiError('Camada de IA não configurada neste ambiente.')
 
         try:
-            self._repo.registrar_geracao_ia_global(
+            self._repo.registrar_geracao_ia_categoria(
                 comp,
+                categoria='compartilhada',
+                operacao='flashcards',
                 limite_global=self._limite_global_mes,
                 tokens_entrada=0,
                 tokens_saida=0,
@@ -591,6 +613,7 @@ class ServicoFlashcardsIA:
             )
             raise
 
+        res = None
         try:
             res = self._cliente.gerar_flashcards(ctx)
             cards_dicts = validar_flashcards_ia(ctx, res.saida)
@@ -622,8 +645,10 @@ class ServicoFlashcardsIA:
                     falhou=False,
                 )
         except Exception as exc:
-            tok_in = int(getattr(exc, 'tokens_entrada', 0) or 0)
-            tok_out = int(getattr(exc, 'tokens_saida', 0) or 0)
+            # Uma resposta rejeitada pelo validador já consumiu tokens no provedor.
+            consumo = res if res is not None else exc
+            tok_in = int(getattr(consumo, 'tokens_entrada', 0) or 0)
+            tok_out = int(getattr(consumo, 'tokens_saida', 0) or 0)
             with contextlib.suppress(Exception):
                 self._repo.concluir_geracao_ia_global(
                     comp, tokens_entrada=tok_in, tokens_saida=tok_out, falhou=True

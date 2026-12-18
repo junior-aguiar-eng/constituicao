@@ -51,21 +51,21 @@
         <div class="conta-abas-grupo">
           <span class="conta-abas-rotulo">Meu estudo</span>
           <div class="conta-abas">
-            <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ estudados|length }})</a>
-            <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ cadernos|length }})</a>
-            <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ marcacoes|length }})</a>
-            <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ notas|length }})</a>
-            <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ erros_treino|length }})</a>
-            <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards ({{ flashcards|length }})</a>
-            <a href="{{ url_for('pagina_conta_discursivas') }}"{% if aba_ativa == 'discursivas' %} aria-current="page"{% endif %}>Discursivas ({{ discursivas|length }})</a>
-            <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ favoritos|length }})</a>
+            <a href="{{ url_for('pagina_conta_estudados') }}"{% if aba_ativa == 'estudados' %} aria-current="page"{% endif %}>Estudados ({{ totais.estudados }})</a>
+            <a href="{{ url_for('pagina_conta_cadernos') }}"{% if aba_ativa == 'cadernos' %} aria-current="page"{% endif %}>Cadernos ({{ totais.cadernos }})</a>
+            <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ totais.marcacoes }})</a>
+            <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ totais.notas }})</a>
+            <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ totais.erros_treino }})</a>
+            <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards ({{ totais.flashcards }})</a>
+            <a href="{{ url_for('pagina_conta_discursivas') }}"{% if aba_ativa == 'discursivas' %} aria-current="page"{% endif %}>Discursivas ({{ totais.discursivas }})</a>
+            <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ totais.favoritos }})</a>
           </div>
         </div>
         <div class="conta-abas-grupo">
           <span class="conta-abas-rotulo">Conta</span>
           <div class="conta-abas">
             <a href="{{ url_for('pagina_conta_visao_geral') }}"{% if aba_ativa == 'geral' %} aria-current="page"{% endif %}>Visão geral</a>
-            <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ alertas|length }})</a>
+            <a href="{{ url_for('pagina_conta_alertas') }}"{% if aba_ativa == 'alertas' %} aria-current="page"{% endif %}>Alertas ({{ totais.alertas }})</a>
             <a href="{{ url_for('pagina_conta_privacidade') }}"{% if aba_ativa == 'privacidade' %} aria-current="page"{% endif %}>Privacidade e LGPD</a>
           </div>
         </div>
@@ -202,23 +202,23 @@
 
       <section class="conta-resumo-metricas" aria-label="Resumo de estudo">
         <div class="conta-metrica">
-          <strong>{{ favoritos|length }}{% if direitos.limite_favoritos %} / {{ direitos.limite_favoritos }}{% endif %}</strong>
+          <strong>{{ totais.favoritos }}{% if direitos.limite_favoritos %} / {{ direitos.limite_favoritos }}{% endif %}</strong>
           <span>Favoritos salvos</span>
         </div>
         <div class="conta-metrica">
-          <strong>{{ estudados|length }}</strong>
+          <strong>{{ totais.estudados }}</strong>
           <span>Dispositivos estudados</span>
         </div>
         <div class="conta-metrica">
-          <strong>{{ cadernos|length }} / {{ direitos.limite_cadernos }}</strong>
+          <strong>{{ totais.cadernos }} / {{ direitos.limite_cadernos }}</strong>
           <span>Cadernos temáticos</span>
         </div>
         <div class="conta-metrica">
-          <strong>{{ marcacoes|length }}{% if direitos.limite_marcacoes %} / {{ direitos.limite_marcacoes }}{% endif %}</strong>
+          <strong>{{ totais.marcacoes }}{% if direitos.limite_marcacoes %} / {{ direitos.limite_marcacoes }}{% endif %}</strong>
           <span>Grifos salvos</span>
         </div>
         <div class="conta-metrica">
-          <strong>{{ notas|length }}</strong>
+          <strong>{{ totais.notas }}</strong>
           <span>Anotações privadas</span>
         </div>
         <div class="conta-metrica">
@@ -251,9 +251,9 @@
           <h2>Favoritos e cadernos</h2>
           <span class="conta-badge-limite">
             {% if direitos.limite_favoritos %}
-              {{ favoritos|length }} de {{ direitos.limite_favoritos }} (Gratuito)
+              {{ totais.favoritos }} de {{ direitos.limite_favoritos }} (Gratuito)
             {% else %}
-              {{ favoritos|length }} salvos · Ilimitado (Pro)
+              {{ totais.favoritos }} salvos · Ilimitado (Pro)
             {% endif %}
           </span>
         </div>
@@ -335,7 +335,7 @@
         <div class="conta-secao-topo">
           <h2>Alertas personalizados do STF</h2>
           {% if direitos.limite_alertas > 0 %}
-          <span class="conta-badge-limite">{{ alertas|length }} de {{ direitos.limite_alertas }} alertas</span>
+          <span class="conta-badge-limite">{{ totais.alertas }} de {{ direitos.limite_alertas }} alertas</span>
           {% endif %}
         </div>
 
@@ -387,7 +387,7 @@
         <div class="conta-secao-topo">
           <h2>Cadernos de estudo</h2>
           <span class="conta-badge-limite">
-            {{ cadernos|length }} de {{ direitos.limite_cadernos }} caderno{{ 's' if direitos.limite_cadernos != 1 else '' }} · até {{ direitos.limite_itens_caderno }} dispositivos por caderno
+            {{ totais.cadernos }} de {{ direitos.limite_cadernos }} caderno{{ 's' if direitos.limite_cadernos != 1 else '' }} · até {{ direitos.limite_itens_caderno }} dispositivos por caderno
           </span>
         </div>
 
@@ -502,7 +502,7 @@
 
         <div class="conta-secao-topo conta-subtitulo-lista">
           <h3>Dispositivos marcados</h3>
-          <span class="conta-badge-limite">{{ estudados|length }} marcado{{ 's' if estudados|length != 1 else '' }}</span>
+          <span class="conta-badge-limite">{{ totais.estudados }} marcado{{ 's' if estudados|length != 1 else '' }}</span>
         </div>
         {% if estudados %}
         <ul class="conta-lista-cards" id="lista-estudados">
@@ -532,9 +532,9 @@
           <h2>Grifos e marcações</h2>
           <span class="conta-badge-limite">
             {% if direitos.limite_marcacoes %}
-              {{ marcacoes|length }} de {{ direitos.limite_marcacoes }} (Gratuito · 1 cor)
+              {{ totais.marcacoes }} de {{ direitos.limite_marcacoes }} (Gratuito · 1 cor)
             {% else %}
-              {{ marcacoes|length }} salvos · Ilimitado · 5 cores (Pro)
+              {{ totais.marcacoes }} salvos · Ilimitado · 5 cores (Pro)
             {% endif %}
           </span>
         </div>
@@ -569,7 +569,7 @@
             <p class="leitor-kicker">Revisão ativa · IA por Banca</p>
             <h2>Caderno de Erros</h2>
           </div>
-          <span class="conta-badge-limite">{{ erros_treino|length }} registro{{ 's' if erros_treino|length != 1 else '' }}</span>
+          <span class="conta-badge-limite">{{ totais.erros_treino }} registro{{ 's' if erros_treino|length != 1 else '' }}</span>
         </div>
 
         {% if erros_treino %}
@@ -633,7 +633,7 @@
           </div>
           <div class="conta-topo-acoes">
             <span class="conta-badge-limite">
-              {{ flashcards_pendentes|length }} para revisar hoje · {{ flashcards|length }}{% if direitos.limite_flashcards_ativos %} de {{ direitos.limite_flashcards_ativos }}{% endif %} ativos
+              {{ flashcards_pendentes|length }} para revisar hoje · {{ totais.flashcards }}{% if direitos.limite_flashcards_ativos %} de {{ direitos.limite_flashcards_ativos }}{% endif %} ativos
             </span>
             {% if direitos.pode_exportar_anki %}
             <a href="{{ url_for('api_conta_exportar_anki') }}" class="btn-titulo-anterior">Exportar Anki (.csv) ↓</a>
@@ -695,7 +695,9 @@
 
         {% if direitos.eh_pro_plus %}
         <form class="conta-form-inline" id="form-gerar-discursiva">
-          <input type="text" name="dispositivo_id" required placeholder="Slug do dispositivo (ex.: art-5-caput, art-37-caput)">
+          <input type="search" name="dispositivo_id" aria-label="Dispositivo constitucional" required
+                 list="opcoes-dispositivo" autocomplete="off" placeholder="Buscar artigo ou trecho da Constituição">
+          <datalist id="opcoes-dispositivo"></datalist>
           <select name="banca" aria-label="Banca da questão discursiva">
             <option value="fgv">FGV</option>
             <option value="cebraspe">Cebraspe</option>
@@ -742,10 +744,11 @@
             <div class="conta-disc-correcao">
               <p><strong>Síntese da banca:</strong> {{ d.correcao.sintese_geral }}</p>
               <ul class="conta-disc-espelho">
-                {% for it in d.correcao.itens %}
+                {% for it in d.correcao['itens'] %}
                 <li>
                   <strong>[{{ it.codigo }}] {{ it.nota_item }} / {{ it.peso }} pts ({{ it.atendido }})</strong> — {{ it.criterio }}
                   <p class="conta-item-meta">{{ it.comentario }}</p>
+                  {% if it.fundamento_oficial %}<p>Fundamento indicado no espelho · {{ it.fundamento_oficial }}</p>{% endif %}
                 </li>
                 {% endfor %}
               </ul>
@@ -756,7 +759,7 @@
           {% endfor %}
         </ul>
         {% elif direitos.eh_pro_plus %}
-        <p class="conta-vazio">Nenhuma questão discursiva gerada ainda. Informe um dispositivo acima (ex.: <code>art-5-caput</code>) para começar.</p>
+        <p class="conta-vazio">Nenhuma questão discursiva gerada ainda. Selecione um dispositivo acima (por exemplo, <code>art-5</code>) para começar.</p>
         {% endif %}
       </section>
 

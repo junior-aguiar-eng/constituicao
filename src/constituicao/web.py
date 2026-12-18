@@ -355,11 +355,6 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         IA_LIMITE_GLOBAL_GERACOES_MES=int(
             os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES') or LIMITE_GLOBAL_IA_PADRAO
         ),
-        IA_LIMITE_GLOBAL_COMPARTILHADA_MES=int(
-            os.environ.get('IA_LIMITE_GLOBAL_COMPARTILHADA_MES')
-            or os.environ.get('IA_LIMITE_GLOBAL_GERACOES_MES')
-            or LIMITE_GLOBAL_IA_PADRAO
-        ),
         IA_LIMITE_GLOBAL_DEDICADA_MES=int(os.environ.get('IA_LIMITE_GLOBAL_DEDICADA_MES') or 2500),
         STRIPE_SECRET_KEY=(os.environ.get('STRIPE_SECRET_KEY') or '').strip(),
         STRIPE_WEBHOOK_SECRET=(os.environ.get('STRIPE_WEBHOOK_SECRET') or '').strip(),
@@ -378,6 +373,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_SECURE=eh_producao,
     )
+    if os.environ.get('IA_LIMITE_GLOBAL_COMPARTILHADA_MES'):
+        app.config['IA_LIMITE_GLOBAL_COMPARTILHADA_MES'] = int(
+            os.environ['IA_LIMITE_GLOBAL_COMPARTILHADA_MES']
+        )
     if config:
         app.config.update(config)
 
@@ -1394,50 +1393,58 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         from .contas.repositorio import CotaIAEsgotadaError
 
         comp = competencia_utc()
-        chave_q = f'q-{q.lower()[:80]}'
-        try:
-            uso_sem, _ = repo.reservar_cota_ia_tipo(
-                usuario.uid,
-                comp,
-                chave_q,
-                'busca_semantica',
-                limite=direitos.cota_busca_semantica_mensal,
-            )
-        except CotaIAEsgotadaError as exc:
-            resp_429 = jsonify(
-                {
-                    'erro': str(exc),
-                    'codigo': 429,
-                    'requer_pro': not direitos.eh_pro,
-                    'url_planos': '/planos',
-                }
-            )
-            resp_429.headers['Cache-Control'] = 'private, no-store'
-            return resp_429, 429
-
+        limite = direitos.cota_busca_semantica_mensal
         resultado = buscar_global(
-            q,
-            limite_dispositivos=30,
-            limite_julgados=lim_julg,
-            caminho_banco=db_path(),
+            q, limite_dispositivos=30, limite_julgados=lim_julg, caminho_banco=db_path()
         )
-        indice = _obter_indice_vetorial()
-        provedor = app.config.get('EMBEDDINGS_PROVEDOR')
-        if provedor is None and indice is not None:
-            proj = str(app.config.get('IA_VERTEX_PROJECT') or '').strip()
-            if proj:
-                provedor = ProvedorEmbeddingVertex(project=proj)
-
-        if indice is not None and provedor is not None:
-            vec_hits = indice.buscar(q, provedor=provedor, top_k=30)
-            resultado['dispositivos'] = fundir_rrf(
-                resultado.get('dispositivos') or [], vec_hits, k=60, limite=lim_disp
+        try:
+            indice = _obter_indice_vetorial()
+            provedor = app.config.get('EMBEDDINGS_PROVEDOR')
+            if provedor is None and indice is not None and app.config.get('IA_VERTEX_PROJECT'):
+                provedor = ProvedorEmbeddingVertex(project=app.config['IA_VERTEX_PROJECT'])
+            disponivel = (
+                indice is not None
+                and bool(indice.itens)
+                and provedor is not None
+                and indice.dimensao == provedor.dimensao
+                and indice.modelo == provedor.modelo
             )
-            resultado['modo_efetivo'] = 'hibrido'
+        except Exception:
+            app.logger.warning('Índice semântico indisponível. Mantida a busca textual.')
+            disponivel = False
+        resultado['modo_efetivo'] = 'fts5_fallback'
+        if disponivel:
+            chave_q = 'q-' + hashlib.sha256(q.casefold().encode()).hexdigest()
+            try:
+                uso_sem, ja_debitada = repo.reservar_cota_ia_tipo(
+                    usuario.uid, comp, chave_q, 'busca_semantica', limite=limite
+                )
+            except CotaIAEsgotadaError as exc:
+                resp_429 = jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 429,
+                        'requer_pro': not direitos.eh_pro,
+                        'url_planos': '/planos',
+                    }
+                )
+                resp_429.headers['Cache-Control'] = 'private, no-store'
+                return resp_429, 429
+            try:
+                vetoriais = indice.buscar(q, provedor=provedor, top_k=30)
+                resultado['dispositivos'] = fundir_rrf(
+                    resultado['dispositivos'], vetoriais, k=60, limite=lim_disp
+                )
+                resultado['modo_efetivo'] = 'hibrido'
+            except Exception:
+                app.logger.warning('Falha na busca semântica. Mantida a busca textual.')
+                if not ja_debitada:
+                    uso_sem = repo.estornar_cota_ia_tipo(
+                        usuario.uid, comp, chave_q, 'busca_semantica', limite=limite
+                    )
         else:
-            resultado['dispositivos'] = (resultado.get('dispositivos') or [])[:lim_disp]
-            resultado['modo_efetivo'] = 'fts5_fallback'
-
+            uso_sem = repo.obter_uso_ia_tipo(usuario.uid, comp, 'busca_semantica', limite=limite)
+        resultado['dispositivos'] = resultado['dispositivos'][:lim_disp]
         resultado['uso_busca_semantica'] = uso_sem.to_dict()
         resp = jsonify(resultado)
         resp.headers['Cache-Control'] = 'private, no-store'

@@ -22,16 +22,15 @@ from ..contas.modelos import (
     agora_utc_iso,
     competencia_utc,
 )
-from ..contas.repositorio import RepositorioContas
-from ..db import conectar
+from ..contas.repositorio import ConflitoCorrecaoError, RepositorioContas
 from .cliente_gemini import ClienteGeminiError, ClienteGeminiProtocol
 from .schema_estudo_ia import (
     ContextoDiscursivaIA,
     ContextoTutorIA,
-    SaidaCorrecaoDiscursiva,
     SaidaEnunciadoDiscursiva,
     SaidaTutorIA,
     consolidar_correcao_discursiva,
+    validar_espelho,
 )
 
 BANCAS_DISCURSIVA_VALIDAS: frozenset[str] = frozenset({'fgv', 'cebraspe', 'fcc', 'vunesp'})
@@ -51,23 +50,6 @@ class DiscursivaNaoEncontradaError(LookupError):
     """Questão discursiva não encontrada para o usuário."""
 
 
-def _resolver_slug_dispositivo(dispositivo_id_ou_slug: str, caminho_banco: Path) -> str | None:
-    chave = (dispositivo_id_ou_slug or '').strip()
-    if not chave:
-        return None
-    if obter_dispositivo_por_slug(chave, caminho_banco=caminho_banco):
-        return chave
-    con = conectar(caminho_banco, somente_leitura=True)
-    try:
-        row = con.execute(
-            'SELECT slug FROM dispositivos WHERE id = ? OR slug = ? LIMIT 1',
-            (chave, chave),
-        ).fetchone()
-    finally:
-        con.close()
-    return str(row['slug']) if row else None
-
-
 def carregar_contexto_tutor(
     dispositivo_id_ou_slug: str,
     *,
@@ -76,13 +58,15 @@ def carregar_contexto_tutor(
     caminho_banco: Path,
 ) -> ContextoTutorIA | None:
     """Monta contexto oficial fechado a partir do SQLite v4 para o Tutor multi-turno."""
-    slug = _resolver_slug_dispositivo(dispositivo_id_ou_slug, caminho_banco)
-    if not slug:
-        return None
-    disp = obter_dispositivo_por_slug(slug, caminho_banco=caminho_banco)
+    disp = obter_dispositivo_por_slug(dispositivo_id_ou_slug.strip(), caminho_banco=caminho_banco)
     if not disp:
         return None
-    tl = obter_timeline_dispositivo(str(disp['id']), caminho_banco=caminho_banco) or {}
+    tl = (
+        obter_timeline_dispositivo(
+            str(disp['id']), caminho_banco=caminho_banco, priorizar_vinculantes=True, limit=10
+        )
+        or {}
+    )
     rems = obter_remissoes_dispositivo(str(disp['id']), caminho_banco=caminho_banco) or {}
 
     marcos = tuple(
@@ -91,7 +75,6 @@ def carregar_contexto_tutor(
     )
 
     julgados = list(tl.get('julgados') or [])
-    julgados.sort(key=lambda j: (not bool(j.get('vinculante')), -(int(j.get('ano') or 0))))
     precedentes = tuple(
         f'{j.get("titulo") or j.get("julgado_id")} '
         f'({"Vinculante" if j.get("vinculante") else "Persuasivo"}, {j.get("ano") or "s/d"}): '
@@ -100,12 +83,13 @@ def carregar_contexto_tutor(
     )
 
     remissoes_internas = tuple(
-        f'{r.get("rotulo_completo") or r.get("slug")} (/cf/{r.get("slug")})'
-        for r in (rems.get('remissoes_internas') or [])[:8]
+        f'{direcao} {r["rotulo_completo"]} (/cf/{r["slug"]})'
+        for campo, direcao in [('citados', 'Cita'), ('citado_por', 'Citado por')]
+        for r in rems.get(campo, [])[: (4 if rems.get('citados') and rems.get('citado_por') else 8)]
     )
     conexoes_stf = tuple(
         f'{c.get("rotulo_completo") or c.get("slug")} (/cf/{c.get("slug")}) - '
-        f'{c.get("julgados_comuns") or 0} julgado(s) em comum'
+        f'{c["compartilhados"]} julgado(s) em comum'
         for c in (rems.get('conexoes_stf') or [])[:6]
     )
 
@@ -136,19 +120,20 @@ def carregar_contexto_discursiva(
     caminho_banco: Path,
 ) -> ContextoDiscursivaIA | None:
     """Carrega dispositivo, emendas e precedentes para geração de questão discursiva."""
-    slug = _resolver_slug_dispositivo(dispositivo_id_ou_slug, caminho_banco)
-    if not slug:
-        return None
-    disp = obter_dispositivo_por_slug(slug, caminho_banco=caminho_banco)
+    disp = obter_dispositivo_por_slug(dispositivo_id_ou_slug.strip(), caminho_banco=caminho_banco)
     if not disp:
         return None
-    tl = obter_timeline_dispositivo(str(disp['id']), caminho_banco=caminho_banco) or {}
+    tl = (
+        obter_timeline_dispositivo(
+            str(disp['id']), caminho_banco=caminho_banco, priorizar_vinculantes=True, limit=8
+        )
+        or {}
+    )
     marcos = tuple(
         f'{m.get("rotulo") or ""} ({m.get("acao") or "referencia"})'.strip()
         for m in (tl.get('marcos_emenda') or [])[:6]
     )
     julgados = list(tl.get('julgados') or [])
-    julgados.sort(key=lambda j: (not bool(j.get('vinculante')), -(int(j.get('ano') or 0))))
     precedentes = tuple(
         f'{j.get("titulo") or j.get("julgado_id")} ({j.get("ano") or "s/d"}): '
         f'{str(j.get("sintese") or "")[:220]}'
@@ -184,7 +169,7 @@ class ServicoTutorIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_dedicada = max(1, int(limite_global_dedicada_mes))
+        self._limite_dedicada = max(0, int(limite_global_dedicada_mes))
 
     def perguntar(
         self,
@@ -235,6 +220,8 @@ class ServicoTutorIA:
         )
         if ctx is None:
             raise LookupError('Dispositivo constitucional não encontrado.')
+        if sessao_existente and sessao_existente.dispositivo_slug != ctx.dispositivo_slug:
+            raise ValueError('Inicie outra sessão para mudar de dispositivo.')
 
         sid = sessao_existente.id if sessao_existente else f'tut_{secrets.token_hex(8)}'
         chave_cota = f'tutor:{sid}'
@@ -355,7 +342,7 @@ class ServicoDiscursivaIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_dedicada = max(1, int(limite_global_dedicada_mes))
+        self._limite_dedicada = max(0, int(limite_global_dedicada_mes))
 
     def gerar(
         self,
@@ -417,7 +404,7 @@ class ServicoDiscursivaIA:
             }
             for e in saida.espelho
         ]
-        nota_max = round(sum(item['peso'] for item in espelho_dicts) or 10.0, 2)
+        validar_espelho(espelho_dicts)
         disc = DiscursivaEstudo(
             id=f'disc_{secrets.token_hex(8)}',
             dispositivo_slug=ctx.dispositivo_slug,
@@ -428,7 +415,7 @@ class ServicoDiscursivaIA:
             comandos=[c.strip() for c in saida.comandos if c.strip()],
             espelho=espelho_dicts,
             status='aberta',
-            nota_maxima=nota_max,
+            nota_maxima=10.0,
         )
         salva = self._repo.salvar_discursiva(usuario.uid, disc)
         uso = self._repo.obter_uso_ia_tipo(
@@ -467,34 +454,60 @@ class ServicoDiscursivaIA:
             )
 
         comp = competencia_utc()
-        chave_cota = f'discursiva:{disc.id}'
-        uso, ja_desbloqueada = self._repo.reservar_cota_ia_tipo(
-            usuario.uid,
-            comp,
-            chave_cota,
-            'discursiva',
-            limite=direitos.cota_discursiva_mensal,
-        )
-        debitou_cota = not ja_desbloqueada
-
-        try:
-            self._repo.registrar_geracao_ia_categoria(
-                comp,
-                categoria='dedicada',
-                limite_global=self._limite_dedicada,
-                operacao='discursiva_corrigir',
-            )
-        except Exception:
-            if debitou_cota:
-                self._repo.estornar_cota_ia_tipo(
-                    usuario.uid,
-                    comp,
-                    chave_cota,
-                    'discursiva',
-                    limite=direitos.cota_discursiva_mensal,
+        limite = direitos.cota_discursiva_mensal
+        if disc.status == 'corrigida':
+            if disc.resposta_usuario != texto_resp:
+                raise ConflitoCorrecaoError(
+                    'Esta questão já foi corrigida. Gere outra para responder novamente.'
                 )
-            raise
+            uso = self._repo.obter_uso_ia_tipo(usuario.uid, comp, 'discursiva', limite=limite)
+            return {'discursiva': disc.to_public_dict(), 'uso_ia': uso.to_dict()}
 
+        token = secrets.token_hex(16)
+        self._repo.reservar_correcao(usuario.uid, disc.id, token)
+        chave_cota = f'discursiva:{disc.id}'
+        debitou = False
+        try:
+            uso, anterior = self._repo.reservar_cota_ia_tipo(
+                usuario.uid, comp, chave_cota, 'discursiva', limite=limite
+            )
+            debitou = not anterior
+            correcao = self._avaliar(disc, texto_resp, comp)
+            disc.status = 'corrigida'
+            disc.resposta_usuario = texto_resp
+            disc.correcao = correcao
+            disc.nota_obtida = correcao['nota_obtida']
+            disc.nota_maxima = correcao['nota_maxima']
+            disc.corrigido_em = agora_utc_iso()
+            self._repo.finalizar_correcao(usuario.uid, disc.id, token, disc)
+        except Exception as exc:
+            # A confirmação pode se perder depois de o Firestore persistir a nota.
+            if disc.status == 'corrigida':
+                persistida = self._repo.obter_discursiva(usuario.uid, disc.id)
+                if persistida and persistida.status == 'corrigida':
+                    if persistida.resposta_usuario == texto_resp:
+                        return {'discursiva': persistida.to_public_dict(), 'uso_ia': uso.to_dict()}
+                    raise ConflitoCorrecaoError('A questão já foi corrigida.') from exc
+                if isinstance(exc, ConflitoCorrecaoError):
+                    raise
+            try:
+                if debitou:
+                    self._repo.estornar_cota_ia_tipo(
+                        usuario.uid, comp, chave_cota, 'discursiva', limite=limite
+                    )
+            finally:
+                self._repo.finalizar_correcao(usuario.uid, disc.id, token, None)
+            raise
+        return {'discursiva': disc.to_public_dict(), 'uso_ia': uso.to_dict()}
+
+    def _avaliar(self, disc: DiscursivaEstudo, texto_resp: str, comp: str) -> dict[str, Any]:
+        assert self._cliente is not None
+        self._repo.registrar_geracao_ia_categoria(
+            comp,
+            categoria='dedicada',
+            limite_global=self._limite_dedicada,
+            operacao='discursiva_corrigir',
+        )
         try:
             res = self._cliente.corrigir_discursiva(
                 dispositivo_rotulo=disc.dispositivo_rotulo,
@@ -512,34 +525,14 @@ class ServicoDiscursivaIA:
                 tokens_saida=exc.tokens_saida,
                 falhou=True,
             )
-            if debitou_cota:
-                self._repo.estornar_cota_ia_tipo(
-                    usuario.uid,
-                    comp,
-                    chave_cota,
-                    'discursiva',
-                    limite=direitos.cota_discursiva_mensal,
-                )
             raise
-
         self._repo.concluir_geracao_ia_categoria(
             comp,
             categoria='dedicada',
             tokens_entrada=res.tokens_entrada,
             tokens_saida=res.tokens_saida,
-            falhou=False,
         )
-
-        saida: SaidaCorrecaoDiscursiva = res.saida
-        correcao = consolidar_correcao_discursiva(saida, disc.espelho)
-        disc.status = 'corrigida'
-        disc.resposta_usuario = texto_resp
-        disc.correcao = correcao
-        disc.nota_obtida = correcao['nota_obtida']
-        disc.nota_maxima = correcao['nota_maxima']
-        disc.corrigido_em = agora_utc_iso()
-        salva = self._repo.salvar_discursiva(usuario.uid, disc)
-        return {
-            'discursiva': salva.to_public_dict(),
-            'uso_ia': uso.to_dict(),
-        }
+        try:
+            return consolidar_correcao_discursiva(res.saida, disc.espelho)
+        except ValueError as exc:
+            raise ClienteGeminiError('A avaliação não corresponde ao espelho.') from exc

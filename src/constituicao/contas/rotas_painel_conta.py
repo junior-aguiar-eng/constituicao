@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import secrets
 from collections.abc import Callable
@@ -161,38 +162,54 @@ def registrar_rotas_painel_conta(
 
         ident, usuario, direitos, repo = ctx
         comp = competencia_utc()
-        uso_ia = repo.obter_uso_ia(usuario.uid, comp, limite=direitos.cota_ia_mensal)
-        favoritos = repo.listar_favoritos(usuario.uid)
-        notas = repo.listar_notas(usuario.uid)
-        alertas = repo.listar_alertas(usuario.uid)
-        estudados = repo.listar_estudados(usuario.uid)
-        cadernos = repo.listar_cadernos(usuario.uid)
-        marcacoes = repo.listar_marcacoes(usuario.uid)
-        erros_treino = repo.listar_erros_treino(usuario.uid)
-        flashcards = repo.listar_flashcards(usuario.uid)
+        geral = aba == 'geral'
+        uso_ia = (
+            repo.obter_uso_ia(usuario.uid, comp, limite=direitos.cota_ia_mensal) if geral else None
+        )
+        totais = {}
+
+        def lista(colecao, carregar, necessaria):
+            itens = carregar(usuario.uid) if necessaria else []
+            totais[colecao] = len(itens) if necessaria else repo.contar_itens(usuario.uid, colecao)
+            return itens
+
+        favoritos = lista('favoritos', repo.listar_favoritos, geral or aba == 'favoritos')
+        notas = lista('notas', repo.listar_notas, aba == 'notas')
+        alertas = lista('alertas', repo.listar_alertas, geral or aba == 'alertas')
+        estudados = lista(
+            'estudados',
+            repo.listar_estudados,
+            aba in ('estudados', 'cadernos') or (geral and direitos.eh_pro),
+        )
+        cadernos = lista('cadernos', repo.listar_cadernos, aba == 'cadernos')
+        marcacoes = lista(
+            'marcacoes', repo.listar_marcacoes, aba == 'grifos' or (geral and direitos.eh_pro)
+        )
+        erros_treino = lista('erros_treino', repo.listar_erros_treino, aba == 'erros')
+        flashcards = lista('flashcards', repo.listar_flashcards, aba == 'flashcards')
+        totais['discursivas'] = repo.contar_itens(usuario.uid, 'discursivas')
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
-        discursivas = [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
-        uso_tutor = (
-            repo.obter_uso_ia_tipo(usuario.uid, comp, 'tutor', limite=direitos.cota_tutor_mensal)
-            if direitos.eh_pro_plus
-            else None
+        discursivas = (
+            [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
+            if aba == 'discursivas'
+            else []
         )
         uso_discursiva = (
             repo.obter_uso_ia_tipo(
                 usuario.uid, comp, 'discursiva', limite=direitos.cota_discursiva_mensal
             )
-            if direitos.eh_pro_plus
+            if aba == 'discursivas' and direitos.eh_pro_plus
             else None
         )
-        registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
+        registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35) if geral else []
         ritmo_estudo = calcular_ritmo_estudo(
             registros_estudo,
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
         )
-        secoes = listar_secoes(caminho_banco=db_path())
-        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path())
+        secoes = listar_secoes(caminho_banco=db_path()) if aba == 'estudados' else []
+        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path()) if secoes else {}
         estudados_por_secao: dict[str, set[str]] = {}
         for est in estudados:
             estudados_por_secao.setdefault(est.secao_id, set()).add(est.dispositivo_slug)
@@ -250,13 +267,17 @@ def registrar_rotas_painel_conta(
             if owner_sem_assinatura
             else ROTULO_STATUS.get(usuario.status_assinatura, usuario.status_assinatura)
         )
-        desbloqueados_ia_itens = resolver_chaves_julgados_ia(
-            uso_ia.desbloqueados_mes, caminho_banco=db_path()
+        desbloqueados_ia_itens = (
+            resolver_chaves_julgados_ia(uso_ia.desbloqueados_mes, caminho_banco=db_path())
+            if uso_ia
+            else []
         )
         slugs_estudados = {e.dispositivo_slug for e in estudados}
-        trilhas_curadas = resumir_trilhas_com_progresso(slugs_estudados)
+        trilhas_curadas = (
+            resumir_trilhas_com_progresso(slugs_estudados) if aba == 'cadernos' else []
+        )
         novidades_estudados: list[dict[str, Any]] = []
-        if direitos.eh_pro:
+        if geral and direitos.eh_pro:
             slugs_acompanhados = (
                 slugs_estudados
                 | {m.dispositivo_slug for m in marcacoes}
@@ -275,7 +296,7 @@ def registrar_rotas_painel_conta(
                 direitos=direitos,
                 uso_ia=uso_ia,
                 desbloqueados_ia_itens=desbloqueados_ia_itens,
-                dias_reset_ia=dias_ate_reset_utc(uso_ia.reseta_em),
+                dias_reset_ia=dias_ate_reset_utc(uso_ia.reseta_em) if uso_ia else None,
                 favoritos=favoritos,
                 notas=notas,
                 alertas=alertas,
@@ -290,7 +311,7 @@ def registrar_rotas_painel_conta(
                 flashcards=flashcards,
                 flashcards_pendentes=flashcards_pendentes,
                 discursivas=discursivas,
-                uso_tutor=uso_tutor,
+                totais=totais,
                 uso_discursiva=uso_discursiva,
                 marcacoes=marcacoes,
                 secoes=secoes,
@@ -1259,11 +1280,11 @@ def registrar_rotas_painel_conta(
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
             'sessoes_tutor': [
-                s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=200)
+                s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=None)
             ],
-            'discursivas': [d.to_dict() for d in repo.listar_discursivas(usuario.uid, limite=200)],
+            'discursivas': [d.to_dict() for d in repo.listar_discursivas(usuario.uid, limite=None)],
             'estudo_diario': [
-                r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=365)
+                r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=None)
             ],
         }
         resp = jsonify(pacote)
@@ -1430,8 +1451,10 @@ def registrar_rotas_painel_conta(
             disp = obter_dispositivo_por_slug(dispositivo_slug, caminho_banco=db_path())
             rotulo = disp['rotulo_completo'] if disp else dispositivo_slug
             secao_id = disp['secao_id'] if disp else ''
+            tentativa = str(corpo.get('tentativa_id') or secrets.token_hex(16))
+            identificador = hashlib.sha256(tentativa.encode()).hexdigest()[:32]
             erro_obj = ErroTreino(
-                id=f'err-{secrets.token_hex(6)}',
+                id=f'err-{identificador}',
                 dispositivo_slug=dispositivo_slug,
                 dispositivo_rotulo=rotulo,
                 secao_id=secao_id,

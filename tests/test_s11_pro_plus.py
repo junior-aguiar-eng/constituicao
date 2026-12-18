@@ -96,6 +96,348 @@ class TesteEtapaS11ProPlus(unittest.TestCase):
         i = html.index(m) + len(m)
         return html[i : html.index('"', i)]
 
+    def test_tetos_independentes_intercalados(self):
+        self.app.config.update(
+            IA_LIMITE_GLOBAL_COMPARTILHADA_MES=1, IA_LIMITE_GLOBAL_DEDICADA_MES=1
+        )
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        for rota, status in [
+            ('tutor', 200),
+            ('flashcards', 201),
+            ('flashcards', 503),
+            ('tutor', 503),
+        ]:
+            r = self.client.post(
+                '/api/ia/' + rota,
+                headers=h,
+                json={
+                    'dispositivo_id': 'item-inc-iii',
+                    'mensagem': 'Qual o alcance da regra?',
+                    'julgado_id': 'adpf-347',
+                },
+            )
+            self.assertEqual(r.status_code, status, r.get_json())
+
+    def test_dispositivo_invalido_retorna_404(self):
+        self.app.config['PROPAGATE_EXCEPTIONS'] = False
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        for path in ('tutor', 'discursiva/gerar'):
+            with self.subTest(path=path):
+                r = self.client.post(
+                    '/api/ia/' + path,
+                    headers=h,
+                    json={'dispositivo_id': 'nao-existe', 'mensagem': 'Minha dúvida'},
+                )
+                self.assertEqual(r.status_code, 404)
+
+    def test_correcao_idempotente_e_concorrente(self):
+        from unittest.mock import patch
+
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        d = self.client.post(
+            '/api/ia/discursiva/gerar', headers=h, json={'dispositivo_id': 'item-inc-iii'}
+        ).get_json()['discursiva']
+
+        def enviar(texto='Minha resposta com mais de trinta caracteres.'):
+            return self.client.post(
+                '/api/ia/discursiva/corrigir',
+                headers=h,
+                json={'discursiva_id': d['id'], 'resposta': texto},
+            )
+
+        real = self.gemini.corrigir_discursiva
+        paralela = []
+
+        def durante(**kw):
+            if not paralela:
+                paralela.append(None)
+                paralela[0] = enviar().status_code
+            return real(**kw)
+
+        with patch.object(self.gemini, 'corrigir_discursiva', side_effect=durante):
+            primeira = enviar()
+        self.assertEqual(primeira.status_code, 200)
+        self.assertEqual(paralela, [409])
+        chamadas = self.gemini.total_chamadas
+        self.assertEqual(enviar().get_json(), primeira.get_json())
+        self.assertEqual(enviar('Outra resposta para a questão já corrigida.').status_code, 409)
+        self.assertEqual(chamadas, self.gemini.total_chamadas)
+
+    def test_contexto_prioriza_antes_de_paginar(self):
+        from constituicao.db import conectar
+        from constituicao.ia.servico_pro_plus import (
+            carregar_contexto_discursiva,
+            carregar_contexto_tutor,
+        )
+        from test_consultas import _payload_denso
+
+        banco = Path(self._tmp.name) / 'denso.sqlite3'
+        dados = _payload_denso(18)
+        dados['itens'][2]['grupos'].append(
+            {
+                'categoria': 'Julgados correlatos',
+                'registros': [
+                    {
+                        'texto': (
+                            f'Decisão correlata [HC {998100 + i}, rel. min. Teste, '
+                            'j. 15-3-2025, 1ª T, DJE de 25-3-2025.]'
+                        ),
+                        'links': [],
+                    }
+                    for i in range(12)
+                ],
+            }
+        )
+        ingerir_dados(dados, banco, ano_maximo=2026)
+        with conectar(banco) as db:
+            db.execute(
+                'INSERT OR IGNORE INTO remissoes_internas'
+                "(origem_id,destino_id,trecho_citado) VALUES ('item-4','item-7','inciso III')"
+            )
+            db.commit()
+        tutor = carregar_contexto_tutor(
+            'art-1', historico=[], pergunta='Teste', caminho_banco=banco
+        )
+        disc = carregar_contexto_discursiva(
+            'art-1', banca='fgv', nivel='avancado', caminho_banco=banco
+        )
+        self.assertEqual(len(tutor.precedentes), 10)
+        self.assertTrue(all('ADI' in p for p in tutor.precedentes))
+        self.assertEqual(len(disc.precedentes), 8)
+        self.assertTrue(all('ADI' in p for p in disc.precedentes))
+        self.assertIn('/cf/art-1-inc-iii', str(tutor.remissoes_internas))
+        citado = carregar_contexto_tutor(
+            'item-7', historico=[], pergunta='Teste', caminho_banco=banco
+        )
+        self.assertIn('Citado por', str(citado.remissoes_internas))
+        outro = carregar_contexto_tutor(
+            'item-inc-iii', historico=[], pergunta='Teste', caminho_banco=self.db_path
+        )
+        self.assertTrue(outro.conexoes_stf)
+        self.assertNotIn(' - 0 julgado', str(outro.conexoes_stf))
+
+    def test_correcao_invalida_estorna_e_permite_nova_tentativa(self):
+        from unittest.mock import patch
+
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        d = self.client.post(
+            '/api/ia/discursiva/gerar', headers=h, json={'dispositivo_id': 'item-inc-iii'}
+        ).get_json()['discursiva']
+        real = self.gemini.corrigir_discursiva
+
+        def invalida(**kw):
+            resultado = real(**kw)
+            resultado.saida.itens[1].codigo = 'E1'
+            return resultado
+
+        def enviar():
+            return self.client.post(
+                '/api/ia/discursiva/corrigir',
+                headers=h,
+                json={
+                    'discursiva_id': d['id'],
+                    'resposta': 'Resposta com mais de trinta caracteres.',
+                },
+            )
+
+        with patch.object(self.gemini, 'corrigir_discursiva', side_effect=invalida):
+            self.assertEqual(enviar().status_code, 502)
+        self.assertEqual(self.repo.obter_discursiva('u-plus', d['id']).status, 'aberta')
+        from constituicao.contas.modelos import competencia_utc
+
+        self.assertEqual(
+            self.repo.obter_uso_ia_tipo(
+                'u-plus', competencia_utc(), 'discursiva', limite=10
+            ).consumidos,
+            0,
+        )
+        self.assertEqual(enviar().status_code, 200)
+
+    def test_espelho_exige_correspondencia_e_pesos(self):
+        from constituicao.ia.schema_estudo_ia import consolidar_correcao_discursiva
+
+        base = [
+            {'codigo': 'A', 'criterio': 'Primeiro requisito', 'peso': 5},
+            {'codigo': 'B', 'criterio': 'Outro requisito', 'peso': 5},
+        ]
+        saida = self.gemini.corrigir_discursiva(
+            dispositivo_rotulo='Art. 1º',
+            banca='fgv',
+            enunciado='Teste',
+            comandos=[],
+            espelho=base,
+            resposta_usuario='Texto',
+        ).saida
+        a, b = saida.itens
+        for itens in ([a], [a, a], [a, b.model_copy(update={'codigo': 'X'})]):
+            with self.subTest(itens=itens), self.assertRaises(ValueError):
+                consolidar_correcao_discursiva(saida.model_copy(update={'itens': itens}), base)
+        for invalido in ([base[0], base[0]], [base[0], dict(base[1], peso=3)]):
+            with self.assertRaises(ValueError):
+                consolidar_correcao_discursiva(saida, invalido)
+        a.criterio = 'Texto trocado'
+        self.assertEqual(
+            consolidar_correcao_discursiva(saida, base)['itens'][0]['criterio'],
+            'Primeiro requisito',
+        )
+
+    def test_item_falso_pode_conter_distrator_sobre_vinculacao(self):
+        from constituicao.ia.schema_treino import validar_bateria_treino
+        from constituicao.ia.servico_treino import carregar_contexto_treino
+
+        ctx = carregar_contexto_treino('item-inc-iii', 'hc-999999', caminho_banco=self.db_path)
+        self.assertFalse(ctx.vinculante)
+        saida = self.gemini.gerar_treino(ctx, 'cebraspe').saida
+        texto = 'Este precedente possui força vinculante para toda a Administração.'
+        saida.questoes[1].enunciado = texto
+        validar_bateria_treino(ctx, saida, modelo='teste', banca='cebraspe')
+        saida.questoes[0].enunciado = texto
+        with self.assertRaises(ValueError):
+            validar_bateria_treino(ctx, saida, modelo='teste', banca='cebraspe')
+
+    def test_exporta_historico_sem_limites_de_tela(self):
+        from datetime import date, timedelta
+
+        from constituicao.contas.modelos import DiscursivaEstudo, SessaoTutorIA
+
+        self._logar('tok-plus')
+        for i in range(205):
+            self.repo.salvar_discursiva(
+                'u-plus',
+                DiscursivaEstudo(str(i), 'art-1', 'Art. 1º', 'FGV', 'avancado', 'Estudo', [], []),
+            )
+            self.repo.salvar_sessao_tutor('u-plus', SessaoTutorIA(str(i), 'art-1', 'Art. 1º'))
+        for i in range(370):
+            self.repo.registrar_sessao_estudo(
+                'u-plus', data_iso=(date(2025, 1, 1) + timedelta(days=i)).isoformat()
+            )
+        dados = self.client.get('/api/conta/exportar-lgpd').get_json()
+        for colecao in ('discursivas', 'sessoes_tutor'):
+            self.assertEqual({d['id'] for d in dados[colecao]}, set(map(str, range(205))))
+        self.assertEqual(len(dados['estudo_diario']), 370)
+
+    def test_repetir_registro_preserva_erro_revisado(self):
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+
+        def enviar():
+            return self.client.post(
+                '/api/conta/treino/responder',
+                headers=h,
+                json={
+                    'dispositivo_slug': 'art-1',
+                    'enunciado': 'Questão para testar reenvio',
+                    'resposta_usuario': 'E',
+                    'gabarito': 'C',
+                    'tentativa_id': 'mesma-tentativa',
+                },
+            ).get_json()['erro_registrado']
+
+        erro = enviar()
+        self.repo.atualizar_status_erro_treino('u-plus', erro['id'], 'revisado')
+        self.assertEqual(enviar()['id'], erro['id'])
+        self.assertEqual(len(self.repo.listar_erros_treino('u-plus')), 1)
+        self.assertEqual(enviar()['status'], 'revisado')
+
+    def test_validacao_rejeitada_conserva_tokens_e_estorna_cota(self):
+        from unittest.mock import patch
+
+        from constituicao.contas.modelos import competencia_utc
+
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        for operacao, validar, tipo in [
+            ('treinar', 'validar_bateria_treino', 'treinos'),
+            ('panorama', 'validar_e_montar_panorama', 'panoramas'),
+            ('flashcards', 'validar_flashcards_ia', 'flashcards'),
+        ]:
+            with self.subTest(operacao=operacao):
+                comp = competencia_utc()
+                antes = self.repo.obter_metricas_ia_mensal(comp)
+                with patch(
+                    'constituicao.ia.servico_treino.' + validar, side_effect=ValueError('simulação')
+                ):
+                    r = self.client.post(
+                        '/api/ia/' + operacao,
+                        headers=h,
+                        json={
+                            'dispositivo_id': 'item-inc-iii',
+                            'julgado_id': 'adpf-347',
+                            'banca': 'fgv',
+                        },
+                    )
+                    self.assertEqual(r.status_code, 502)
+                depois = self.repo.obter_metricas_ia_mensal(comp)
+                self.assertEqual(
+                    depois['geracoes_compartilhadas'], antes['geracoes_compartilhadas'] + 1
+                )
+                self.assertGreater(depois['tokens_entrada_total'], antes['tokens_entrada_total'])
+                self.assertEqual(
+                    self.repo.obter_uso_ia_tipo('u-plus', comp, tipo, limite=10).consumidos, 0
+                )
+
+    def test_falha_de_confirmacao_apos_gravacao_preserva_nota_e_cota(self):
+        from unittest.mock import patch
+
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        d = self.client.post(
+            '/api/ia/discursiva/gerar', headers=h, json={'dispositivo_id': 'item-inc-iii'}
+        ).get_json()['discursiva']
+
+        def enviar():
+            return self.client.post(
+                '/api/ia/discursiva/corrigir',
+                headers=h,
+                json={
+                    'discursiva_id': d['id'],
+                    'resposta': 'Resposta com mais de trinta caracteres.',
+                },
+            )
+
+        salvar = self.repo.finalizar_correcao
+
+        def confirmar(*args):
+            salvar(*args)
+            raise TimeoutError('Confirmação perdida após persistência')
+
+        with patch.object(self.repo, 'finalizar_correcao', side_effect=confirmar):
+            r = enviar()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()['uso_ia']['consumidos'], 1)
+        self.assertEqual(enviar().get_json(), r.get_json())
+
+    def test_panorama_misto_respeita_forca_individual(self):
+        from constituicao.ia.schema_estudo_ia import validar_e_montar_panorama
+        from constituicao.ia.servico_treino import carregar_contexto_panorama
+
+        ctx = carregar_contexto_panorama('item-inc-iii', caminho_banco=self.db_path)
+        self.assertTrue(ctx.tem_vinculantes)
+        saida = self.gemini.gerar_panorama(ctx).saida
+        item = next(p for p in saida.precedentes_obrigatorios if p.julgado_id == 'hc-999999')
+        item.resumo_curto = 'O precedente tem força vinculante para a Administração.'
+        with self.assertRaises(ValueError):
+            validar_e_montar_panorama(ctx, saida, modelo='teste')
+
+    def test_falha_na_leitura_de_cache_nao_consume(self):
+        from unittest.mock import patch
+
+        from constituicao.contas.modelos import competencia_utc
+
+        h = {'X-CSRF-Token': self._logar('tok-plus')}
+        with patch.object(self.repo, 'obter_cache_ia_generico', side_effect=TimeoutError()):
+            for rota, tipo in [('treinar', 'treinos'), ('panorama', 'panoramas')]:
+                with self.subTest(rota=rota):
+                    resposta = self.client.post(
+                        '/api/ia/' + rota,
+                        headers=h,
+                        json={
+                            'dispositivo_id': 'item-inc-iii',
+                            'julgado_id': 'adpf-347',
+                            'banca': 'fgv',
+                        },
+                    )
+                    self.assertEqual(resposta.status_code, 503)
+                    uso = self.repo.obter_uso_ia_tipo('u-plus', competencia_utc(), tipo, limite=10)
+                    self.assertEqual(uso.consumidos, 0)
+
     def test_direitos_pro_plus_e_config_stripe(self) -> None:
         d_free = calcular_direitos_plano(self.u_free)
         d_pro = calcular_direitos_plano(self.u_pro)

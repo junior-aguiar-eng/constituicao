@@ -13,20 +13,7 @@
   let rotuloAtual = '';
   let drawerEl = null;
 
-  function obterCsrf() {
-    const meta = document.querySelector('meta[name="csrf-token"]');
-    if (meta && meta.content) return meta.content;
-    const estadoEl = document.getElementById('estado-inicial');
-    if (estadoEl) {
-      try {
-        const dados = JSON.parse(estadoEl.textContent || '{}');
-        if (dados.csrf_token) return String(dados.csrf_token);
-      } catch (_e) {
-        // ignora
-      }
-    }
-    return '';
-  }
+  let versao = 0;
 
   function criarDrawer() {
     if (drawerEl) return drawerEl;
@@ -55,7 +42,12 @@
     btnFechar.addEventListener('click', () => {
       aside.hidden = true;
     });
-    topo.append(tituloWrap, btnFechar);
+    const novo = document.createElement('button');
+    novo.type = 'button';
+    novo.className = 'btn-acao-discreta';
+    novo.textContent = 'Nova sessão';
+    novo.addEventListener('click', () => abrirTutorPara(dispAtual, rotuloAtual, true));
+    topo.append(tituloWrap, novo, btnFechar);
 
     const chips = document.createElement('div');
     chips.className = 'tutor-chips';
@@ -112,13 +104,22 @@
       const msg = inp.value.trim();
       if (!msg || !dispAtual) return;
       alerta.hidden = true;
+      const envio = versao;
       btnEnviar.disabled = true;
       try {
+        const me = await fetch('/api/conta/me', { credentials: 'same-origin' });
+        const usuario = await me.json();
+        if (envio !== versao) return;
+        if (!usuario.autenticado) {
+          alerta.textContent = 'Entre na sua conta para consultar o Tutor.';
+          alerta.hidden = false;
+          return;
+        }
         const resp = await fetch('/api/ia/tutor', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': obterCsrf(),
+            'X-CSRF-Token': usuario.csrf_token,
           },
           body: JSON.stringify({
             dispositivo_id: dispAtual,
@@ -127,6 +128,7 @@
           }),
         });
         const dados = await resp.json().catch(() => ({}));
+        if (envio !== versao) return;
         if (!resp.ok) {
           alerta.textContent = dados.erro || 'Não foi possível consultar o Tutor.';
           if (dados.requer_pro_plus && dados.url_planos) {
@@ -139,14 +141,16 @@
           return;
         }
         sessaoAtual = dados.sessao_id || sessaoAtual;
+        statusTurnos.dataset.esgotado = dados.turnos_usuario >= dados.limite_turnos ? '1' : '0';
         inp.value = '';
         renderizarMensagens(dados.mensagens || []);
         statusTurnos.textContent = `Turno ${dados.turnos_usuario || 1} de ${dados.limite_turnos || 8}`;
       } catch (_err) {
+        if (envio !== versao) return;
         alerta.textContent = 'Erro de conexão ao consultar o Tutor.';
         alerta.hidden = false;
       } finally {
-        btnEnviar.disabled = false;
+        if (envio === versao) btnEnviar.disabled = statusTurnos.dataset.esgotado === '1';
       }
     });
 
@@ -182,9 +186,13 @@
     hist.scrollTop = hist.scrollHeight;
   }
 
-  function abrirTutorPara(dispositivoId, rotulo) {
+  function abrirTutorPara(dispositivoId, rotulo, nova = false) {
     const drawer = criarDrawer();
-    if (dispAtual !== dispositivoId) {
+    if (nova || dispAtual !== dispositivoId) {
+      versao++;
+      drawer.querySelector('#tutor-input').value = '';
+      drawer.querySelector('#tutor-turnos').dataset.esgotado = '0';
+      drawer.querySelector('button[type="submit"]').disabled = false;
       dispAtual = dispositivoId;
       rotuloAtual = rotulo || dispositivoId;
       sessaoAtual = null;
@@ -203,7 +211,7 @@
   }
 
   function injetarBotoesTutor() {
-    document.querySelectorAll('.tl-ficha-ia-acoes').forEach((barra) => {
+    document.querySelectorAll('.tl-acoes-ficha').forEach((barra) => {
       if (barra.querySelector('.btn-abrir-tutor')) return;
       const card = barra.closest('[data-dispositivo-id]') || barra.closest('.dispositivo');
       const dispId =
@@ -211,7 +219,7 @@
         (card && (card.dataset.dispositivoId || card.dataset.slug || card.id)) ||
         '';
       if (!dispId) return;
-      const rotulo = (card && card.dataset.rotulo) || dispId;
+      const rotulo = (card && card.dataset.rotuloCompleto) || dispId;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn-acao-discreta btn-abrir-tutor';

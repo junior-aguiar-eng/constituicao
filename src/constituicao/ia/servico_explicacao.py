@@ -131,7 +131,7 @@ class ServicoExplicacaoIA:
     ) -> None:
         self._repo = repo
         self._cliente = cliente_gemini
-        self._limite_global = max(1, int(limite_global_mes))
+        self._limite_global = max(0, int(limite_global_mes))
 
     def explicar(
         self,

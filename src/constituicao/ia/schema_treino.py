@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from .schema_explicacao import RE_ALUCINACAO_VINCULANTE, classificar_forca_precedente
+from .schema_explicacao import atribui_vinculacao, classificar_forca_precedente
 
 BANCAS_VALIDAS: tuple[str, ...] = ('cebraspe', 'fgv', 'fcc', 'vunesp')
 VERSAO_TEMPLATE_TREINO = 'v1'
@@ -206,6 +206,7 @@ def gerar_hash_treino(
     versao_template: str = VERSAO_TEMPLATE_TREINO,
 ) -> str:
     payload = {
+        'validacao': 2,
         'versao_template': versao_template,
         'banca': banca.strip().lower(),
         **dataclasses.asdict(ctx),
@@ -292,7 +293,9 @@ def validar_bateria_treino(
         for q in saida.questoes:
             if EMPHASIS_RE.search(q.enunciado):
                 raise ValueError('Enunciado Cebraspe contém marcação Markdown/negrito proibida.')
-            textos_checagem.extend([q.enunciado, q.comentario_gabarito, q.pegadinha_explorada])
+            if q.gabarito == 'C':
+                textos_checagem.append(q.enunciado)
+            textos_checagem.extend([q.comentario_gabarito, q.fundamento_oficial])
             questoes_saida.append(
                 {
                     'tipo': 'certo_errado',
@@ -324,7 +327,9 @@ def validar_bateria_treino(
                 if EMPHASIS_RE.search(alt.texto):
                     raise ValueError(f'Alternativa {alt.letra} contém Markdown/negrito proibido.')
                 comprimentos.append(len(alt.texto.strip()))
-                textos_checagem.extend([alt.texto, alt.justificativa_curta])
+                if alt.letra == q.gabarito:
+                    textos_checagem.append(alt.texto)
+                textos_checagem.append(alt.justificativa_curta)
                 alts_out.append(
                     {
                         'letra': alt.letra,
@@ -339,7 +344,7 @@ def validar_bateria_treino(
                     f'Desequilíbrio de extensão nas alternativas ({max_len}/{min_len} > '
                     f'{max_razao_extensao:.2f}): risco de pista visual na alternativa correta.'
                 )
-            textos_checagem.extend([q.enunciado, q.comentario_gabarito, q.pegadinha_explorada])
+            textos_checagem.extend([q.enunciado, q.comentario_gabarito, q.fundamento_oficial])
             questoes_saida.append(
                 {
                     'tipo': 'multipla_escolha',
@@ -355,8 +360,8 @@ def validar_bateria_treino(
                 }
             )
 
-    texto_total = ' '.join(textos_checagem)
-    if not ctx.vinculante and RE_ALUCINACAO_VINCULANTE.search(texto_total):
+    texto_total = '. '.join(textos_checagem)
+    if not ctx.vinculante and atribui_vinculacao(texto_total):
         raise ValueError(
             'Bateria de treino rejeitada: atribuiu efeito vinculante a precedente não vinculante.'
         )

@@ -11,6 +11,7 @@ from ..contas.auth_firebase import sincronizar_usuario_login
 from ..contas.modelos import calcular_direitos_plano, competencia_utc
 from ..contas.repositorio import (
     CircuitBreakerIAError,
+    ConflitoCorrecaoError,
     CotaIAEsgotadaError,
     LimitePlanoExcedidoError,
 )
@@ -37,6 +38,7 @@ from .servico_pro_plus import (
     ServicoTutorIA,
 )
 from .servico_treino import (
+    CacheIndisponivelError,
     ServicoFlashcardsIA,
     ServicoPanoramaIA,
     ServicoTreinoIA,
@@ -151,7 +153,10 @@ def registrar_rotas_ia(
             cota_b2b=c_b2b,
         )
         limite_global = int(
-            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+            app.config.get(
+                'IA_LIMITE_GLOBAL_COMPARTILHADA_MES',
+                app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO),
+            )
         )
         servico = ServicoExplicacaoIA(
             repo=repo,
@@ -260,7 +265,10 @@ def registrar_rotas_ia(
             usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
         )
         limite_global = int(
-            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+            app.config.get(
+                'IA_LIMITE_GLOBAL_COMPARTILHADA_MES',
+                app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO),
+            )
         )
         servico = ServicoTreinoIA(
             repo=repo,
@@ -271,6 +279,10 @@ def registrar_rotas_ia(
             resultado = servico.gerar_ou_obter_bateria(
                 usuario=usuario, direitos=direitos, ctx=ctx, banca=banca
             )
+        except CacheIndisponivelError:
+            return jsonify(
+                {'erro': 'Serviço indisponível. Nenhum crédito foi descontado.', 'codigo': 503}
+            ), 503
         except CotaIAEsgotadaError as exc:
             uso_atual = repo.obter_uso_ia_tipo(
                 usuario.uid, competencia_utc(), 'treinos', limite=direitos.cota_treino_mensal
@@ -409,7 +421,10 @@ def registrar_rotas_ia(
             usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
         )
         limite_global = int(
-            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+            app.config.get(
+                'IA_LIMITE_GLOBAL_COMPARTILHADA_MES',
+                app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO),
+            )
         )
         servico = ServicoPanoramaIA(
             repo=repo,
@@ -418,6 +433,10 @@ def registrar_rotas_ia(
         )
         try:
             resultado = servico.gerar_ou_obter_panorama(usuario=usuario, direitos=direitos, ctx=ctx)
+        except CacheIndisponivelError:
+            return jsonify(
+                {'erro': 'Serviço indisponível. Nenhum crédito foi descontado.', 'codigo': 503}
+            ), 503
         except CotaIAEsgotadaError as exc:
             uso_atual = repo.obter_uso_ia_tipo(
                 usuario.uid, competencia_utc(), 'panoramas', limite=direitos.cota_panorama_mensal
@@ -526,7 +545,10 @@ def registrar_rotas_ia(
             grifos_textos=grifos_textos,
         )
         limite_global = int(
-            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+            app.config.get(
+                'IA_LIMITE_GLOBAL_COMPARTILHADA_MES',
+                app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO),
+            )
         )
         servico = ServicoFlashcardsIA(
             repo=repo,
@@ -852,6 +874,8 @@ def registrar_rotas_ia(
                 ),
                 403,
             )
+        except ConflitoCorrecaoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 409}), 409
         except DiscursivaNaoEncontradaError as exc:
             return jsonify({'erro': str(exc), 'codigo': 404}), 404
         except ValueError as exc:

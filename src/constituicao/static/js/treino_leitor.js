@@ -141,7 +141,7 @@
 
           const statusTxt = acertou
             ? `Acerto · Gabarito: ${q.gabarito}`
-            : `Erro (você marcou ${escolhaAtual}) · Gabarito: ${q.gabarito} · Salva no Caderno de Erros`;
+            : `Erro (você marcou ${escolhaAtual}) · Gabarito: ${q.gabarito}`;
 
           const btnReportar = el('button', {
             type: 'button',
@@ -179,8 +179,9 @@
             el('div', { class: 'treino-fb-acoes' }, btnReportar),
           );
 
-          try {
-            await postJson('/api/conta/treino/responder', {
+          opcoesWrap.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          const resposta = {
+              tentativa_id: crypto.randomUUID(),
               dispositivo_slug: dispositivoSlug,
               julgado_id: julgadoId,
               banca: bateria.banca,
@@ -191,10 +192,29 @@
               comentario: q.comentario_gabarito,
               pegadinha: q.pegadinha_explorada,
               erro_causal: q.erro_causal_tipico || 'regra_desconhecida',
-            });
-          } catch {
-            // Falha silenciosa no registro não bloqueia feedback ao estudante
+          };
+          const status = feedbackEl.querySelector('.treino-fb-status');
+          status.setAttribute('role', 'status');
+          const repetir = el('button', {
+            type: 'button', class: 'btn-acao-discreta', text: 'Tentar novamente',
+            onclick: registrar, hidden: true,
+          });
+          feedbackEl.append(repetir);
+          async function registrar() {
+            repetir.hidden = true;
+            status.textContent = statusTxt;
+            try {
+              const dados = await postJson('/api/conta/treino/responder', resposta);
+              if (!acertou) {
+                if (!dados.erro_registrado?.id) throw new Error('Sem confirmação');
+                status.textContent += ' · Salva no Caderno de Erros';
+              }
+            } catch {
+              status.textContent += ' · Não foi possível confirmar o registro.';
+              repetir.hidden = false;
+            }
           }
+          await registrar();
         },
       });
 
@@ -391,7 +411,7 @@
       const dispId = dispBloco.dataset.dispositivoId || '';
       const areaPanorama = el('div', { class: 'panorama-area-inline', hidden: true });
       const corpo = tl.querySelector('.inline-tl-corpo');
-      if (corpo) corpo.prepend(areaPanorama);
+      if (corpo) corpo.before(areaPanorama);
 
       const btnPanorama = el('button', {
         type: 'button',

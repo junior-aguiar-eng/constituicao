@@ -48,7 +48,8 @@ uv run --locked python -X utf8 -m constituicao.web
 Abra `http://127.0.0.1:5000`. Para validação E2E em navegador real (`1440×920`, `768×1024` e `360×800`):
 
 ```powershell
-uv run --with playwright python -X utf8 tests/validar_navegador.py
+uv run --locked --with playwright python -X utf8 tests/validar_navegador.py
+uv run --locked --with playwright python -X utf8 tests/validar_estudo.py
 ```
 
 ## Estado atual

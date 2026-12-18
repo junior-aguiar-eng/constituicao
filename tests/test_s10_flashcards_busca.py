@@ -257,6 +257,39 @@ class FlashcardsEBuscaHibridaS10Test(unittest.TestCase):
         self.assertEqual(r_lgpd.status_code, 200)
         self.assertEqual(len(r_lgpd.get_json()['flashcards']), 3)
 
+    def test_fallback_sem_cobranca_e_estorno_do_provedor(self):
+        from unittest.mock import patch
+
+        self._autenticar(uid='u-busca', email='busca@teste.com')
+        url = '/api/busca?q=dignidade+da+pessoa+humana&modo=hibrido'
+        self.app.config.update(EMBEDDINGS_INDICE=None, EMBEDDINGS_PATH='ausente.npz')
+        r = self.client.get(url).get_json()
+        self.assertEqual(r['modo_efetivo'], 'fts5_fallback')
+        self.assertEqual(r['uso_busca_semantica']['consumidos'], 0)
+        self.app.config['EMBEDDINGS_INDICE'] = self.indice_vetorial
+        with patch.object(
+            self.emb_prov, 'gerar_embeddings', side_effect=RuntimeError('indisponível')
+        ):
+            r = self.client.get(url).get_json()
+            self.assertEqual(r['modo_efetivo'], 'fts5_fallback')
+            self.assertEqual(r['uso_busca_semantica']['consumidos'], 0)
+        self.assertEqual(self.client.get(url).get_json()['uso_busca_semantica']['consumidos'], 1)
+        with patch.object(self.indice_vetorial, 'buscar', side_effect=RuntimeError('falhou')):
+            self.assertEqual(
+                self.client.get(url).get_json()['uso_busca_semantica']['consumidos'], 1
+            )
+
+    def test_aba_notas_nao_carrega_flashcards(self):
+        from unittest.mock import patch
+
+        self._autenticar(uid='u-abas', email='abas@teste.com')
+        with patch.object(
+            self.repo, 'listar_flashcards', side_effect=AssertionError('leitura desnecessária')
+        ):
+            r = self.client.get('/conta/notas')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('Flashcards (0)', r.get_data(as_text=True))
+
     def test_embeddings_hierarquicos_rrf_e_busca_hibrida(self) -> None:
         textos = montar_textos_hierarquicos(self.db_path)
         inc_item = next(t for t in textos if t['id'] == 'item-7')

@@ -183,12 +183,64 @@
   - **Governança Dual de Custos e LGPD (`contas/repositorio*.py`, `admin/rotas_admin.py`, `templates/admin.html`, `firestore.rules`):** circuit breakers independentes `IA_LIMITE_GLOBAL_COMPARTILHADA_MES` vs. `IA_LIMITE_GLOBAL_DEDICADA_MES`, telemetria por operação e custo estimado (US$/R$) em `/admin/ia`; subcoleções `sessoes_tutor` e `discursivas` protegidas em `firestore.rules` (`allow read: if isOwner(uid); allow write: if false;`) e incluídas em `/api/conta/exportar-lgpd` e `excluir_usuario_completo`.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **119/119 testes `unittest`** (incluindo `tests/test_s11_pro_plus.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
+## S12 — Estabilização local em 18/12/2026
+
+Branch `fix/s12-estabilizacao`, base `4d0ca54`. Escopo em [PLANO.md](PLANO.md#s12--estabilização-do-leitor-e-dos-planos-de-estudo).
+
+- **S12.1** — Os seis planos usam o mesmo catálogo no checkout e na confirmação.
+  O Pix Pro+ segue a mesma deduplicação por sessão do Pix Pro. Reservas mensais
+  preservam cotas por tipo e distinguem gerações compartilhadas das dedicadas.
+  O limite antigo é o padrão da categoria compartilhada. Métricas legadas usam
+  o total menos as dedicadas identificáveis se faltar a contagem compartilhada.
+  Valores anteriormente perdidos não são reconstruídos.
+- **S12.2** — O Tutor usa a sessão do leitor e permite nova conversa. O Panorama
+  permanece fora da lista paginada. Discursivas aceitam sugestões de dispositivos,
+  rejeitam identificadores desconhecidos e mantêm uma correção por questão.
+  Reenvio idêntico retorna a correção gravada. Outra resposta ou envio simultâneo
+  retorna conflito. A reserva temporária expira em dez minutos se o processo cair.
+- **S12.3** — A seleção de precedentes prioriza os vinculantes antes da paginação.
+  O contexto distingue citações de remissões recebidas e usa a contagem de julgados
+  compartilhados. A correção exige espelho de dez pontos e um resultado por código.
+  A nova versão de validação altera os hashes do cache de explicações, treinos e
+  panoramas. A primeira consulta após a troca pode precisar de nova geração.
+  As verificações textuais de força do precedente são heurísticas.
+- **S12.4** — As notas mantêm rascunhos em memória por dispositivo enquanto a página
+  permanece aberta. O Caderno de Erros confirma persistência e permite repetir a
+  tentativa sem duplicar. O exportador percorre sessões, discursivas e estudo diário
+  até o fim. Os limites das listas de tela continuam independentes.
+- **S12.5** — Topo e busca se adaptam ao espaço do leitor. A consulta semântica é
+  explícita para termos com três ou mais palavras. Sem índice compatível ou em
+  falha do provedor, a busca textual não gera débito novo. A conta usa contagens
+  agregadas nas coleções que não precisam ser abertas na aba atual.
+- **S12.6** — O novo roteiro `tests/validar_estudo.py` integra o CI com provedores
+  locais e aceita base sintética. Comandos de navegador no [README](../README.md).
+  Verificação adicional no emulador local do Firestore confirmou cotas intercaladas,
+  reserva de correção, reenvio de erro revisado e exportação de 405 discursivas com
+  o mesmo horário em três páginas, sem perda nem duplicação.
+
+### Verificações locais da S12
+
+- Ruff sem violações e 89 arquivos com formatação aprovada.
+- 139 testes passaram no Python 3.12 e no 3.14, incluindo 20 novos testes.
+- Os dois roteiros Playwright passaram em 1440 × 920, 768 × 1024 e 360 × 800.
+  O roteiro de estudo também passou com banco sintético em Python 3.12.
+  A execução remota do workflow ainda não foi verificada.
+- A revisão adicional cobriu a preservação das cotas por tipo durante uma
+  explicação, a confirmação perdida após salvar nota de discursiva, a leitura de
+  cache indisponível e resultados exclusivos do índice vetorial.
+
+### Limites da homologação
+
+As verificações usam dados locais, exemplos de respostas simuladas e provedores
+de teste. A homologação com usuários, Stripe, Vertex e Firestore de produção
+permanece separada. Sem publicação, migração ou alteração de credenciais.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
-- **Ciclo `S8–S11` concluído:** próxima frente opcional é `S11.2` (Áudios TTS via Vertex/Cloud TTS) ou ativação comercial Stripe Live + preços `Pro+` (`STRIPE_PRICE_PRO_PLUS_*`) conforme demanda.
+- **S12** — Revisar e homologar os percursos do estudante e de cobrança antes de liberar o Pro+. A etapa de áudio continua opcional.
 
 ## Bloqueios ou decisões pendentes
 

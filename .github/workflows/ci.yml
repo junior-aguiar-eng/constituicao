@@ -37,3 +37,8 @@ jobs:
 
       - name: Suíte de testes (unittest)
         run: uv run --locked python -X utf8 -m unittest discover -s tests -v
+
+      - name: Fluxos do estudante com dados sintéticos e provedores locais
+        run: |
+          uv run --locked --with playwright playwright install --with-deps chromium
+          uv run --locked --with playwright python -X utf8 tests/validar_estudo.py
