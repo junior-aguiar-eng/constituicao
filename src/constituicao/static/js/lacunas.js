@@ -14,10 +14,16 @@
   const RE_TERMOS_PROVA = new RegExp(
     '(?<![\\p{L}\\p{N}])(' +
       '\\d+\\s+(?:dias?|meses|anos?|horas?)|' +
-      'trinta\\s+dias|sessenta\\s+dias|noventa\\s+dias|cinco\\s+anos|dois\\s+anos|' +
-      'maioria\\s+absoluta|maioria\\s+simples|dois\\s+terços|três\\s+quintos|um\\s+terço|unanimidade|' +
-      'salvo|exceto|vedad[oa]s?|privativamente|exclusivamente|concorrentemente|' +
-      'imprescritível|inafiançável|insuscetível\\s+de\\s+graça\\s+ou\\s+anistia' +
+      '(?:vinte\\s+e\\s+quatro|quarenta\\s+e\\s+oito)\\s+horas|' +
+      '(?:cinco|dez|quinze|vinte|trinta|quarenta\\s+e\\s+cinco|sessenta|noventa|cento\\s+e\\s+vinte|cento\\s+e\\s+oitenta)\\s+dias|' +
+      '(?:um|dois|três|quatro|cinco|seis|oito|dez)\\s+anos?|' +
+      'maioria\\s+(?:absoluta|simples|relativa)|dois\\s+terços|três\\s+quintos|um\\s+terço|um\\s+quinto|unanimidade|' +
+      'lei\\s+complementar|lei\\s+ordinária|medida\\s+provisória|emenda\\s+constitucional|decreto\\s+legislativo|súmula\\s+vinculante|' +
+      'salvo|exceto|ressalvad[oa]s?|vedad[oa]s?|proibid[oa]s?|privativamente|exclusivamente|concorrentemente|' +
+      'somente|apenas|obrigat[oó]ri[oa]s?|facultativ[oa]s?|independentemente|' +
+      'imprescritível|inafiançável|insuscetível\\s+de\\s+graça\\s+ou\\s+anistia|' +
+      'soberania|cidadania|dignidade\\s+da\\s+pessoa\\s+humana|pluralismo\\s+político|' +
+      'independentes\\s+e\\s+harmônicos|erradicar|autodeterminação|não-intervenção|asilo\\s+político' +
     ')(?![\\p{L}\\p{N}])',
     'giu',
   );
@@ -28,7 +34,9 @@
   function atualizarContador() {
     if (!elContador) return;
     const reveladas = leitor.querySelectorAll('button.cf-lacuna[data-revelada="true"]').length;
-    elContador.textContent = `Reveladas ${reveladas} de ${totalLacunas}`;
+    elContador.textContent = totalLacunas
+      ? `Reveladas ${reveladas} de ${totalLacunas}`
+      : 'Nenhuma lacuna automática nesta seção';
   }
 
   function deveIgnorarNoTexto(noTexto) {
@@ -36,7 +44,7 @@
     if (!pai) return true;
     if (
       pai.closest(
-        'button, a, mark, .cf-lead, .cf-no-acoes, .badge-ec, .pilula-tl, .barra-estudo, .inline-tl, .leitor-cabecalho, .nav-rodape-titulo, .rodape-editorial',
+        'button, a, mark, .lead, .cf-lead, .cf-no-acoes, .cf-ec-badge, .badge-ec, .pilula-tl, .barra-estudo, .inline-tl, .leitor-cabecalho, .nav-rodape-titulo, .rodape-editorial',
       )
     ) {
       return true;
@@ -46,7 +54,7 @@
 
   function ativarModoLacunas() {
     if (ativo) return;
-    const blocos = leitor.querySelectorAll('.cf-no-texto');
+    const blocos = leitor.querySelectorAll('.cf-texto, .cf-no-texto');
     const nosTexto = [];
 
     for (const bloco of blocos) {

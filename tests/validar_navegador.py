@@ -189,6 +189,26 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         assert sub_sec.is_visible(), 'Clicar novamente deveria reabrir a sublista.'
                         assert btn_sec.get_attribute('aria-expanded') == 'true'
 
+                    # 1c. Modo Lacunas: ativa, cria lacunas reais, revela 1 termo e desativa
+                    page.locator('#btn-modo-lacunas').click()
+                    page.locator('#barra-lacunas').wait_for(state='visible')
+                    total_lac = page.locator('button.cf-lacuna').count()
+                    assert total_lac > 0, (
+                        f'[{nome_vp}] Modo Lacunas nao criou nenhuma lacuna no Titulo I.'
+                    )
+                    assert (
+                        f'Reveladas 0 de {total_lac}'
+                        in page.locator('#lacunas-contador').inner_text()
+                    )
+                    page.locator('button.cf-lacuna').first.click()
+                    assert (
+                        f'Reveladas 1 de {total_lac}'
+                        in page.locator('#lacunas-contador').inner_text()
+                    )
+                    _checar_sem_overflow(page, f'{nome_vp}/modo-lacunas')
+                    page.locator('#btn-lacunas-sair').click()
+                    assert page.locator('button.cf-lacuna').count() == 0
+
                     # 2. Linha do tempo inline + trava de 1 dispositivo aberto por vez
                     botoes = page.locator('[data-acao="alternar-timeline"]')
                     assert botoes.count() >= 2, 'Esperava ao menos 2 dispositivos com julgados.'
