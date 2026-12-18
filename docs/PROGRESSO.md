@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 17/12/2026
-**Branch de referência:** `feat/s8-concursos-lacunas-trilhas` (sobre `main` `616dd33`, PR #38 em produção)
+**Branch de referência:** `feat/s9-ia-treino-bancas-panorama` (sobre `main` `71996f5`, PR #39 em produção)
 
 ## Concluído
 
@@ -161,6 +161,14 @@
   - **Trilhas prontas clonáveis (`contas/trilhas_curadas.py`, `modelos.py`, `rotas_painel_conta.py`, `conta.html`, `conta.js`):** 5 trilhas curadas com slugs reais verificados na CF/88, progresso cruzado com `estudados` em `/conta/cadernos` e clonagem como caderno via `POST /api/conta/trilhas/<trilha_id>/clonar` (CSRF + `pode_clonar_trilhas` exclusivo Pro).
   - **Alerta "O que você estudou mudou" (`servicos_conta.py`, `consultas.py`, `conta.html`):** disparo pós-revisão estendido para dispositivos estudados, grifados e favoritados de assinantes Pro + banner discreto de novidades em `/conta`.
   - Verificação local aprovada: `ruff check`, `ruff format --check`, **108/108 testes `unittest`** (incluindo `tests/test_concursos_s8.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
+
+- **S9 — IA Compartilhada: Treino por Banca (FGV/Cebraspe/FCC/Vunesp), Caderno de Erros, Explicação v2, Panorama STF e Batch (branch `feat/s9-ia-treino-bancas-panorama`):**
+  - **Engenharia de banca destilada (`ia/schema_treino.py`):** schemas separados sem ambiguidade (`SaidaBateriaCertoErrado` para Cebraspe e `SaidaBateriaMultiplaEscolha` para FGV/FCC/Vunesp), *system instructions* calibradas com convenções reais das bancas (lente obrigatória, 12 técnicas Cebraspe, anti-heurística, casos concretos FGV em 2 passos, distratores *parcela plausível + vício fatal* e taxonomia de erro causal) e validador determinístico bloqueando Markdown/negrito (`EMPHASIS_RE`), falta de alternância C/E, desequilíbrio de extensão nas alternativas (`1.45` síncrono / `1.25` Batch) e alucinação vinculante (`RE_ALUCINACAO_VINCULANTE`).
+  - **Explicação `v2` — Modo Prova (`ia/schema_explicacao.py`, `conta_leitor.js`):** adicionados `regra_e_excecao`, `pegadinhas_de_banca` e `resumo_vespera` com convivência limpa `v1`/`v2` e validação anti-alucinação estendida.
+  - **Síntese Panorâmica do Dispositivo (`ia/schema_estudo_ia.py`, `POST /api/ia/panorama`):** panorama estruturado ancorado exclusivamente em julgados reais do SQLite, com cache compartilhado `panoramas_ia` e cota mensal atômica (`2`/`60`/`150`).
+  - **Treino inline, Caderno de Erros e Curadoria (`ia/servico_treino.py`, `ia/rotas_ia.py`, `rotas_painel_conta.py`, `rotas_admin.py`, `static/js/treino_leitor.js`, `conta.html`, `admin.html`):** botão `Treinar este julgado` + seletor de banca + resolução anti-spoiler + `Panorama STF` no leitor; `POST /api/conta/treino/responder`, `/conta/erros` (filtros por banca/status e `PATCH /api/conta/erros/<id>`) com cobertura LGPD completa; botão `Reportar erro na questão` integrado à fila de invalidação de cache em `/admin/ia`; `firestore.rules` atualizada (`erros_treino`, `questoes_ia`, `panoramas_ia`, `questoes_ia_reportes`).
+  - **Pré-aquecimento Batch (`ia/preaquecer_cache.py`):** CLI gerando JSONL para Vertex AI Batch Prediction (explicações v2 + treinos) e importador com validação estrita (`max_razao_extensao=1.25`).
+  - Verificação local aprovada: `ruff check`, `ruff format --check`, **111/111 testes `unittest`** (incluindo `tests/test_ia_treino_s9.py`) e **Playwright E2E em `1440×920`, `768×1024` e `360×800`** sem erros nem overflow.
 
 ## Próximo passo
 

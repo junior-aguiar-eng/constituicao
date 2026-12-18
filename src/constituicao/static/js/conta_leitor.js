@@ -235,6 +235,15 @@
       el('div', { class: 'ia-secao' }, el('h4', { text: '4. Impacto neste dispositivo da CF/88' }), el('p', { text: exp.impacto_na_constituicao || '' })),
       el('div', { class: 'ia-secao' }, el('h4', { text: '5. Na prática e em provas' }), criarLista(exp.na_pratica_e_provas)),
       el('div', { class: 'ia-secao' }, el('h4', { text: '6. Pontos de atenção' }), criarLista(exp.pontos_de_atencao)),
+      exp.regra_e_excecao
+        ? el('div', { class: 'ia-secao ia-modo-prova' }, el('h4', { text: 'Regra e exceção (Modo Prova)' }), el('p', { text: exp.regra_e_excecao }))
+        : null,
+      Array.isArray(exp.pegadinhas_de_banca) && exp.pegadinhas_de_banca.length
+        ? el('div', { class: 'ia-secao ia-modo-prova' }, el('h4', { text: 'Pegadinhas de banca' }), criarLista(exp.pegadinhas_de_banca))
+        : null,
+      exp.resumo_vespera
+        ? el('div', { class: 'ia-secao ia-modo-prova' }, el('h4', { text: 'Resumo de véspera' }), el('p', { text: exp.resumo_vespera }))
+        : null,
       el(
         'footer',
         { class: 'ia-rodape-transparencia' },

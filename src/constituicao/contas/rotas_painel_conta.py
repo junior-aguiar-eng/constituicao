@@ -36,6 +36,7 @@ from .modelos import (
     Alerta,
     Caderno,
     DireitosPlano,
+    ErroTreino,
     Estudado,
     Favorito,
     ItemCaderno,
@@ -161,6 +162,7 @@ def registrar_rotas_painel_conta(
         estudados = repo.listar_estudados(usuario.uid)
         cadernos = repo.listar_cadernos(usuario.uid)
         marcacoes = repo.listar_marcacoes(usuario.uid)
+        erros_treino = repo.listar_erros_treino(usuario.uid)
         registros_estudo = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
         ritmo_estudo = calcular_ritmo_estudo(
             registros_estudo,
@@ -262,6 +264,7 @@ def registrar_rotas_painel_conta(
                 cadernos=cadernos,
                 trilhas_curadas=trilhas_curadas,
                 novidades_estudados=novidades_estudados,
+                erros_treino=erros_treino,
                 marcacoes=marcacoes,
                 secoes=secoes,
                 rotulo_plano=rotulo_plano,
@@ -309,6 +312,10 @@ def registrar_rotas_painel_conta(
     @app.get('/conta/grifos')
     def pagina_conta_grifos() -> Response:
         return _renderizar_aba_conta('grifos', '/conta/grifos', 'Grifos e marcações · Minha conta')
+
+    @app.get('/conta/erros')
+    def pagina_conta_erros() -> Response:
+        return _renderizar_aba_conta('erros', '/conta/erros', 'Caderno de Erros · Minha conta')
 
     @app.get('/conta/privacidade')
     def pagina_conta_privacidade() -> Response:
@@ -1210,6 +1217,7 @@ def registrar_rotas_painel_conta(
             'marcacoes': [m.to_dict() for m in repo.listar_marcacoes(usuario.uid)],
             'estudados': [e.to_dict() for e in repo.listar_estudados(usuario.uid)],
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
+            'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'estudo_diario': [
                 r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=365)
             ],
@@ -1342,3 +1350,77 @@ def registrar_rotas_painel_conta(
                 }
             ), 403
         return jsonify({'ok': True, 'caderno': salvo.to_dict(), 'trilha_id': trilha.trilha_id}), 201
+
+    @app.post('/api/conta/treino/responder')
+    def api_conta_treino_responder() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        dispositivo_slug = str(corpo.get('dispositivo_slug') or '').strip()
+        banca = str(corpo.get('banca') or 'cebraspe').strip().lower()
+        resposta_usuario = str(corpo.get('resposta_usuario') or '').strip().upper()
+        gabarito = str(corpo.get('gabarito') or '').strip().upper()
+        enunciado = str(corpo.get('enunciado') or '').strip()
+        comentario = str(corpo.get('comentario') or '').strip()
+        pegadinha = str(corpo.get('pegadinha') or '').strip()
+        erro_causal = str(corpo.get('erro_causal') or 'regra_desconhecida').strip()
+        questao_hash = str(corpo.get('questao_hash') or '').strip()
+        julgado_raw = corpo.get('julgado_id')
+        julgado_id = str(julgado_raw).strip() if julgado_raw else None
+
+        if not dispositivo_slug or not resposta_usuario or not gabarito or not enunciado:
+            return jsonify(
+                {'erro': 'Dados incompletos para registrar resposta.', 'codigo': 400}
+            ), 400
+
+        acertou = resposta_usuario == gabarito
+        erro_salvo: dict[str, Any] | None = None
+        if not acertou:
+            disp = obter_dispositivo_por_slug(dispositivo_slug, caminho_banco=db_path())
+            rotulo = disp['rotulo_completo'] if disp else dispositivo_slug
+            secao_id = disp['secao_id'] if disp else ''
+            erro_obj = ErroTreino(
+                id=f'err-{secrets.token_hex(6)}',
+                dispositivo_slug=dispositivo_slug,
+                dispositivo_rotulo=rotulo,
+                secao_id=secao_id,
+                banca=banca,
+                questao_hash=questao_hash or secrets.token_hex(8),
+                enunciado=enunciado,
+                resposta_usuario=resposta_usuario,
+                gabarito=gabarito,
+                comentario=comentario,
+                pegadinha=pegadinha,
+                erro_causal=erro_causal,
+                julgado_id=julgado_id,
+            )
+            erro_salvo = repo.salvar_erro_treino(usuario.uid, erro_obj).to_dict()
+
+        return jsonify({'ok': True, 'acertou': acertou, 'erro_registrado': erro_salvo}), 200
+
+    @app.patch('/api/conta/erros/<erro_id>')
+    def api_conta_atualizar_erro(erro_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        status = str(corpo.get('status') or '').strip().lower()
+        try:
+            atualizado = repo.atualizar_status_erro_treino(usuario.uid, erro_id, status)
+        except RecursoNaoEncontradoError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 404}), 404
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify({'ok': True, 'erro': atualizado.to_dict()}), 200

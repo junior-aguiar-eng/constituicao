@@ -9,7 +9,9 @@ from typing import Any, Protocol
 
 from .modelos import (
     Alerta,
+    CacheGenericoIA,
     Caderno,
+    ErroTreino,
     Estudado,
     EventoStripe,
     ExplicacaoIACache,
@@ -20,6 +22,7 @@ from .modelos import (
     OrgB2B,
     RegistroAuditoriaAdmin,
     RegistroEstudoDiario,
+    ReporteQuestaoIA,
     ResumoUsoIA,
     Usuario,
     agora_utc_iso,
@@ -178,6 +181,28 @@ class RepositorioContas(Protocol):
     def salvar_explicacao_ia_cache(self, item: ExplicacaoIACache) -> None: ...
     def invalidar_explicacao_ia_cache(self, chave_cache: str) -> None: ...
 
+    def obter_uso_ia_tipo(
+        self, uid: str, competencia: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA: ...
+    def reservar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> tuple[ResumoUsoIA, bool]: ...
+    def estornar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA: ...
+
+    def obter_cache_ia_generico(self, colecao: str, chave_cache: str) -> CacheGenericoIA | None: ...
+    def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None: ...
+    def invalidar_cache_ia_generico(self, colecao: str, chave_cache: str) -> None: ...
+
+    def listar_erros_treino(self, uid: str) -> list[ErroTreino]: ...
+    def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino: ...
+    def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino: ...
+
+    def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA: ...
+    def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]: ...
+    def resolver_reporte_questao(self, reporte_id: str) -> None: ...
+
     def registrar_geracao_ia_global(
         self,
         competencia: str,
@@ -241,8 +266,12 @@ class RepositorioMemoria:
         self._estudados: dict[str, dict[str, Estudado]] = {}
         self._cadernos: dict[str, dict[str, Caderno]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
+        self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._uso_ia: dict[tuple[str, str], dict[str, Any]] = {}
+        self._uso_ia_tipos: dict[tuple[str, str, str], dict[str, Any]] = {}
         self._cache_ia: dict[str, ExplicacaoIACache] = {}
+        self._cache_ia_generico: dict[tuple[str, str], CacheGenericoIA] = {}
+        self._reportes_questoes: dict[str, ReporteQuestaoIA] = {}
         self._metricas_ia: dict[str, dict[str, Any]] = {}
         self._eventos_stripe: dict[str, EventoStripe] = {}
         self._orgs_b2b: dict[str, OrgB2B] = {}
@@ -301,6 +330,9 @@ class RepositorioMemoria:
             self._estudados.pop(uid, None)
             self._cadernos.pop(uid, None)
             self._estudo_diario.pop(uid, None)
+            self._erros_treino.pop(uid, None)
+            for chave in [k for k in self._uso_ia_tipos if k[0] == uid]:
+                self._uso_ia_tipos.pop(chave, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]
             for k in chaves_uso:
                 self._uso_ia.pop(k, None)
@@ -778,3 +810,127 @@ class RepositorioMemoria:
             itens = [copy.deepcopy(r) for r in self._auditoria]
         itens.sort(key=lambda r: r.realizada_em, reverse=True)
         return itens[:limite]
+
+    def obter_uso_ia_tipo(
+        self, uid: str, competencia: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA:
+        with self._lock:
+            reg = self._uso_ia_tipos.get((uid, competencia, tipo)) or {}
+            consumidos = int(reg.get('consumidos') or 0)
+            desbloqueados = list(reg.get('desbloqueados') or [])
+            return calcular_resumo_uso_ia(
+                competencia=competencia,
+                consumidos=consumidos,
+                limite=limite,
+                desbloqueados_mes=desbloqueados,
+            )
+
+    def reservar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> tuple[ResumoUsoIA, bool]:
+        with self._lock:
+            reg = self._uso_ia_tipos.setdefault(
+                (uid, competencia, tipo),
+                {'consumidos': 0, 'desbloqueados': [], 'atualizado_em': agora_utc_iso()},
+            )
+            if chave_item in reg['desbloqueados']:
+                resumo = calcular_resumo_uso_ia(
+                    competencia=competencia,
+                    consumidos=int(reg['consumidos']),
+                    limite=limite,
+                    desbloqueados_mes=list(reg['desbloqueados']),
+                )
+                return resumo, True
+            if int(reg['consumidos']) >= limite:
+                raise CotaIAEsgotadaError(
+                    f'Cota mensal de {limite} usos de IA ({tipo}) esgotada para {competencia}.'
+                )
+            reg['consumidos'] = int(reg['consumidos']) + 1
+            reg['desbloqueados'].append(chave_item)
+            reg['atualizado_em'] = agora_utc_iso()
+            resumo = calcular_resumo_uso_ia(
+                competencia=competencia,
+                consumidos=int(reg['consumidos']),
+                limite=limite,
+                desbloqueados_mes=list(reg['desbloqueados']),
+            )
+            return resumo, False
+
+    def estornar_cota_ia_tipo(
+        self, uid: str, competencia: str, chave_item: str, tipo: str, *, limite: int
+    ) -> ResumoUsoIA:
+        with self._lock:
+            reg = self._uso_ia_tipos.setdefault(
+                (uid, competencia, tipo),
+                {'consumidos': 0, 'desbloqueados': [], 'atualizado_em': agora_utc_iso()},
+            )
+            if chave_item in reg['desbloqueados']:
+                reg['desbloqueados'].remove(chave_item)
+                reg['consumidos'] = max(0, int(reg['consumidos']) - 1)
+                reg['atualizado_em'] = agora_utc_iso()
+            return calcular_resumo_uso_ia(
+                competencia=competencia,
+                consumidos=int(reg['consumidos']),
+                limite=limite,
+                desbloqueados_mes=list(reg['desbloqueados']),
+            )
+
+    def obter_cache_ia_generico(self, colecao: str, chave_cache: str) -> CacheGenericoIA | None:
+        with self._lock:
+            item = self._cache_ia_generico.get((colecao, chave_cache))
+            return copy.deepcopy(item) if item else None
+
+    def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None:
+        with self._lock:
+            self._cache_ia_generico[(colecao, item.chave_cache)] = copy.deepcopy(item)
+
+    def invalidar_cache_ia_generico(self, colecao: str, chave_cache: str) -> None:
+        with self._lock:
+            self._cache_ia_generico.pop((colecao, chave_cache), None)
+
+    def listar_erros_treino(self, uid: str) -> list[ErroTreino]:
+        with self._lock:
+            itens = list(self._erros_treino.get(uid, {}).values())
+            itens.sort(key=lambda e: e.criado_em, reverse=True)
+            return [copy.deepcopy(i) for i in itens]
+
+    def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino:
+        with self._lock:
+            mapa = self._erros_treino.setdefault(uid, {})
+            mapa[erro.id] = copy.deepcopy(erro)
+            return copy.deepcopy(erro)
+
+    def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
+        with self._lock:
+            mapa = self._erros_treino.get(uid, {})
+            atual = mapa.get(erro_id)
+            if atual is None:
+                raise RecursoNaoEncontradoError('Registro de erro não encontrado.')
+            if status not in {'pendente', 'revisado'}:
+                raise ValueError(f"Status inválido: '{status}'.")
+            atual.status = status
+            atual.revisado_em = agora_utc_iso() if status == 'revisado' else None
+            return copy.deepcopy(atual)
+
+    def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
+        with self._lock:
+            self._reportes_questoes[reporte.id] = copy.deepcopy(reporte)
+            return copy.deepcopy(reporte)
+
+    def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]:
+        with self._lock:
+            itens = list(self._reportes_questoes.values())
+            itens.sort(key=lambda r: (r.status != 'aberto', r.criado_em), reverse=False)
+            abertos = sorted(
+                [r for r in itens if r.status == 'aberto'], key=lambda r: r.criado_em, reverse=True
+            )
+            resolvidos = sorted(
+                [r for r in itens if r.status != 'aberto'], key=lambda r: r.criado_em, reverse=True
+            )
+            return [copy.deepcopy(r) for r in [*abertos, *resolvidos][: max(1, limite)]]
+
+    def resolver_reporte_questao(self, reporte_id: str) -> None:
+        with self._lock:
+            rep = self._reportes_questoes.get(reporte_id)
+            if rep is not None:
+                rep.status = 'resolvido'

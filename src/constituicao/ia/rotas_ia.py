@@ -17,10 +17,17 @@ from .cliente_gemini import (
     ClienteGeminiVertex,
 )
 from .schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
+from .schema_treino import BANCAS_VALIDAS
 from .servico_explicacao import (
     LIMITE_GLOBAL_IA_PADRAO,
     ServicoExplicacaoIA,
     carregar_contexto_julgado,
+)
+from .servico_treino import (
+    ServicoPanoramaIA,
+    ServicoTreinoIA,
+    carregar_contexto_panorama,
+    carregar_contexto_treino,
 )
 
 
@@ -181,4 +188,259 @@ def registrar_rotas_ia(
                 502,
             )
 
+        return jsonify(resultado), 200
+
+    @app.post('/api/ia/treinar')
+    def api_ia_treinar() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre ou crie sua conta gratuita para treinar por banca com IA.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        dispositivo_id = str(corpo.get('dispositivo_id') or '').strip()
+        julgado_raw = corpo.get('julgado_id')
+        julgado_id = str(julgado_raw).strip() if julgado_raw else None
+        banca = str(corpo.get('banca') or 'cebraspe').strip().lower()
+        if not dispositivo_id:
+            return jsonify({'erro': 'Campo dispositivo_id é obrigatório.', 'codigo': 400}), 400
+        if banca not in BANCAS_VALIDAS:
+            return (
+                jsonify(
+                    {
+                        'erro': f'Banca inválida. Escolha entre: {", ".join(BANCAS_VALIDAS)}.',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+
+        ctx = carregar_contexto_treino(dispositivo_id, julgado_id, caminho_banco=db_path())
+        if ctx is None:
+            return (
+                jsonify({'erro': 'Dispositivo ou julgado não encontrado.', 'codigo': 404}),
+                404,
+            )
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        limite_global = int(
+            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+        )
+        servico = ServicoTreinoIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_mes=limite_global,
+        )
+        try:
+            resultado = servico.gerar_ou_obter_bateria(
+                usuario=usuario, direitos=direitos, ctx=ctx, banca=banca
+            )
+        except CotaIAEsgotadaError as exc:
+            uso_atual = repo.obter_uso_ia_tipo(
+                usuario.uid, competencia_utc(), 'treinos', limite=direitos.cota_treino_mensal
+            )
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 429,
+                        'requer_pro': not direitos.eh_pro,
+                        'url_planos': '/planos',
+                        'uso_treino': uso_atual.to_dict(),
+                    }
+                ),
+                429,
+            )
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de novas gerações atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except (ClienteGeminiError, ValueError) as exc:
+            app.logger.warning('Falha ao gerar treino IA (%s/%s): %s', dispositivo_id, banca, exc)
+            return (
+                jsonify(
+                    {
+                        'erro': 'Não foi possível gerar a bateria de treino agora. '
+                        'Nenhum crédito foi descontado da sua cota.',
+                        'codigo': 502,
+                    }
+                ),
+                502,
+            )
+        return jsonify(resultado), 200
+
+    @app.post('/api/ia/treinar/reportar')
+    def api_ia_treinar_reportar() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+
+        chave_cache = str(corpo.get('chave_cache') or '').strip()
+        dispositivo_slug = str(corpo.get('dispositivo_slug') or '').strip()
+        banca = str(corpo.get('banca') or '').strip().lower()
+        motivo = str(corpo.get('motivo') or '').strip()
+        julgado_raw = corpo.get('julgado_id')
+        julgado_id = str(julgado_raw).strip() if julgado_raw else None
+        try:
+            questao_indice = int(corpo.get('questao_indice') or 0)
+        except (TypeError, ValueError):
+            questao_indice = 0
+
+        if not chave_cache or not dispositivo_slug or not motivo:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Campos chave_cache, dispositivo_slug e motivo são obrigatórios.',
+                        'codigo': 400,
+                    }
+                ),
+                400,
+            )
+        servico = ServicoTreinoIA(repo=repo, cliente_gemini=None)
+        try:
+            rep = servico.registrar_reporte(
+                uid_autor=ident.uid,
+                chave_cache=chave_cache,
+                dispositivo_slug=dispositivo_slug,
+                banca=banca or 'cebraspe',
+                questao_indice=questao_indice,
+                motivo=motivo,
+                julgado_id=julgado_id,
+            )
+        except ValueError as exc:
+            return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        return jsonify({'ok': True, 'reporte': rep.to_dict()}), 201
+
+    @app.post('/api/ia/panorama')
+    def api_ia_panorama() -> tuple[Response, int]:
+        ident = gerenciador_auth.obter_identidade_atual()
+        if ident is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Entre ou crie sua conta gratuita para gerar o Panorama STF.',
+                        'codigo': 401,
+                        'requer_login': True,
+                        'url_entrar': '/entrar',
+                    }
+                ),
+                401,
+            )
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        repo = gerenciador_auth.obter_repositorio()
+        if repo is None:
+            return jsonify({'erro': 'Serviço de contas indisponível.', 'codigo': 503}), 503
+
+        corpo = request.get_json(silent=True)
+        if not isinstance(corpo, dict):
+            return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
+        dispositivo_id = str(corpo.get('dispositivo_id') or '').strip()
+        if not dispositivo_id:
+            return jsonify({'erro': 'Campo dispositivo_id é obrigatório.', 'codigo': 400}), 400
+
+        ctx = carregar_contexto_panorama(dispositivo_id, caminho_banco=db_path())
+        if ctx is None:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Dispositivo não encontrado ou com menos de 2 julgados.',
+                        'codigo': 404,
+                    }
+                ),
+                404,
+            )
+
+        usuario = repo.obter_usuario(ident.uid) or sincronizar_usuario_login(ident, repo)
+        c_free, c_pro, c_b2b = gerenciador_auth.cotas_ia_config()
+        direitos = calcular_direitos_plano(
+            usuario, cota_gratuito=c_free, cota_pro=c_pro, cota_b2b=c_b2b
+        )
+        limite_global = int(
+            app.config.get('IA_LIMITE_GLOBAL_GERACOES_MES', LIMITE_GLOBAL_IA_PADRAO)
+        )
+        servico = ServicoPanoramaIA(
+            repo=repo,
+            cliente_gemini=gerenciador_ia.obter_cliente(),
+            limite_global_mes=limite_global,
+        )
+        try:
+            resultado = servico.gerar_ou_obter_panorama(usuario=usuario, direitos=direitos, ctx=ctx)
+        except CotaIAEsgotadaError as exc:
+            uso_atual = repo.obter_uso_ia_tipo(
+                usuario.uid, competencia_utc(), 'panoramas', limite=direitos.cota_panorama_mensal
+            )
+            return (
+                jsonify(
+                    {
+                        'erro': str(exc),
+                        'codigo': 429,
+                        'requer_pro': not direitos.eh_pro,
+                        'url_planos': '/planos',
+                        'uso_panorama': uso_atual.to_dict(),
+                    }
+                ),
+                429,
+            )
+        except CircuitBreakerIAError as exc:
+            return (
+                jsonify(
+                    {
+                        'erro': 'Limite mensal temporário de novas gerações atingido.',
+                        'detalhe': str(exc),
+                        'codigo': 503,
+                    }
+                ),
+                503,
+            )
+        except (ClienteGeminiError, ValueError) as exc:
+            app.logger.warning('Falha ao gerar panorama IA (%s): %s', dispositivo_id, exc)
+            return (
+                jsonify(
+                    {
+                        'erro': 'Não foi possível gerar o panorama agora. '
+                        'Nenhum crédito foi descontado da sua cota.',
+                        'codigo': 502,
+                    }
+                ),
+                502,
+            )
         return jsonify(resultado), 200
