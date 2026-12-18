@@ -235,6 +235,26 @@ As verificações usam dados locais, exemplos de respostas simuladas e provedore
 de teste. A homologação com usuários, Stripe, Vertex e Firestore de produção
 permanece separada. Sem publicação, migração ou alteração de credenciais.
 
+## S13 — Auditoria de fidelidade iniciada em 18/12/2026
+
+- [Plano S13 a S18](PLANO_S13_S18.md) e [relatório da primeira rodada](s13/RELATORIO.md).
+- Base avaliada `9880234`. 200 processos distintos, 40 súmulas de controle sem
+  geração, 200 respostas reais do Gemini em sete operações e custo estimado de
+  US$ 2,63. Todas as chamadas autorizadas foram utilizadas.
+- 149 respostas passaram pelos critérios técnicos, 16 falharam no esquema e 35
+  foram barradas por outras regras. A avaliação jurídica independente permanece
+  aberta. A aceitação técnica não é uma medida de acurácia.
+- O manifesto e os resultados resumidos ficam em `docs/s13/`. As respostas brutas
+  e o material comparativo são locais. Não houve mudança de código da aplicação,
+  acervo, dados de alunos, cache, cotas de produção ou deploy nesta etapa.
+- Validação local — 148 testes em Python 3.14 passaram, incluindo nove da S13,
+  além de Ruff e formatação. A segunda leitura offline das evidências reproduziu
+  o CSV por inteiro. Caderno local verificado em 1440, 768 e 360 px.
+- Próxima entrega da S13.3 — conferir as divergências do Tema 6 e do Tema 849, o
+  alcance do Tema 15, cortes de condições e a validação de negativas e pegadinhas.
+  Aplicar a [rubrica de revisão](s13/RUBRICA.md) e adjudicar antes de generalizar.
+  S14–S18 estão planejadas.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
