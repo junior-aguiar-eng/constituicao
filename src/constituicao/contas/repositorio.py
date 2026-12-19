@@ -403,6 +403,9 @@ class RepositorioMemoria:
             self._sessoes_tutor.pop(uid, None)
             self._discursivas.pop(uid, None)
             self._reservas_correcao.pop(uid, None)
+            for rep in self._reportes_questoes.values():
+                if rep.uid_autor == uid:
+                    rep.uid_autor = ''
             for chave in [k for k in self._uso_ia_tipos if k[0] == uid]:
                 self._uso_ia_tipos.pop(chave, None)
             chaves_uso = [k for k in self._uso_ia if k[0] == uid]

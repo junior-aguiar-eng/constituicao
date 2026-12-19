@@ -142,6 +142,13 @@ class RepositorioFirestore:
         ):
             for doc in ref.collection(sub).stream():
                 doc.reference.delete()
+        reportes = (
+            self._db.collection('questoes_ia_reportes')
+            .where(filter=firestore.FieldFilter('uid_autor', '==', uid))
+            .stream()
+        )
+        for doc in reportes:
+            doc.reference.update({'uid_autor': ''})
         ref.delete()
 
     def listar_favoritos(self, uid: str) -> list[Favorito]:

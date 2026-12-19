@@ -12,6 +12,7 @@ from constituicao.contas.modelos import (
     Nota,
     OrgB2B,
     RegistroAuditoriaAdmin,
+    ReporteQuestaoIA,
     Usuario,
     calcular_direitos_plano,
     calcular_resumo_uso_ia,
@@ -325,6 +326,61 @@ class RepositorioMemoriaTest(unittest.TestCase):
         self.assertEqual(claims_definidos['uid-1'], {'role': 'owner'})
         self.assertEqual(self.repo.obter_usuario('uid-1').papel, 'owner')
         self.assertEqual(self.repo.listar_auditoria_admin()[0].acao, 'promover_owner')
+
+
+class ExclusaoLgpdReportesQuestoesTest(unittest.TestCase):
+    """A exclusão da conta desvincula o autor dos reportes de questões de IA."""
+
+    def _reporte(self, rid: str, uid: str) -> ReporteQuestaoIA:
+        return ReporteQuestaoIA(
+            id=rid,
+            chave_cache='cache-1',
+            dispositivo_slug='art-5',
+            banca='fgv',
+            questao_indice=0,
+            motivo='Gabarito diverge da tese.',
+            uid_autor=uid,
+        )
+
+    def test_memoria_anonimiza_apenas_reportes_do_usuario_excluido(self):
+        repo = RepositorioMemoria()
+        repo.registrar_reporte_questao(self._reporte('r1', 'uid-1'))
+        repo.registrar_reporte_questao(self._reporte('r2', 'uid-2'))
+
+        repo.excluir_usuario_completo('uid-1')
+
+        autores = {r.id: r.uid_autor for r in repo.listar_reportes_questoes()}
+        self.assertEqual(autores, {'r1': '', 'r2': 'uid-2'})
+
+    def test_firestore_anonimiza_reportes_do_usuario_excluido(self):
+        from unittest import mock
+
+        from constituicao.contas.repositorio_firestore import RepositorioFirestore
+
+        db = mock.MagicMock()
+        ref_usuario = mock.MagicMock()
+        ref_usuario.collection.return_value.stream.return_value = []
+        doc_reporte = mock.MagicMock()
+        col_reportes = mock.MagicMock()
+        col_reportes.where.return_value.stream.return_value = [doc_reporte]
+
+        def colecao(nome):
+            if nome == 'questoes_ia_reportes':
+                return col_reportes
+            col = mock.MagicMock()
+            col.document.return_value = ref_usuario
+            return col
+
+        db.collection.side_effect = colecao
+
+        RepositorioFirestore(db).excluir_usuario_completo('uid-1')
+
+        filtro = col_reportes.where.call_args.kwargs['filter']
+        self.assertEqual(
+            (filtro.field_path, filtro.op_string, filtro.value), ('uid_autor', '==', 'uid-1')
+        )
+        doc_reporte.reference.update.assert_called_once_with({'uid_autor': ''})
+        ref_usuario.delete.assert_called_once()
 
 
 if __name__ == '__main__':
