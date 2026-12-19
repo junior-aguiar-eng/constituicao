@@ -1062,7 +1062,8 @@ def aplicar_revisao_sm2(
             f"Qualidade SM-2 inválida: '{qualidade}'. Use errei, dificil, bom ou facil."
         )
     q = QUALIDADES_SM2[chave]
-    ref = hoje or dt.datetime.now(dt.UTC).date()
+    # A lista de pendentes usa a data de Brasília; o agendamento precisa da mesma referência.
+    ref = hoje or dt.date.fromisoformat(data_hoje_iso())
 
     ef = float(card.facilidade)
     reps = int(card.repeticoes)

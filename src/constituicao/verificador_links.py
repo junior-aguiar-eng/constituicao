@@ -44,8 +44,8 @@ def verificar_url_http(url: str, timeout: float = 10.0) -> tuple[str, int | None
         'Accept': 'text/html,application/pdf,*/*;q=0.8',
     }
     for metodo in ('HEAD', 'GET'):
-        req = urllib.request.Request(url, headers=headers, method=metodo)
         try:
+            req = urllib.request.Request(url, headers=headers, method=metodo)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 status = int(getattr(resp, 'status', 200))
                 if 200 <= status < 400:
@@ -62,6 +62,9 @@ def verificar_url_http(url: str, timeout: float = 10.0) -> tuple[str, int | None
             return 'erro', status, f'HTTP {status}'
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             return 'erro', None, str(exc)
+        except ValueError as exc:
+            # URL malformada (ex.: espaço ou esquema ausente) é falha desta fonte, não do lote.
+            return 'erro', None, f'URL inválida: {exc}'
     return 'erro', None, 'Falha inesperada na verificação HTTP.'
 
 

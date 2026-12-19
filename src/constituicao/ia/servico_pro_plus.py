@@ -33,6 +33,7 @@ from .schema_estudo_ia import (
     citacoes_tutor,
     consolidar_correcao_discursiva,
     disponibilidade_tutor,
+    limitar_mensagem_historico,
     validar_espelho,
 )
 
@@ -96,10 +97,7 @@ def carregar_contexto_tutor(
         for c in (rems.get('conexoes_stf') or [])[:6]
     )
 
-    hist_limpo = tuple(
-        {'papel': str(m.get('papel') or 'usuario'), 'texto': str(m.get('texto') or '')[:800]}
-        for m in historico[-12:]
-    )
+    hist_limpo = tuple(limitar_mensagem_historico(m) for m in historico[-12:])
 
     return ContextoTutorIA(
         dispositivo_id=str(disp['id']),

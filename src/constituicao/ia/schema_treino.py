@@ -225,7 +225,8 @@ def montar_system_instruction_treino(banca: str) -> str:
         f'{SYSTEM_INSTRUCTION_BASE}\n{INSTRUCOES_POR_BANCA[b]}\n'
         'Limite tecnica_banca a uma expressão de até 60 caracteres. '
         'Se a banca apresentar uma premissa falsa, refute-a expressamente no comentário. '
-        + INSTRUCAO_FONTE
+        'Nos comentários e justificativas, refira-se ao conteúdo das alternativas, nunca à '
+        'letra, pois a ordem das alternativas é redistribuída após a geração. ' + INSTRUCAO_FONTE
     )
 
 
@@ -265,6 +266,37 @@ def montar_prompt_treino(ctx: ContextoTreinoIA, banca: str) -> str:
     else:
         linhas.append('\nFoco exclusivo na letra seca do dispositivo (sem precedentes vinculados).')
     return '\n'.join(linhas)
+
+
+LETRAS_ALTERNATIVAS: tuple[str, ...] = ('A', 'B', 'C', 'D', 'E')
+REFERENCIA_LETRA_RE = re.compile(
+    r'\b(?:alternativas?|letras?|op[çc](?:ão|ões)|assertivas?|itens?)\s+["“(]?[A-E]\b'
+    r'|\([A-E]\)|(?<![\w-])[A-E]\)'
+)
+
+
+def redistribuir_gabarito(
+    alternativas: list[dict[str, str]],
+    gabarito: str,
+    textos_referencia: list[str],
+    semente: str,
+) -> tuple[list[dict[str, str]], str]:
+    """Move a correta para uma posição derivada da semente, sem tocar no conteúdo.
+
+    Modelos concentram o gabarito nas letras centrais. A posição passa a depender do hash
+    da questão, mantendo a ordem relativa dos distratores. Se algum texto citar uma letra,
+    a ordem original é preservada para não desalinhar a referência.
+    """
+    if any(REFERENCIA_LETRA_RE.search(t) for t in textos_referencia):
+        return alternativas, gabarito
+    correta = next(a for a in alternativas if a['letra'] == gabarito)
+    distratores = [a for a in alternativas if a['letra'] != gabarito]
+    alvo = int(hashlib.sha256(semente.encode('utf-8')).hexdigest(), 16) % len(alternativas)
+    ordem = [*distratores[:alvo], correta, *distratores[alvo:]]
+    return (
+        [{**alt, 'letra': letra} for letra, alt in zip(LETRAS_ALTERNATIVAS, ordem, strict=True)],
+        LETRAS_ALTERNATIVAS[alvo],
+    )
 
 
 def _hash_questao(dispositivo_slug: str, banca: str, enunciado: str) -> str:
@@ -366,13 +398,25 @@ def validar_bateria_treino(
                 enunciado = enunciado[: premissa.start()] + ' ' + ' '.join(resto[1:])
             textos_checagem.append(enunciado)
             textos_checagem.extend([q.comentario_gabarito, q.fundamento_oficial])
+            questao_hash = _hash_questao(ctx.dispositivo_slug, b, q.enunciado)
+            alts_out, gabarito = redistribuir_gabarito(
+                alts_out,
+                q.gabarito,
+                [
+                    q.comentario_gabarito,
+                    q.pegadinha_explorada,
+                    q.fundamento_oficial,
+                    *(alt['justificativa_curta'] for alt in alts_out),
+                ],
+                questao_hash,
+            )
             questoes_saida.append(
                 {
                     'tipo': 'multipla_escolha',
-                    'questao_hash': _hash_questao(ctx.dispositivo_slug, b, q.enunciado),
+                    'questao_hash': questao_hash,
                     'enunciado': q.enunciado.strip(),
                     'alternativas': alts_out,
-                    'gabarito': q.gabarito,
+                    'gabarito': gabarito,
                     'comentario_gabarito': q.comentario_gabarito.strip(),
                     'pegadinha_explorada': q.pegadinha_explorada.strip(),
                     'fundamento_oficial': q.fundamento_oficial.strip(),
