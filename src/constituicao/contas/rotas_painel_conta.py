@@ -35,6 +35,8 @@ from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .modelos import (
     COR_MARCACAO_PADRAO,
     LIMITE_CARACTERES_NOTA,
+    RESPOSTA_EM_BRANCO,
+    ROTULOS_ERRO_CAUSAL,
     TIPOS_ALERTA_VALIDOS,
     Alerta,
     Caderno,
@@ -52,6 +54,7 @@ from .modelos import (
     calcular_ritmo_estudo,
     competencia_utc,
     data_hoje_iso,
+    flashcard_de_erro,
 )
 from .repositorio import (
     LimitePlanoExcedidoError,
@@ -190,6 +193,7 @@ def registrar_rotas_painel_conta(
         totais['discursivas'] = repo.contar_itens(usuario.uid, 'discursivas')
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
+        fila_hoje = repo.resumir_fila_revisao(usuario.uid, hoje_iso) if geral else None
         discursivas = (
             [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
             if aba == 'discursivas'
@@ -310,6 +314,9 @@ def registrar_rotas_painel_conta(
                 erros_treino=erros_treino,
                 flashcards=flashcards,
                 flashcards_pendentes=flashcards_pendentes,
+                fila_hoje=fila_hoje,
+                hoje_iso=hoje_iso,
+                rotulos_erro_causal=ROTULOS_ERRO_CAUSAL,
                 discursivas=discursivas,
                 totais=totais,
                 uso_discursiva=uso_discursiva,
@@ -1432,6 +1439,7 @@ def registrar_rotas_painel_conta(
         banca = str(corpo.get('banca') or 'cebraspe').strip().lower()
         resposta_usuario = str(corpo.get('resposta_usuario') or '').strip().upper()
         gabarito = str(corpo.get('gabarito') or '').strip().upper()
+        alternativas = corpo.get('alternativas') if banca != 'cebraspe' else []
         enunciado = str(corpo.get('enunciado') or '').strip()
         comentario = str(corpo.get('comentario') or '').strip()
         pegadinha = str(corpo.get('pegadinha') or '').strip()
@@ -1446,6 +1454,11 @@ def registrar_rotas_painel_conta(
             ), 400
 
         acertou = resposta_usuario == gabarito
+        em_branco = resposta_usuario == RESPOSTA_EM_BRANCO
+        if em_branco and banca != 'cebraspe':
+            return jsonify(
+                {'erro': 'Resposta em branco só é aceita em itens Certo/Errado.', 'codigo': 400}
+            ), 400
         erro_salvo: dict[str, Any] | None = None
         if not acertou:
             disp = obter_dispositivo_por_slug(dispositivo_slug, caminho_banco=db_path())
@@ -1467,6 +1480,7 @@ def registrar_rotas_painel_conta(
                 pegadinha=pegadinha,
                 erro_causal=erro_causal,
                 julgado_id=julgado_id,
+                alternativas=alternativas if isinstance(alternativas, list) else [],
             )
             erro_salvo = repo.salvar_erro_treino(usuario.uid, erro_obj).to_dict()
 
@@ -1483,14 +1497,40 @@ def registrar_rotas_painel_conta(
         corpo = request.get_json(silent=True)
         if not isinstance(corpo, dict):
             return jsonify({'erro': 'Corpo JSON obrigatório.', 'codigo': 400}), 400
-        status = str(corpo.get('status') or '').strip().lower()
+        alteracoes = {k: corpo[k] for k in ('status', 'causa_aluno', 'adiar_dias') if k in corpo}
         try:
-            atualizado = repo.atualizar_status_erro_treino(usuario.uid, erro_id, status)
+            atualizado = repo.atualizar_erro_treino(usuario.uid, erro_id, alteracoes)
         except RecursoNaoEncontradoError as exc:
             return jsonify({'erro': str(exc), 'codigo': 404}), 404
         except ValueError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
         return jsonify({'ok': True, 'erro': atualizado.to_dict()}), 200
+
+    @app.post('/api/conta/erros/<erro_id>/flashcard')
+    def api_conta_erro_para_flashcard(erro_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, direitos, repo = ctx
+        erro = next((e for e in repo.listar_erros_treino(usuario.uid) if e.id == erro_id), None)
+        if erro is None:
+            return jsonify({'erro': 'Registro de erro não encontrado.', 'codigo': 404}), 404
+        card_id = f'fc-{erro.id}'
+        existente = repo.obter_flashcard(usuario.uid, card_id)
+        if existente is not None:
+            return jsonify({'ok': True, 'flashcard': existente.to_dict(), 'ja_existia': True}), 200
+        card = flashcard_de_erro(erro, card_id)
+        try:
+            salvos = repo.salvar_flashcards(
+                usuario.uid, [card], limite_ativos=direitos.limite_flashcards_ativos
+            )
+        except LimitePlanoExcedidoError as exc:
+            return jsonify(
+                {'erro': str(exc), 'codigo': 403, 'limite_atingido': True, 'url_planos': '/planos'}
+            ), 403
+        return jsonify({'ok': True, 'flashcard': salvos[0].to_dict(), 'ja_existia': False}), 201
 
     @app.post('/api/conta/flashcards/<card_id>/revisar')
     def api_conta_revisar_flashcard(card_id: str) -> tuple[Response, int]:

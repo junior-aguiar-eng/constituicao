@@ -259,7 +259,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     )
                     # Cópia de citação forense em cartão expandido
                     primeiro_card = page.locator('.cf-bloco.aberto .tl-card').first
-                    primeiro_card.locator('summary').click()
+                    primeiro_card.locator('summary').first.click()
+                    primeiro_card.locator('.acoes-mais-botao').click()
                     btn_copiar = primeiro_card.locator('.btn-copiar-citacao')
                     btn_copiar.wait_for(state='visible')
                     btn_copiar.click()
@@ -365,7 +366,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     # 8b. Botão "Entenda melhor com IA" autenticado no leitor (S5)
                     page.goto(f'{base_url}{alvo_denso}', wait_until='networkidle')
                     card_ia = page.locator('.cf-bloco.aberto .tl-card').first
-                    card_ia.locator('summary').click()
+                    card_ia.locator('summary').first.click()
                     btn_ia = card_ia.locator('.btn-ia-explicar')
                     btn_ia.wait_for(state='visible')
                     assert 'Entenda melhor com IA' in btn_ia.inner_text()

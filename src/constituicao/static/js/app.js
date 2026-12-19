@@ -1153,3 +1153,91 @@
     executarBuscaGlobal(termoUrl);
   }
 })();
+
+// Ações secundárias da linha do tempo agrupadas em "Mais", sem esconder Recolher ↑.
+(() => {
+  'use strict';
+
+  const leitor = document.getElementById('leitor-cf');
+  if (!leitor) return;
+
+  const GRUPOS = [
+    {
+      barra: '.tl-acoes-ficha',
+      secundarias: ['.btn-copiar-citacao', '.btn-copiar-link', '.btn-gerar-flashcards'],
+      minimo: 2,
+    },
+    {
+      barra: '.inline-tl-topo-acoes',
+      secundarias: ['a[href*="/api/conta/dossie/"]', '.btn-panorama-stf', '.btn-copiar-link'],
+      minimo: 2,
+      antesDe: '.btn-recolher',
+    },
+  ];
+
+  function criarMenu() {
+    const det = document.createElement('details');
+    det.className = 'acoes-mais';
+    const sum = document.createElement('summary');
+    sum.className = 'btn-acao-discreta acoes-mais-botao';
+    sum.textContent = 'Mais';
+    const menu = document.createElement('div');
+    menu.className = 'acoes-mais-menu';
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-label', 'Mais ações');
+    det.append(sum, menu);
+    det.addEventListener('toggle', () => {
+      if (!det.open) return;
+      menu.classList.remove('alinhar-esquerda');
+      if (menu.getBoundingClientRect().left < 8) menu.classList.add('alinhar-esquerda');
+    });
+    return det;
+  }
+
+  function agrupar(barra, grupo) {
+    let det = barra.querySelector(':scope > .acoes-mais');
+    const soltos = grupo.secundarias.flatMap((sel) =>
+      Array.from(barra.querySelectorAll(`:scope > ${sel}`)),
+    );
+    if (!det && soltos.length < grupo.minimo) return;
+    if (!det) det = criarMenu();
+    const menu = det.querySelector('.acoes-mais-menu');
+    for (const sel of grupo.secundarias) {
+      for (const item of barra.querySelectorAll(`:scope > ${sel}`)) menu.append(item);
+    }
+    const ancora = grupo.antesDe ? barra.querySelector(`:scope > ${grupo.antesDe}`) : null;
+    if (ancora) {
+      if (det.nextElementSibling !== ancora) ancora.before(det);
+    } else if (barra.lastElementChild !== det) {
+      barra.append(det);
+    }
+  }
+
+  function organizar() {
+    for (const grupo of GRUPOS) {
+      leitor.querySelectorAll(grupo.barra).forEach((barra) => agrupar(barra, grupo));
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    document.querySelectorAll('details.acoes-mais[open]').forEach((det) => {
+      const acao = ev.target.closest('.acoes-mais-menu button, .acoes-mais-menu a');
+      if (!det.contains(ev.target)) det.open = false;
+      else if (acao?.matches('.btn-copiar-citacao, .btn-copiar-link')) {
+        // Mantém o "Copiado" visível antes de fechar o menu.
+        setTimeout(() => { det.open = false; }, 1200);
+      } else if (acao) det.open = false;
+    });
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    const aberto = document.activeElement?.closest?.('details.acoes-mais[open]');
+    if (aberto) {
+      aberto.open = false;
+      aberto.querySelector('summary')?.focus();
+    }
+  });
+
+  new MutationObserver(organizar).observe(leitor, { childList: true, subtree: true });
+  organizar();
+})();

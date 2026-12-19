@@ -336,12 +336,115 @@
     const st = selErroStatus ? selErroStatus.value : '';
     document.querySelectorAll('#lista-erros-treino .conta-erro-card').forEach((item) => {
       const okBanca = !banca || item.dataset.banca === banca;
-      const okSt = !st || item.dataset.status === st;
+      const okSt = !st || (st === 'hoje' ? item.dataset.devido === 'sim' : item.dataset.status === st);
       item.hidden = !(okBanca && okSt);
     });
   }
   if (selErroBanca) selErroBanca.addEventListener('change', filtrarErrosTreino);
-  if (selErroStatus) selErroStatus.addEventListener('change', filtrarErrosTreino);
+  if (selErroStatus) {
+    selErroStatus.addEventListener('change', filtrarErrosTreino);
+    if (new URLSearchParams(window.location.search).get('fila') === 'hoje') {
+      selErroStatus.value = 'hoje';
+      filtrarErrosTreino();
+    }
+  }
+
+  function revelarSolucaoErro(card, escolha) {
+    const gabarito = card.dataset.gabarito || '';
+    card.querySelectorAll('[data-refazer]').forEach((b) => {
+      b.disabled = true;
+      const valor = b.dataset.refazer;
+      if (valor === gabarito) b.classList.add('correta');
+      else if (valor === escolha) b.classList.add('incorreta');
+      const just = b.querySelector('.treino-alt-justificativa');
+      if (just) just.hidden = false;
+    });
+    const solucao = card.querySelector('.conta-erro-solucao');
+    if (solucao) solucao.hidden = false;
+    const btnVer = card.querySelector('[data-ver-gabarito]');
+    if (btnVer) btnVer.hidden = true;
+  }
+
+  document.querySelectorAll('.conta-erro-card').forEach((card) => {
+    card.querySelectorAll('[data-refazer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const escolha = btn.dataset.refazer;
+        const acertou = escolha === card.dataset.gabarito;
+        revelarSolucaoErro(card, escolha);
+        const status = card.querySelector('.conta-erro-refazer-status');
+        if (status) {
+          status.hidden = false;
+          status.dataset.status = acertou ? 'acerto' : 'erro';
+          status.textContent = acertou
+            ? 'Acertou agora. Se a regra ficou clara, marque como revisada.'
+            : 'Errou de novo. Indique a causa e agende uma nova revisão.';
+        }
+      });
+    });
+    const btnVer = card.querySelector('[data-ver-gabarito]');
+    if (btnVer) btnVer.addEventListener('click', () => revelarSolucaoErro(card, ''));
+  });
+
+  document.querySelectorAll('[data-causa-erro]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const erroId = sel.dataset.causaErro;
+      sel.disabled = true;
+      try {
+        await apiJson(`/api/conta/erros/${encodeURIComponent(erroId)}`, 'PATCH', {
+          causa_aluno: sel.value,
+        });
+        const card = sel.closest('.conta-erro-card');
+        const rotulo = card?.querySelector('[data-rotulo-causa]');
+        if (rotulo) rotulo.textContent = sel.selectedOptions[0].textContent.replace(' (sugestão da IA)', '');
+        card?.querySelector('.conta-erro-sugestao')?.remove();
+        mostrarOk('Causa do erro registrada.');
+      } catch (err) {
+        mostrarErro(err.message);
+      } finally {
+        sel.disabled = false;
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-adiar-erro]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const erroId = btn.dataset.adiarErro;
+      btn.disabled = true;
+      try {
+        const dados = await apiJson(`/api/conta/erros/${encodeURIComponent(erroId)}`, 'PATCH', {
+          adiar_dias: Number(btn.dataset.dias),
+        });
+        const data = dados.erro?.proxima_revisao_em || '';
+        const card = btn.closest('.conta-erro-card');
+        if (card) {
+          card.dataset.devido = 'nao';
+          card.dataset.status = 'pendente';
+        }
+        mostrarOk(data ? `Nova revisão agendada para ${data.slice(8, 10)}/${data.slice(5, 7)}.` : 'Revisão reagendada.');
+      } catch (err) {
+        mostrarErro(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-erro-flashcard]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const dados = await apiJson(
+          `/api/conta/erros/${encodeURIComponent(btn.dataset.erroFlashcard)}/flashcard`,
+          'POST',
+          {},
+        );
+        btn.textContent = dados.ja_existia ? 'Já está nos flashcards ✓' : 'Flashcard criado ✓';
+      } catch (err) {
+        btn.disabled = false;
+        mostrarErro(err.message);
+      }
+    });
+  });
 
   document.querySelectorAll('[data-erro-id]').forEach((btn) => {
     btn.addEventListener('click', async () => {
