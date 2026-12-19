@@ -287,6 +287,7 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   sem a correção.
 - Validação local: Ruff, 181 testes em Python 3.12 e 3.13 e os dois roteiros
   Playwright em 1440, 768 e 360 px com provedores em memória. Sem deploy.
+- O CI passou a executar também `tests/validar_navegador.py`.
 
 ## Próximo passo
 
