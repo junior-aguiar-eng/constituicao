@@ -199,3 +199,15 @@ provedores simulados. O acompanhamento fica em [PROGRESSO.md](PROGRESSO.md).
    em falhas e verificar o carregamento de cada aba da conta.
 6. **S12.6** — Rodar Ruff, unittest e Playwright em 1440, 768 e 360 px, revisar o
    diff e distinguir os testes locais da homologação dos serviços externos.
+
+## S13 a S18 — Avaliação e abertura comercial
+
+O [plano de execução](PLANO_S13_S18.md) detalha responsáveis, dependências,
+evidências, decisões e critérios de saída. S13 começou com 200 processos
+distintos e controles de súmulas. S14 a S18 permanecem propostas.
+
+### S13.4 — Correção e replay offline do Hydrogen
+
+Manter a referência bruta, qualificar os precedentes para estudo e validar cada
+resposta preservada antes de qualquer geração adicional. A [reavaliação](s13/REAVALIACAO.md)
+documenta os critérios, os efeitos dos novos filtros e os limites da comparação.

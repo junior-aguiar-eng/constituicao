@@ -9,7 +9,6 @@ from typing import Any
 from ..consultas import (
     obter_dispositivo_por_slug,
     obter_remissoes_dispositivo,
-    obter_timeline_dispositivo,
 )
 from ..contas.modelos import (
     LIMITE_CHARS_MENSAGEM_TUTOR,
@@ -23,13 +22,17 @@ from ..contas.modelos import (
     competencia_utc,
 )
 from ..contas.repositorio import ConflitoCorrecaoError, RepositorioContas
+from ..db import conectar
 from .cliente_gemini import ClienteGeminiError, ClienteGeminiProtocol
+from .precedentes import ler_marcos, selecionar_precedentes
 from .schema_estudo_ia import (
     ContextoDiscursivaIA,
     ContextoTutorIA,
     SaidaEnunciadoDiscursiva,
     SaidaTutorIA,
+    citacoes_tutor,
     consolidar_correcao_discursiva,
+    disponibilidade_tutor,
     validar_espelho,
 )
 
@@ -50,6 +53,24 @@ class DiscursivaNaoEncontradaError(LookupError):
     """Questão discursiva não encontrada para o usuário."""
 
 
+def _fontes(
+    dispositivo_id: str, banco: Path, limite: int
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    with conectar(banco, somente_leitura=True) as db:
+        marcos = tuple(f'{m["rotulo"]} ({m["acao"]})' for m in ler_marcos(db, dispositivo_id))
+        registros = selecionar_precedentes(db, dispositivo_id, limite)
+    # Limitar o conjunto por julgados inteiros. Nunca interromper uma ressalva.
+    disponivel = 16_000
+    textos = []
+    for j in registros:
+        trecho = f'{j["titulo"]} ({j["alcance"]}, {j["ano"] or "s/d"}): {j["sintese"]}'
+        if len(trecho) > disponivel:
+            continue
+        textos.append(trecho)
+        disponivel -= len(trecho)
+    return marcos, tuple(textos)
+
+
 def carregar_contexto_tutor(
     dispositivo_id_ou_slug: str,
     *,
@@ -61,26 +82,8 @@ def carregar_contexto_tutor(
     disp = obter_dispositivo_por_slug(dispositivo_id_ou_slug.strip(), caminho_banco=caminho_banco)
     if not disp:
         return None
-    tl = (
-        obter_timeline_dispositivo(
-            str(disp['id']), caminho_banco=caminho_banco, priorizar_vinculantes=True, limit=10
-        )
-        or {}
-    )
+    marcos, precedentes = _fontes(disp['id'], caminho_banco, 10)
     rems = obter_remissoes_dispositivo(str(disp['id']), caminho_banco=caminho_banco) or {}
-
-    marcos = tuple(
-        f'{m.get("rotulo") or ""} ({m.get("acao") or "referencia"})'.strip()
-        for m in (tl.get('marcos_emenda') or [])[:8]
-    )
-
-    julgados = list(tl.get('julgados') or [])
-    precedentes = tuple(
-        f'{j.get("titulo") or j.get("julgado_id")} '
-        f'({"Vinculante" if j.get("vinculante") else "Persuasivo"}, {j.get("ano") or "s/d"}): '
-        f'{str(j.get("sintese") or "")[:240]}'
-        for j in julgados[:10]
-    )
 
     remissoes_internas = tuple(
         f'{direcao} {r["rotulo_completo"]} (/cf/{r["slug"]})'
@@ -123,22 +126,7 @@ def carregar_contexto_discursiva(
     disp = obter_dispositivo_por_slug(dispositivo_id_ou_slug.strip(), caminho_banco=caminho_banco)
     if not disp:
         return None
-    tl = (
-        obter_timeline_dispositivo(
-            str(disp['id']), caminho_banco=caminho_banco, priorizar_vinculantes=True, limit=8
-        )
-        or {}
-    )
-    marcos = tuple(
-        f'{m.get("rotulo") or ""} ({m.get("acao") or "referencia"})'.strip()
-        for m in (tl.get('marcos_emenda') or [])[:6]
-    )
-    julgados = list(tl.get('julgados') or [])
-    precedentes = tuple(
-        f'{j.get("titulo") or j.get("julgado_id")} ({j.get("ano") or "s/d"}): '
-        f'{str(j.get("sintese") or "")[:220]}'
-        for j in julgados[:8]
-    )
+    marcos, precedentes = _fontes(disp['id'], caminho_banco, 8)
     b = banca.strip().lower()
     if b not in BANCAS_DISCURSIVA_VALIDAS:
         b = 'fgv'
@@ -280,13 +268,8 @@ class ServicoTutorIA:
         )
 
         saida: SaidaTutorIA = res.saida
-        citacoes = [
-            {'rotulo': c.rotulo.strip(), 'url': c.url.strip()}
-            for c in saida.citacoes_oficiais
-            if c.url.strip().startswith('/')
-        ]
-        if not citacoes:
-            citacoes = [{'rotulo': ctx.dispositivo_rotulo, 'url': f'/cf/{ctx.dispositivo_slug}'}]
+        sem_precedente, detalhe_ausente = disponibilidade_tutor(ctx, saida)
+        citacoes = citacoes_tutor(ctx, saida)
 
         agora = agora_utc_iso()
         historico.append({'papel': 'usuario', 'texto': texto_msg, 'em': agora})
@@ -295,7 +278,8 @@ class ServicoTutorIA:
                 'papel': 'tutor',
                 'texto': saida.resposta.strip(),
                 'citacoes_oficiais': citacoes,
-                'sem_precedente_na_base': bool(saida.sem_precedente_na_base),
+                'sem_precedente_na_base': sem_precedente,
+                'detalhe_ausente': detalhe_ausente,
                 'proxima_pergunta_sugerida': saida.proxima_pergunta_sugerida.strip(),
                 'em': agora,
             }
@@ -323,7 +307,8 @@ class ServicoTutorIA:
             'limite_turnos': LIMITE_TURNOS_TUTOR,
             'resposta': saida.resposta.strip(),
             'citacoes_oficiais': citacoes,
-            'sem_precedente_na_base': bool(saida.sem_precedente_na_base),
+            'sem_precedente_na_base': sem_precedente,
+            'detalhe_ausente': detalhe_ausente,
             'proxima_pergunta_sugerida': saida.proxima_pergunta_sugerida.strip(),
             'mensagens': sessao_salva.mensagens,
             'uso_ia': uso.to_dict(),

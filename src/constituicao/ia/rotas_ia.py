@@ -543,6 +543,8 @@ def registrar_rotas_ia(
             sintese_julgado=ctx_tr.sintese,
             vinculante=ctx_tr.vinculante,
             grifos_textos=grifos_textos,
+            cat_curto=ctx_tr.cat_curto,
+            tema=ctx_tr.tema,
         )
         limite_global = int(
             app.config.get(

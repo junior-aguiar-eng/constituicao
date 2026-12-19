@@ -10,7 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from .schema_explicacao import atribui_vinculacao, classificar_forca_precedente
+from .precedentes import INSTRUCAO_FONTE, VERSAO_VALIDACAO, complemento, referencia, validar_alcance
+from .schema_explicacao import atribui_vinculacao
 
 BANCAS_VALIDAS: tuple[str, ...] = ('cebraspe', 'fgv', 'fcc', 'vunesp')
 VERSAO_TEMPLATE_TREINO = 'v1'
@@ -206,7 +207,8 @@ def gerar_hash_treino(
     versao_template: str = VERSAO_TEMPLATE_TREINO,
 ) -> str:
     payload = {
-        'validacao': 2,
+        'validacao': VERSAO_VALIDACAO,
+        'complemento': complemento(ctx.julgado_id, ctx.tema),
         'versao_template': versao_template,
         'banca': banca.strip().lower(),
         **dataclasses.asdict(ctx),
@@ -219,7 +221,12 @@ def montar_system_instruction_treino(banca: str) -> str:
     b = banca.strip().lower()
     if b not in INSTRUCOES_POR_BANCA:
         raise ValueError(f"Banca inválida: '{banca}'.")
-    return f'{SYSTEM_INSTRUCTION_BASE}\n{INSTRUCOES_POR_BANCA[b]}'
+    return (
+        f'{SYSTEM_INSTRUCTION_BASE}\n{INSTRUCOES_POR_BANCA[b]}\n'
+        'Limite tecnica_banca a uma expressão de até 60 caracteres. '
+        'Se a banca apresentar uma premissa falsa, refute-a expressamente no comentário. '
+        + INSTRUCAO_FONTE
+    )
 
 
 def montar_prompt_treino(ctx: ContextoTreinoIA, banca: str) -> str:
@@ -235,12 +242,12 @@ def montar_prompt_treino(ctx: ContextoTreinoIA, banca: str) -> str:
         f'Marcos de Emenda Constitucional: {marcos_txt}',
     ]
     if ctx.julgado_id and ctx.titulo_julgado:
-        forca = classificar_forca_precedente(ctx.categoria_stf, ctx.cat_curto, ctx.vinculante)
+        forca = referencia(ctx.julgado_id, ctx.cat_curto, ctx.vinculante, ctx.tema)
         linhas.extend(
             [
                 '',
                 f'Julgado oficial do STF: {ctx.titulo_julgado}',
-                f'Categoria / Força oficial: {ctx.cat_curto} — {forca}',
+                f'Categoria e alcance: {ctx.cat_curto} — {forca}',
                 f'Órgão julgador: {ctx.orgao or "STF"}',
                 f'Relatoria: {ctx.relator or "Não informada"}',
                 f'Data de julgamento: {ctx.julgamento or "Não informada"}',
@@ -251,8 +258,9 @@ def montar_prompt_treino(ctx: ContextoTreinoIA, banca: str) -> str:
     elif ctx.precedentes_vinculantes:
         linhas.append('\nPrecedentes vinculantes oficiais do STF neste dispositivo:')
         for p in ctx.precedentes_vinculantes[:5]:
+            alcance = p.get('alcance') or p['cat_curto']
             linhas.append(
-                f'- {p["titulo"]} ({p["cat_curto"]}, {p.get("ano") or "s/ data"}): {p["sintese"]}'
+                f'- {p["titulo"]} ({alcance}, {p.get("ano") or "s/ data"}): {p["sintese"]}'
             )
     else:
         linhas.append('\nFoco exclusivo na letra seca do dispositivo (sem precedentes vinculados).')
@@ -344,7 +352,20 @@ def validar_bateria_treino(
                     f'Desequilíbrio de extensão nas alternativas ({max_len}/{min_len} > '
                     f'{max_razao_extensao:.2f}): risco de pista visual na alternativa correta.'
                 )
-            textos_checagem.extend([q.enunciado, q.comentario_gabarito, q.fundamento_oficial])
+            # Discurso indireto hipotético só se exclui quando a tese é refutada.
+            premissa = re.search(
+                r'\b(?:sustentou|alegou|afirmou|defendeu) que\b', q.enunciado, re.I
+            )
+            refutada = re.search(
+                r'\b(?:improcede|não procede|incorreta|equivocada)\b', q.comentario_gabarito, re.I
+            )
+            enunciado = q.enunciado
+            if premissa and refutada:
+                # Manter as afirmações do narrador fora da oração da personagem.
+                resto = re.split(r'(?<=[;.!?])\s+', enunciado[premissa.end() :], maxsplit=1)
+                enunciado = enunciado[: premissa.start()] + ' ' + ' '.join(resto[1:])
+            textos_checagem.append(enunciado)
+            textos_checagem.extend([q.comentario_gabarito, q.fundamento_oficial])
             questoes_saida.append(
                 {
                     'tipo': 'multipla_escolha',
@@ -360,8 +381,8 @@ def validar_bateria_treino(
                 }
             )
 
-    texto_total = '. '.join(textos_checagem)
-    if not ctx.vinculante and atribui_vinculacao(texto_total):
+    validar_alcance(ctx.julgado_id, ctx.cat_curto, ctx.vinculante, '\n'.join(textos_checagem))
+    if not ctx.vinculante and any(atribui_vinculacao(t) for t in textos_checagem):
         raise ValueError(
             'Bateria de treino rejeitada: atribuiu efeito vinculante a precedente não vinculante.'
         )

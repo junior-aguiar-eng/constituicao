@@ -10,6 +10,17 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from .precedentes import (
+    INCIDENTE,
+    INSTRUCAO_FONTE,
+    PENDENTE,
+    SEM_RG,
+    VERSAO_VALIDACAO,
+    complemento,
+    forca,
+    validar_alcance,
+)
+
 VERSAO_TEMPLATE_EXPLICACAO = 'v2'
 MODELO_GEMINI_PADRAO = 'gemini-4-hydrogen'
 LOCATION_VERTEX_PADRAO = 'global'
@@ -20,24 +31,50 @@ LIMITES_DA_FONTE_PADRAO = (
     'inteiro teor oficial no STF para aplicação em caso concreto.'
 )
 
-# A classificação é da base. Aqui só se detectam atribuições textuais explícitas.
+# Tratar cada campo separadamente. A negação vale para seu complemento imediato.
 _ATRIBUICAO = re.compile(
     r'\b(?:(?:efeitos?|for[cç]a|efic[aá]cia|car[aá]ter)\s+(?:vinculantes?|erga\s+omnes)|'
-    r'(?:é|são|precedente|decisão|tese|acórdão)\s+vinculantes?|'
-    r'vinculante\s+erga\s+omnes|vincula(?:m)?\s+(?:todos?|todas?|os|as|a|o|demais)\b|'
-    r'(?:é|são)\s+de\s+(?:observância|aplica[cç][aã]o)\s+obrigat[oó]rias?|'
-    r'obriga\s+toda\s+a\s+administra[cç][aã]o)\b',
+    r'(?:é|são|precedente|decisão|tese|acórdão|julgado|entendimento)\s+vinculantes?|'
+    r'vinculante\s+erga\s+omnes|(?:vincula|obriga)(?:m)?\s+(?:todos?|todas?|os|as|a|o|demais)\b|'
+    r'(?:é|são)\s+de\s+(?:observância|aplica[cç][aã]o)\s+obrigat[oó]rias?)\b',
     re.I,
 )
 _NEGACAO = re.compile(
-    r'\b(?:sem|não|nunca|jamais|desprovid[oa]\s+de|não\s+(?:possui|tem|produz|gera|confere|'
-    r'apresenta|detém|lhe\s+atribui|há|se\s+atribui|se\s+trata\s+de))\s+(?:qualquer\s+)?$',
+    r'\b(?:sem(?:\s+(?:possuir|ter|indicação de|atribuição de))?|nunca|jamais|desprovid[oa]\s+de|'
+    r'não(?:\s+(?:possui|possuindo|tem|tendo|produz|gera|confere|ostenta|ostentando|'
+    r'apresenta|detém|lhe\s+atribui|há|se\s+atribui|se\s+trata\s+de|de\s+tese\s+com))?)'
+    r'\s+(?:qualquer\s+)?(?:(?:(?:tese de )?repercussão geral(?: declarada| aplicável)?|'
+    r'eficácia erga omnes|'
+    r'efeito vinculante|força vinculante)\s+(?:nem|ou|e)\s+)?$',
     re.I,
+)
+_ATO_NORMATIVO = re.compile(
+    r'\bresolução(?:\s+normativa|\s+(?:n[º°.]?\s*)?\d+/?(?:CNJ)?|\s+do\s+CNJ)?'
+    r'\s+(?:tem|possui|com|de)\s+$',
+    re.I,
+)
+_ERRO_DIDATICO = re.compile(
+    r'^(?:afirmar|dizer|atribuir|confundir|sustentar|supor|considerar|ignorar|presumir)\b', re.I
 )
 
 
-def atribui_vinculacao(texto: str) -> bool:
-    return any(not _NEGACAO.search(texto[: m.start()]) for m in _ATRIBUICAO.finditer(texto))
+def atribui_vinculacao(texto: str, *, pegadinha: bool = False) -> bool:
+    for m in _ATRIBUICAO.finditer(texto):
+        antes = texto[: m.start()]
+        if re.search(r'\bfutura (?:decisão|tese)(?: de mérito)? (?:terá|com) $', antes, re.I):
+            continue
+        if _NEGACAO.search(antes):
+            continue
+        if m[0].casefold() == 'eficácia erga omnes' and _ATO_NORMATIVO.search(antes):
+            continue
+        if (
+            pegadinha
+            and _ERRO_DIDATICO.match(antes.strip())
+            and not re.search(r'[;!?]|\.(?:\s|$)|\b(?:mas|porém|na verdade|contudo)\b', antes, re.I)
+        ):
+            continue
+        return True
+    return False
 
 
 SYSTEM_INSTRUCTION = (
@@ -57,7 +94,9 @@ SYSTEM_INSTRUCTION = (
     'efeito vinculante ou eficácia erga omnes a precedente indicado como persuasivo.\n'
     '5. Sem presunções: se a síntese oficial for sucinta ou não detalhar modulação de '
     'efeitos, registre essa limitação objetivamente em `pontos_de_atencao`.\n'
-    '6. Concisão rigorosa: respeite os limites de itens e de tamanho de cada campo do JSON.'
+    '6. Planeje o resumo em até 150 caracteres e regra/exceção em até 300. '
+    'Divida condições entre os fundamentos sem omitir requisitos. Em pegadinhas, '
+    'redija o erro no infinitivo e explicite a correção. ' + INSTRUCAO_FONTE
 )
 
 
@@ -127,7 +166,7 @@ class SaidaDidaticaModelo(BaseModel):
         max_length=3,
         description=(
             'De 2 a 3 itens práticos curtos: o que passa a valer, exceções relevantes e '
-            'como o tema costuma ser cobrado em provas/OAB, respeitando a força do precedente.'
+            'como aplicar o tema em questões hipotéticas, respeitando a força do precedente.'
         ),
     )
     pontos_de_atencao: list[str] = Field(
@@ -162,19 +201,7 @@ class SaidaDidaticaModelo(BaseModel):
 
 
 def classificar_forca_precedente(categoria_stf: str, cat_curto: str, vinculante: bool) -> str:
-    """Classifica a força do precedente 100% deterministicamente a partir do SQLite oficial."""
-    cat_low = f'{categoria_stf} {cat_curto}'.lower()
-    if 'súmula vinculante' in cat_low or 'sumula vinculante' in cat_low:
-        return 'Vinculante (Súmula Vinculante · STF)'
-    if 'controle concentrado' in cat_low:
-        return 'Vinculante (Controle Concentrado · STF)'
-    if 'repercussão geral' in cat_low or 'repercussao geral' in cat_low:
-        return 'Vinculante (Repercussão Geral · Tema STF)'
-    if vinculante:
-        return 'Precedente qualificado vinculante (STF)'
-    if 'súmula' in cat_low or 'sumula' in cat_low:
-        return 'Súmula do STF (orientação consolidada persuasiva)'
-    return 'Precedente persuasivo / Caso concreto (STF)'
+    return forca(cat_curto or categoria_stf, vinculante)
 
 
 def construir_ficha_tecnica(ctx: ContextoJulgadoIA) -> dict[str, Any]:
@@ -204,7 +231,12 @@ def gerar_hash_fonte(
     versao_template: str = VERSAO_TEMPLATE_EXPLICACAO,
 ) -> str:
     """Gera hash SHA-256 determinístico para invalidação automática do cache compartilhado."""
-    payload = {'validacao': 2, 'versao_template': versao_template, **dataclasses.asdict(ctx)}
+    payload = {
+        'validacao': VERSAO_VALIDACAO,
+        'complemento': complemento(ctx.julgado_id, ctx.tema),
+        'versao_template': versao_template,
+        **dataclasses.asdict(ctx),
+    }
     serializado = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(serializado.encode('utf-8')).hexdigest()
 
@@ -223,12 +255,13 @@ def montar_prompt_usuario(ctx: ContextoJulgadoIA) -> str:
         f'Marcos de Emenda Constitucional no dispositivo: {marcos_txt}\n\n'
         f'Tribunal: Supremo Tribunal Federal (STF)\n'
         f'Julgado: {ctx.titulo}\n'
-        f'Categoria / Força oficial: {ctx.cat_curto} — {forca}\n'
+        f'Categoria e alcance do precedente: {ctx.cat_curto} — {forca}\n'
         f'Órgão julgador: {ctx.orgao or "STF"}\n'
         f'Relatoria: {ctx.relator or "Não informada"}\n'
         f'Data de julgamento: {ctx.julgamento or "Não informada"}\n'
         f'Publicação: {ctx.publicacao or "Não informada"}\n'
         f'Tema RG: {ctx.tema or "Não aplicável"}\n'
+        f'Nota de leitura: {complemento(ctx.julgado_id, ctx.tema) or "sem complemento"}\n'
         f'Síntese oficial do STF:\n{ctx.sintese.strip()}\n'
         f'Citação oficial:\n{(ctx.citacao or "").strip()}'
     )
@@ -241,26 +274,26 @@ def validar_e_montar_explicacao(
     modelo: str,
 ) -> dict[str, Any]:
     """Aplica travas anti-alucinação e injeta ficha técnica + avisos determinísticos."""
-    texto_gerado = '. '.join(
-        [
-            saida.o_que_decidiu,
-            saida.controversia_constitucional,
-            *saida.tese_e_fundamentos,
-            saida.impacto_na_constituicao,
-            *saida.na_pratica_e_provas,
-            *saida.pontos_de_atencao,
-            saida.regra_e_excecao,
-            *saida.pegadinhas_de_banca,
-            saida.resumo_vespera,
-        ]
-    )
-    if not ctx.vinculante and atribui_vinculacao(texto_gerado):
-        raise ValueError(
-            'Saída da IA rejeitada pelo validador: atribuiu efeito vinculante a precedente '
-            'marcado como não vinculante na base oficial.'
-        )
-
-    avisos_det: list[str] = []
+    afirmacoes = [
+        saida.o_que_decidiu,
+        saida.controversia_constitucional,
+        *saida.tese_e_fundamentos,
+        saida.impacto_na_constituicao,
+        *saida.na_pratica_e_provas,
+        *saida.pontos_de_atencao,
+        saida.regra_e_excecao,
+        saida.resumo_vespera,
+    ]
+    if not ctx.vinculante and (
+        any(atribui_vinculacao(t) for t in afirmacoes)
+        or any(atribui_vinculacao(t, pegadinha=True) for t in saida.pegadinhas_de_banca)
+    ):
+        raise ValueError('A saída atribui força vinculante não sustentada pelo registro.')
+    validar_alcance(ctx.julgado_id, ctx.cat_curto, ctx.vinculante, '\n'.join(afirmacoes))
+    avisos_det = []
+    nota = complemento(ctx.julgado_id, ctx.tema)
+    if nota:
+        avisos_det.append(nota)
     if ctx.ano is not None and ctx.marcos_emenda:
         ecs_posteriores = [
             str(m['rotulo'])
@@ -268,13 +301,15 @@ def validar_e_montar_explicacao(
             if isinstance(m.get('ano'), int) and int(m['ano']) > ctx.ano
         ]
         if ecs_posteriores:
-            ecs_str = ', '.join(ecs_posteriores[:3])
+            ecs_str = ', '.join(ecs_posteriores)
             avisos_det.append(
                 f'Julgado anterior a alteração constitucional posterior ({ecs_str}): '
                 'verifique a compatibilidade com a redação vigente do dispositivo.'
             )
 
-    if not ctx.vinculante:
+    if ctx.cat_curto in (PENDENTE, SEM_RG, INCIDENTE):
+        avisos_det.append(forca(ctx.cat_curto, False))
+    elif not ctx.vinculante:
         orgao_txt = f' ({ctx.orgao})' if ctx.orgao else ''
         avisos_det.append(
             f'Precedente não vinculante{orgao_txt}: possui força persuasiva e não vincula '
@@ -291,7 +326,7 @@ def validar_e_montar_explicacao(
     for p in [*avisos_det, *saida.pontos_de_atencao]:
         limpo = p.strip()
         if limpo and limpo not in pontos_finais:
-            pontos_finais.append(limpo[:320])
+            pontos_finais.append(limpo)
     if not pontos_finais:
         pontos_finais.append(
             'Confira eventuais modulações de efeitos ou ressalvas específicas no inteiro teor '
@@ -302,15 +337,13 @@ def validar_e_montar_explicacao(
         'ficha_tecnica': construir_ficha_tecnica(ctx),
         'o_que_decidiu': saida.o_que_decidiu.strip(),
         'controversia_constitucional': saida.controversia_constitucional.strip(),
-        'tese_e_fundamentos': [t.strip()[:260] for t in saida.tese_e_fundamentos if t.strip()],
+        'tese_e_fundamentos': [t.strip() for t in saida.tese_e_fundamentos if t.strip()],
         'impacto_na_constituicao': saida.impacto_na_constituicao.strip(),
-        'na_pratica_e_provas': [p.strip()[:260] for p in saida.na_pratica_e_provas if p.strip()],
-        'pontos_de_atencao': pontos_finais[:5],
-        'regra_e_excecao': saida.regra_e_excecao.strip()[:340],
-        'pegadinhas_de_banca': [p.strip()[:220] for p in saida.pegadinhas_de_banca if p.strip()][
-            :3
-        ],
-        'resumo_vespera': saida.resumo_vespera.strip()[:180],
+        'na_pratica_e_provas': [p.strip() for p in saida.na_pratica_e_provas if p.strip()],
+        'pontos_de_atencao': pontos_finais,
+        'regra_e_excecao': saida.regra_e_excecao.strip(),
+        'pegadinhas_de_banca': [p.strip() for p in saida.pegadinhas_de_banca if p.strip()],
+        'resumo_vespera': saida.resumo_vespera.strip(),
         'limites_da_fonte': LIMITES_DA_FONTE_PADRAO,
         'modelo': modelo,
         'versao_template': VERSAO_TEMPLATE_EXPLICACAO,

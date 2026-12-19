@@ -7,7 +7,6 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from ..consultas import _formatar_data_br
 from ..contas.modelos import (
     CacheGenericoIA,
     DireitosPlano,
@@ -20,6 +19,7 @@ from ..contas.modelos import (
 from ..contas.repositorio import RepositorioContas
 from ..db import conectar
 from .cliente_gemini import ClienteGeminiError, ClienteGeminiProtocol
+from .precedentes import ler_marcos, selecionar_precedentes
 from .schema_estudo_ia import (
     VERSAO_TEMPLATE_PANORAMA,
     ContextoFlashcardsIA,
@@ -37,7 +37,7 @@ from .schema_treino import (
     gerar_hash_treino,
     validar_bateria_treino,
 )
-from .servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
+from .servico_explicacao import LIMITE_GLOBAL_IA_PADRAO, carregar_contexto_julgado
 
 
 class CacheIndisponivelError(RuntimeError):
@@ -64,83 +64,31 @@ def carregar_contexto_treino(
         if disp is None:
             return None
 
-        marcos_rows = db.execute(
-            """
-            SELECT numero, ano, rotulo, acao, texto_original
-            FROM marcos_emenda
-            WHERE dispositivo_id = ?
-            ORDER BY ano, numero
-            """,
-            (disp['id'],),
-        ).fetchall()
-        marcos = [
-            {
-                'numero': int(mr['numero']),
-                'ano': int(mr['ano']),
-                'rotulo': str(mr['rotulo']),
-                'acao': str(mr['acao']),
-                'texto_original': str(mr['texto_original']),
-            }
-            for mr in marcos_rows
-        ]
-
         if julgado_id:
-            vinc = db.execute(
-                """
-                SELECT
-                    v.categoria_stf, v.cat_curto, v.vinculante, v.sintese,
-                    j.id_canonico, j.titulo, j.tema_rg, j.orgao, j.relator,
-                    j.data_julgamento, j.ano
-                FROM vinculos v
-                JOIN julgados j ON j.id_canonico = v.julgado_id
-                WHERE v.dispositivo_id = ? AND v.julgado_id = ?
-                LIMIT 1
-                """,
-                (disp['id'], julgado_id),
-            ).fetchone()
-            if vinc is None:
+            j = carregar_contexto_julgado(str(disp['id']), julgado_id, caminho_banco=caminho_banco)
+            if j is None:
                 return None
             return ContextoTreinoIA(
-                dispositivo_id=str(disp['id']),
-                dispositivo_slug=str(disp['slug']),
-                dispositivo_rotulo=str(disp['rotulo_completo']),
-                dispositivo_texto=str(disp['texto']),
+                dispositivo_id=j.dispositivo_id,
+                dispositivo_slug=j.dispositivo_slug,
+                dispositivo_rotulo=j.dispositivo_rotulo,
+                dispositivo_texto=j.dispositivo_texto,
                 secao_id=str(disp['secao_id']),
-                marcos_emenda=marcos,
-                julgado_id=str(vinc['id_canonico']),
-                titulo_julgado=str(vinc['titulo']),
-                categoria_stf=str(vinc['categoria_stf']),
-                cat_curto=str(vinc['cat_curto']),
-                vinculante=bool(vinc['vinculante']),
-                orgao=vinc['orgao'],
-                relator=vinc['relator'],
-                julgamento=_formatar_data_br(vinc['data_julgamento']),
-                ano=int(vinc['ano']) if vinc['ano'] is not None else None,
-                tema=vinc['tema_rg'],
-                sintese=str(vinc['sintese'] or ''),
+                marcos_emenda=j.marcos_emenda,
+                julgado_id=j.julgado_id,
+                titulo_julgado=j.titulo,
+                categoria_stf=j.categoria_stf,
+                cat_curto=j.cat_curto,
+                vinculante=j.vinculante,
+                orgao=j.orgao,
+                relator=j.relator,
+                julgamento=j.julgamento,
+                ano=j.ano,
+                tema=j.tema,
+                sintese=j.sintese,
             )
-
-        vinc_rows = db.execute(
-            """
-            SELECT v.julgado_id, v.cat_curto, v.vinculante, v.sintese, j.titulo, j.ano
-            FROM vinculos v
-            JOIN julgados j ON j.id_canonico = v.julgado_id
-            WHERE v.dispositivo_id = ? AND v.vinculante = 1
-            ORDER BY COALESCE(j.ano, 0) DESC, v.ordem ASC
-            LIMIT 5
-            """,
-            (disp['id'],),
-        ).fetchall()
-        precedentes = [
-            {
-                'julgado_id': str(r['julgado_id']),
-                'titulo': str(r['titulo']),
-                'cat_curto': str(r['cat_curto']),
-                'ano': int(r['ano']) if r['ano'] is not None else None,
-                'sintese': str(r['sintese'] or ''),
-            }
-            for r in vinc_rows
-        ]
+        marcos = ler_marcos(db, disp['id'])
+        precedentes = selecionar_precedentes(db, disp['id'], 5, somente_qualificados=True)
         return ContextoTreinoIA(
             dispositivo_id=str(disp['id']),
             dispositivo_slug=str(disp['slug']),
@@ -183,51 +131,11 @@ def carregar_contexto_panorama(
         if disp is None:
             return None
 
-        rows = db.execute(
-            """
-            SELECT v.julgado_id, v.cat_curto, v.vinculante, v.sintese, j.titulo, j.ano
-            FROM vinculos v
-            JOIN julgados j ON j.id_canonico = v.julgado_id
-            WHERE v.dispositivo_id = ?
-            ORDER BY v.vinculante DESC, COALESCE(j.ano, 0) DESC, v.ordem ASC
-            LIMIT ?
-            """,
-            (disp['id'], max(2, min(20, limite_julgados))),
-        ).fetchall()
-        if len(rows) < 2:
+        julgados = selecionar_precedentes(db, disp['id'], max(2, min(20, limite_julgados)))
+        if len(julgados) < 2:
             return None
+        marcos = ler_marcos(db, disp['id'])
 
-        marcos_rows = db.execute(
-            """
-            SELECT numero, ano, rotulo, acao, texto_original
-            FROM marcos_emenda
-            WHERE dispositivo_id = ?
-            ORDER BY ano, numero
-            """,
-            (disp['id'],),
-        ).fetchall()
-
-    julgados = [
-        {
-            'julgado_id': str(r['julgado_id']),
-            'titulo': str(r['titulo']),
-            'cat_curto': str(r['cat_curto']),
-            'vinculante': bool(r['vinculante']),
-            'ano': int(r['ano']) if r['ano'] is not None else None,
-            'sintese': str(r['sintese'] or ''),
-        }
-        for r in rows
-    ]
-    marcos = [
-        {
-            'numero': int(mr['numero']),
-            'ano': int(mr['ano']),
-            'rotulo': str(mr['rotulo']),
-            'acao': str(mr['acao']),
-            'texto_original': str(mr['texto_original']),
-        }
-        for mr in marcos_rows
-    ]
     return ContextoPanoramaIA(
         dispositivo_id=str(disp['id']),
         dispositivo_slug=str(disp['slug']),
