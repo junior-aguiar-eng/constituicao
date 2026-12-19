@@ -1328,6 +1328,13 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         return resp
 
     _indice_vetorial_cache: dict[str, IndiceVetorialReadOnly | None] = {}
+    _provedor_embedding_cache: dict[str, ProvedorEmbeddingVertex] = {}
+
+    def _obter_provedor_embedding_vertex(project: str) -> ProvedorEmbeddingVertex:
+        # Um cliente por projeto: recriá-lo a cada busca refazia a conexão com a Vertex AI.
+        if project not in _provedor_embedding_cache:
+            _provedor_embedding_cache[project] = ProvedorEmbeddingVertex(project=project)
+        return _provedor_embedding_cache[project]
 
     def _obter_indice_vetorial() -> IndiceVetorialReadOnly | None:
         injetado = app.config.get('EMBEDDINGS_INDICE')
@@ -1401,7 +1408,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             indice = _obter_indice_vetorial()
             provedor = app.config.get('EMBEDDINGS_PROVEDOR')
             if provedor is None and indice is not None and app.config.get('IA_VERTEX_PROJECT'):
-                provedor = ProvedorEmbeddingVertex(project=app.config['IA_VERTEX_PROJECT'])
+                provedor = _obter_provedor_embedding_vertex(str(app.config['IA_VERTEX_PROJECT']))
             disponivel = (
                 indice is not None
                 and bool(indice.itens)

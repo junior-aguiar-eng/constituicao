@@ -289,6 +289,34 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   Playwright em 1440, 768 e 360 px com provedores em memória. Sem deploy.
 - O CI passou a executar também `tests/validar_navegador.py`.
 
+## Depuração de qualidade da IA e das ferramentas em 19/12/2026
+
+- Base `main` `25f10aa`. Deploy não executado nesta sessão: o contêiner não tem
+  credencial do Google Cloud nem PowerShell. Publicar com `scripts/publicar_gcp.ps1`.
+- **Treino de múltipla escolha:** nada controlava a posição do gabarito. O validador
+  passa a mover a correta para uma posição derivada do hash da questão, preservando
+  conteúdo e ordem dos distratores. Se um comentário ou justificativa citar letra, a
+  ordem original é mantida. O prompt pede referência ao conteúdo, não à letra. O cache
+  existente não foi invalidado.
+- **Flashcards (SM-2):** o agendamento usava a data UTC e a lista de pendentes, a de
+  Brasília. Entre 21h e 24h, cada revisão ganhava um dia. Agora ambos usam Brasília.
+- **Correção de discursiva:** o rótulo `atendido` passa a seguir a nota já limitada ao
+  peso do critério. Antes, nota zero podia aparecer como atendimento integral.
+- **Tutor:** o histórico cortava as respostas anteriores em 600 caracteres, embora
+  admitam 2.400. A resposta do Tutor entra inteira; a mensagem do aluno segue em 800.
+- **Sentinela STF:** a ordenação só por data permitia repetir ou omitir acórdãos entre
+  páginas da mesma data (até 120 por data na API real). Foi incluído desempate por `id`,
+  conferido na API pública com 120 IDs únicos em 26/05/2026. Se uma data ultrapassar o
+  orçamento de páginas, a execução fica `parcial` com aviso, em vez de travar o cursor.
+- **Verificador de links:** URL malformada derrubava o lote inteiro sem gravar nada.
+  Agora vira erro daquela fonte.
+- **Busca semântica:** produto interno com `math.sumprod` (cerca de 3 vezes mais rápido
+  em 4.000 × 768) e cliente de embeddings da Vertex reaproveitado entre buscas.
+- Validação local: Ruff, 191 testes em Python 3.12 e 3.13 (dez novos, que falham sem as
+  correções) e os dois roteiros Playwright em 1440, 768 e 360 px.
+- Recomendação sem implementação: gerar o índice com `task_type=RETRIEVAL_DOCUMENT` e as
+  consultas com `RETRIEVAL_QUERY`. Exige reindexação paga e medição antes da troca.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.

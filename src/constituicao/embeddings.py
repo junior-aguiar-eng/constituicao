@@ -278,7 +278,7 @@ class IndiceVetorialReadOnly:
             return []
         pontuados: list[tuple[float, int]] = []
         for idx, vec in enumerate(self._vetores):
-            score = sum(a * b for a, b in zip(q_vec, vec, strict=False))
+            score = math.sumprod(q_vec, vec)
             if score > 0.0:
                 pontuados.append((score, idx))
         pontuados.sort(key=lambda par: par[0], reverse=True)

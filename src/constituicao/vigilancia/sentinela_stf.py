@@ -87,7 +87,12 @@ def montar_consulta_stf(
         'query': {'bool': {'must': must}},
         'from': max(0, (pagina - 1) * tamanho_pagina),
         'size': tamanho_pagina,
-        'sort': [{'publicacao_data': {'order': 'asc' if desde else 'desc'}}],
+        # O STF publica até ~120 acórdãos na mesma data. Sem desempate, a ordem dentro da
+        # data muda entre páginas e a paginação repete ou omite documentos.
+        'sort': [
+            {'publicacao_data': {'order': 'asc' if desde else 'desc'}},
+            {'id': {'order': 'asc'}},
+        ],
     }
 
 
@@ -238,6 +243,7 @@ def executar_sentinela_stf(
     docs_coletados: list[dict[str, Any]] = []
     erro_msg: str | None = None
     paginas_ok = 0
+    orcamento_esgotado = False
 
     for pagina in range(1, max_paginas + 1):
         consulta = montar_consulta_stf(
@@ -256,6 +262,8 @@ def executar_sentinela_stf(
         docs_coletados.extend(normalizar_documento_stf(d) for d in lote)
         if not lote or len(lote) < tamanho_pagina or (pagina * tamanho_pagina) >= total:
             break
+    else:
+        orcamento_esgotado = True
 
     if paginas_ok == 0 and erro_msg is not None:
         res = gravar_candidatos_e_execucao(
@@ -317,6 +325,14 @@ def executar_sentinela_stf(
                         },
                     )
                 )
+
+    if orcamento_esgotado and cursor_anterior and maior_data_pub == cursor_anterior:
+        # A próxima execução repetiria as mesmas páginas. Sinalizar em vez de travar em silêncio.
+        estado = 'parcial'
+        erro_msg = (
+            f'Cursor {cursor_anterior} não avançou: a data tem mais de '
+            f'{max_paginas * tamanho_pagina} acórdãos. Aumente max_paginas nesta execução.'
+        )
 
     res = gravar_candidatos_e_execucao(
         fonte=FONTE_SENTINELA,

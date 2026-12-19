@@ -292,6 +292,16 @@ class ContextoTutorIA:
     pergunta_atual: str
 
 
+# A resposta do Tutor admite 2.400 caracteres. Cortá-la no histórico apagava a parte
+# a que a pergunta seguinte costuma se referir.
+LIMITE_HISTORICO_TUTOR: dict[str, int] = {'usuario': 800, 'tutor': 2400}
+
+
+def limitar_mensagem_historico(msg: dict[str, Any]) -> dict[str, str]:
+    papel = 'tutor' if msg.get('papel') == 'tutor' else 'usuario'
+    return {'papel': papel, 'texto': str(msg.get('texto') or '')[: LIMITE_HISTORICO_TUTOR[papel]]}
+
+
 class CitacaoTutorItem(BaseModel):
     rotulo: str = Field(..., min_length=2, max_length=160)
     url: str = Field(..., min_length=1, max_length=200)
@@ -347,9 +357,9 @@ def montar_prompt_tutor(ctx: ContextoTutorIA) -> str:
     )
     conx = '\n'.join(f'- {c}' for c in ctx.conexoes_stf[:6]) or 'Nenhuma conexão STF registrada.'
     hist_linhas: list[str] = []
-    for msg in ctx.historico[-12:]:
-        papel = 'Estudante' if msg.get('papel') == 'usuario' else 'Tutor'
-        hist_linhas.append(f'{papel}: {str(msg.get("texto") or "")[:600]}')
+    for msg in map(limitar_mensagem_historico, ctx.historico[-12:]):
+        papel = 'Tutor' if msg['papel'] == 'tutor' else 'Estudante'
+        hist_linhas.append(f'{papel}: {msg["texto"]}')
     hist_txt = '\n'.join(hist_linhas) or 'Início da sessão.'
 
     return (
@@ -520,6 +530,13 @@ def consolidar_correcao_discursiva(
         peso_ref = float(criterio['peso'])
         nota_item = round(max(0.0, min(peso_ref, float(item.nota_item))), 2)
         soma += nota_item
+        # A nota decide o resultado. O rótulo acompanha a nota para não contradizê-la.
+        if nota_item <= 0:
+            atendido = 'nao_atendido'
+        elif nota_item >= round(peso_ref, 2):
+            atendido = 'integral'
+        else:
+            atendido = 'parcial'
         itens_limpos.append(
             {
                 'codigo': codigo,
@@ -527,7 +544,7 @@ def consolidar_correcao_discursiva(
                 'fundamento_oficial': criterio.get('fundamento_oficial', ''),
                 'peso': round(peso_ref, 2),
                 'nota_item': nota_item,
-                'atendido': item.atendido,
+                'atendido': atendido,
                 'comentario': item.comentario.strip(),
             }
         )
