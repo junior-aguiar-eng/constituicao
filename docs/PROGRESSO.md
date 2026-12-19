@@ -271,6 +271,23 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - Validação local com Ruff, 179 testes em Python 3.12 e 3.14 e roteiro de estudo
   em 1440, 768 e 360 px com provedores em memória.
 
+## Depuração geral em 19/12/2026
+
+- Branch `claude/gracious-rubin-r8i462` sobre `main` `de6a2e2`. Ruff, formatação,
+  179 testes e `validar_estudo.py` já passavam. `validar_navegador.py`, que não
+  roda no CI, falhava com overflow horizontal de 15 px a 360 px na linha do tempo
+  aberta.
+- Causa: `.tl-barra-busca` é item flex com `min-width: auto` e herdava a largura
+  intrínseca do campo de busca, que não encolhia ao lado do botão de ordem. A barra
+  passou a ter `min-width: 0` e, até 480 px, o campo também. Sem overflow em 320,
+  360 e 390 px.
+- LGPD: a exclusão de conta não alcançava `questoes_ia_reportes`, coleção de raiz
+  que guarda `uid_autor`. Os dois repositórios passaram a desvincular o autor
+  desses reportes, preservando o conteúdo para moderação. Dois testes novos falham
+  sem a correção.
+- Validação local: Ruff, 181 testes em Python 3.12 e 3.13 e os dois roteiros
+  Playwright em 1440, 768 e 360 px com provedores em memória. Sem deploy.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
