@@ -28,6 +28,7 @@ from .modelos import (
     SessaoTutorIA,
     Usuario,
     agora_utc_iso,
+    aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
 )
 from .repositorio import (
@@ -850,17 +851,36 @@ class RepositorioFirestore:
         return salvar(self._db.transaction())
 
     def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
-        if status not in {'pendente', 'revisado'}:
-            raise ValueError(f"Status inválido: '{status}'.")
+        return self.atualizar_erro_treino(uid, erro_id, {'status': status})
+
+    def atualizar_erro_treino(
+        self, uid: str, erro_id: str, alteracoes: dict[str, Any]
+    ) -> ErroTreino:
         doc_ref = self._ref_usuario(uid).collection('erros_treino').document(erro_id)
         snap = doc_ref.get()
         if not snap.exists:
             raise RecursoNaoEncontradoError('Registro de erro não encontrado.')
-        erro = ErroTreino.from_dict(snap.to_dict() or {})
-        erro.status = status
-        erro.revisado_em = agora_utc_iso() if status == 'revisado' else None
+        erro = aplicar_alteracoes_erro(ErroTreino.from_dict(snap.to_dict() or {}), alteracoes)
         doc_ref.set(erro.to_dict())
         return erro
+
+    def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]:
+        ref = self._ref_usuario(uid)
+        contagem = (
+            ref.collection('flashcards')
+            .where(filter=firestore.FieldFilter('proxima_revisao_em', '<=', hoje_iso))
+            .count()
+            .get()
+        )
+        pendentes = (
+            ref.collection('erros_treino')
+            .where(filter=firestore.FieldFilter('status', '==', 'pendente'))
+            .stream()
+        )
+        erros = sum(
+            1 for d in pendentes if ErroTreino.from_dict(d.to_dict() or {}).devido_em(hoje_iso)
+        )
+        return {'flashcards': int(contagem[0][0].value), 'erros': erros}
 
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
         self._db.collection('questoes_ia_reportes').document(reporte.id).set(reporte.to_dict())

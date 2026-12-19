@@ -317,6 +317,39 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - Recomendação sem implementação: gerar o índice com `task_type=RETRIEVAL_DOCUMENT` e as
   consultas com `RETRIEVAL_QUERY`. Exige reindexação paga e medição antes da troca.
 
+## Plano de ação de UI/UX e didática em 19/12/2026
+
+- Base `main` `37b89db`. Executa os itens 1 a 9 da análise de UI/UX e qualidade didática;
+  o item 10 (revisão jurídica externa por amostragem) continua pendente e depende de pessoa.
+- **Treino:** depois de confirmar, a alternativa correta fica verde e a marcada errada fica
+  vermelha, com rótulo textual ("✓ Gabarito", "✗ Sua resposta"); cada alternativa exibe sua
+  `justificativa_curta`. Itens Certo/Errado ganham "Deixar em branco" e placar de saldo
+  líquido Cebraspe (+1/−1/0). Branco vai ao Caderno de Erros como `BRANCO`; a rota recusa
+  branco fora de Certo/Errado.
+- **Caderno de Erros:** `ErroTreino` passa a guardar `alternativas`, `causa_aluno` e
+  `proxima_revisao_em` (campos opcionais; documentos antigos continuam legíveis). A página
+  oferece "Refazer" antes do gabarito, seletor "Por que você errou?" com a sugestão da IA
+  pré-marcada e rótulos legíveis, reagendamento em 1, 3, 7 ou 15 dias e "Transformar em
+  flashcard" (idempotente, `fc-<id do erro>`, respeita o limite do plano). O `PATCH
+  /api/conta/erros/<id>` aceita só `status`, `causa_aluno` e `adiar_dias`, validados em
+  `aplicar_alteracoes_erro`.
+- **Visão geral:** bloco "Plano de hoje" com erros devidos, flashcards vencidos e meta do
+  dia, mais um botão "Começar". A contagem usa `resumir_fila_revisao` (no Firestore,
+  agregação `count()` nos flashcards e leitura só dos erros pendentes).
+- **Polimento:** plurais da capa, rótulos de nível, status e atendimento nas discursivas,
+  resposta do aluno ao lado do espelho após a correção, campos da meta diária com altura
+  normal (o `flex-basis` de 180 px virava altura), selects estilizados, "Atualizações" no
+  cabeçalho da conta e botões `.btn-acao-discreta[hidden]` realmente ocultos ("Tentar
+  novamente" aparecia mesmo após registro bem-sucedido).
+- **Linha do tempo:** menu "Mais" agrupa ações secundárias. Na ficha: Copiar citação, Copiar
+  link e Gerar Flashcards. No cabeçalho: Dossiê, Panorama STF e Copiar link. `Recolher ↑`
+  continua sempre visível no cabeçalho sticky e no rodapé (invariante do ESCOPO).
+- Validação local: Ruff, 202 testes em Python 3.12 e 3.13 (onze novos em
+  `tests/test_plano_acao_estudo.py`), `validar_estudo.py` e `validar_navegador.py` em
+  1440, 768 e 360 px, ambos estendidos para os novos fluxos. Firestore real não exercitado:
+  os métodos novos têm teste com dublês; a consulta `proxima_revisao_em <= hoje` usa índice
+  de campo único, criado automaticamente.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.

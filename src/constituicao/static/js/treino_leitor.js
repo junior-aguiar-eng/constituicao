@@ -83,6 +83,20 @@
     );
   }
 
+  const RESPOSTA_BRANCO = 'BRANCO';
+  const ROTULOS_RESPOSTA = { C: 'Certo', E: 'Errado', BRANCO: 'Em branco' };
+
+  function rotuloResposta(valor, tipo) {
+    if (valor === RESPOSTA_BRANCO || tipo === 'certo_errado') return ROTULOS_RESPOSTA[valor] || valor;
+    return valor;
+  }
+
+  function textoPlacar({ certas, erradas, brancos }) {
+    const liquido = certas - erradas;
+    const sinal = liquido > 0 ? '+' : '';
+    return `Saldo líquido (Cebraspe): ${sinal}${liquido} · ${certas} certa(s), ${erradas} errada(s), ${brancos} em branco`;
+  }
+
   function renderizarBateria(container, dados, { dispositivoSlug, julgadoId }) {
     const bateria = dados.bateria;
     const chaveCache = dados.chave_cache || '';
@@ -90,6 +104,12 @@
     const saldoTxt = uso
       ? `Treinos no mês: ${uso.consumidos} de ${uso.limite} · Restam ${uso.restantes} · Renova em ${uso.reseta_em_br}`
       : '';
+
+    const ehCebraspe = (bateria.questoes || []).some((q) => q.tipo === 'certo_errado');
+    const placar = { certas: 0, erradas: 0, brancos: 0 };
+    const placarEl = ehCebraspe
+      ? el('p', { class: 'treino-placar', 'aria-live': 'polite', text: textoPlacar(placar) })
+      : null;
 
     const lista = el('ol', { class: 'treino-lista-questoes' });
     (bateria.questoes || []).forEach((q, idx) => {
@@ -106,11 +126,12 @@
       };
 
       if (q.tipo === 'certo_errado') {
-        for (const [val, rot] of [['C', 'Certo'], ['E', 'Errado']]) {
+        for (const [val, rot] of [['C', 'Certo'], ['E', 'Errado'], [RESPOSTA_BRANCO, 'Deixar em branco']]) {
           const btn = el('button', {
             type: 'button',
-            class: 'btn-acao-discreta btn-treino-opcao',
+            class: `btn-acao-discreta btn-treino-opcao${val === RESPOSTA_BRANCO ? ' btn-treino-branco' : ''}`,
             'aria-pressed': 'false',
+            'data-valor': val,
             text: rot,
             onclick: (ev) => selecionar(val, ev.currentTarget),
           });
@@ -122,11 +143,30 @@
             type: 'button',
             class: 'btn-treino-opcao btn-treino-alt',
             'aria-pressed': 'false',
+            'data-valor': alt.letra,
             onclick: (ev) => selecionar(alt.letra, ev.currentTarget),
           }, el('strong', { text: `${alt.letra}) ` }), alt.texto);
           opcoesWrap.append(btn);
         }
       }
+
+      const marcarCorrecao = () => {
+        opcoesWrap.querySelectorAll('.btn-treino-opcao').forEach((b) => {
+          const valor = b.dataset.valor;
+          b.disabled = true;
+          if (valor === q.gabarito) {
+            b.classList.add('correta');
+            b.append(el('span', { class: 'treino-marca', text: ' ✓ Gabarito' }));
+          } else if (valor === escolhaAtual && valor !== RESPOSTA_BRANCO) {
+            b.classList.add('incorreta');
+            b.append(el('span', { class: 'treino-marca', text: ' ✗ Sua resposta' }));
+          }
+          const alt = (q.alternativas || []).find((a) => a.letra === valor);
+          if (alt?.justificativa_curta) {
+            b.append(el('span', { class: 'treino-alt-justificativa', text: alt.justificativa_curta }));
+          }
+        });
+      };
 
       const btnConfirmar = el('button', {
         type: 'button',
@@ -135,13 +175,23 @@
         onclick: async () => {
           if (!escolhaAtual) return;
           btnConfirmar.disabled = true;
+          const emBranco = escolhaAtual === RESPOSTA_BRANCO;
           const acertou = escolhaAtual === q.gabarito;
           feedbackEl.hidden = false;
-          feedbackEl.dataset.status = acertou ? 'acerto' : 'erro';
+          feedbackEl.dataset.status = acertou ? 'acerto' : emBranco ? 'branco' : 'erro';
+          if (placarEl) {
+            if (acertou) placar.certas += 1;
+            else if (emBranco) placar.brancos += 1;
+            else placar.erradas += 1;
+            placarEl.textContent = textoPlacar(placar);
+          }
 
+          const gabaritoTxt = rotuloResposta(q.gabarito, q.tipo);
           const statusTxt = acertou
-            ? `Acerto · Gabarito: ${q.gabarito}`
-            : `Erro (você marcou ${escolhaAtual}) · Gabarito: ${q.gabarito}`;
+            ? `Acerto · Gabarito: ${gabaritoTxt}`
+            : emBranco
+              ? `Em branco · Gabarito: ${gabaritoTxt}`
+              : `Erro (você marcou ${rotuloResposta(escolhaAtual, q.tipo)}) · Gabarito: ${gabaritoTxt}`;
 
           const btnReportar = el('button', {
             type: 'button',
@@ -179,7 +229,7 @@
             el('div', { class: 'treino-fb-acoes' }, btnReportar),
           );
 
-          opcoesWrap.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          marcarCorrecao();
           const resposta = {
               tentativa_id: crypto.randomUUID(),
               dispositivo_slug: dispositivoSlug,
@@ -187,6 +237,7 @@
               banca: bateria.banca,
               questao_hash: q.questao_hash,
               enunciado: q.enunciado,
+              alternativas: q.alternativas || [],
               resposta_usuario: escolhaAtual,
               gabarito: q.gabarito,
               comentario: q.comentario_gabarito,
@@ -238,6 +289,7 @@
         { class: 'treino-bloco-topo' },
         el('span', { class: 'badge-cat ia-desbloqueada', text: `IA · Treino · ${bateria.banca_rotulo}` }),
         el('p', { class: 'treino-foco-resumo', text: bateria.foco_resumido || '' }),
+        placarEl,
       ),
       ...(bateria.avisos || []).map((av) => el('p', { class: 'tl-divergencia', text: av })),
       lista,

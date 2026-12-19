@@ -51,6 +51,15 @@ def validar(page, url, alvo, repo):
     loc('.treino-feedback button', has_text='Tentar novamente').click()
     expect(status).to_contain_text('Salva no Caderno')
     assert len(repo.listar_erros_treino('aluno')) == antes + 1
+    questao = loc('.treino-questao-item').first
+    expect(questao.locator('.btn-treino-opcao.correta')).to_have_count(1)
+    expect(questao.locator('.btn-treino-opcao.incorreta')).to_have_count(1)
+    expect(loc('.treino-placar')).to_contain_text('Saldo líquido (Cebraspe): -1')
+    loc('.treino-questao-item').nth(1).locator('.btn-treino-branco').click()
+    loc('.btn-treino-confirmar').nth(1).click()
+    expect(loc('.treino-fb-status').nth(1)).to_contain_text('Em branco')
+    expect(loc('.treino-placar')).to_contain_text('1 em branco')
+    loc('.tl-card .acoes-mais-botao').first.click()
     loc('.btn-gerar-flashcards').first.click()
     expect(loc('.treino-area-inline').first).to_contain_text('3 flashcards')
 
@@ -107,6 +116,8 @@ def validar(page, url, alvo, repo):
     loc('#tutor-drawer').get_by_text('Fechar').click()
     loc('.btn-ver-mais').first.click()
     expect(loc('.tl-card')).to_have_count(16)
+    expect(loc('.inline-tl-topo .btn-recolher')).to_be_visible()
+    loc('.inline-tl-topo .acoes-mais-botao').click()
     loc('.btn-panorama-stf').click()
     expect(loc('.panorama-bloco-ia')).to_be_visible()
     page.goto(url + '/conta/discursivas', wait_until='networkidle')
@@ -118,7 +129,28 @@ def validar(page, url, alvo, repo):
         form.locator('button').click()
     assert info.value.status == 200
     expect(loc('.conta-disc-correcao').first).to_be_visible()
+    expect(loc('.conta-disc-resposta-texto').first).to_contain_text('Resposta com fundamentação')
     expect(loc('.form-corrigir-discursiva')).to_have_count(0)
+    page.goto(url + '/conta', wait_until='networkidle')
+    expect(loc('#plano-hoje')).to_contain_text('questões erradas para refazer')
+    loc('.conta-hoje-comecar').click()
+    page.wait_for_url('**/conta/erros?fila=hoje')
+    card = loc('.conta-erro-card:not([hidden])').first
+    expect(card.locator('.conta-erro-solucao')).to_be_hidden()
+    card.locator('[data-refazer]').first.click()
+    expect(card.locator('.conta-erro-solucao')).to_be_visible()
+    expect(card.locator('[data-refazer].correta')).to_have_count(1)
+    with page.expect_response('**/api/conta/erros/*') as causa:
+        card.locator('[data-causa-erro]').select_option('leitura_comando')
+    assert causa.value.ok
+    expect(card.locator('[data-rotulo-causa]')).to_have_text('Li mal o comando da questão')
+    with page.expect_response('**/api/conta/erros/*') as adiar:
+        card.locator('[data-adiar-erro][data-dias="3"]').click()
+    assert adiar.value.ok
+    with page.expect_response('**/api/conta/erros/*/flashcard') as fc:
+        card.locator('[data-erro-flashcard]').click()
+    assert fc.value.status in (200, 201)
+    expect(card.locator('[data-erro-flashcard]')).to_contain_text('✓')
     for rota in ('/conta/revisao-flashcards', '/conta/erros', '/planos'):
         page.goto(url + rota, wait_until='networkidle')
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), rota

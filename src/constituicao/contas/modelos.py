@@ -848,6 +848,44 @@ def calcular_ritmo_estudo(
     }
 
 
+ROTULOS_ERRO_CAUSAL: dict[str, str] = {
+    'regra_desconhecida': 'Não conhecia a regra',
+    'excecao_ignorada': 'Ignorei uma exceção',
+    'competencia_legitimidade': 'Confundi competência ou legitimidade',
+    'prazo_quorum': 'Errei prazo ou quórum',
+    'marco_temporal_ec': 'Errei marco temporal ou emenda',
+    'lei_vs_jurisprudencia': 'Confundi texto legal e jurisprudência',
+    'leitura_comando': 'Li mal o comando da questão',
+}
+DIAS_REAGENDAMENTO_ERRO = frozenset({1, 3, 7, 15})
+RESPOSTA_EM_BRANCO = 'BRANCO'
+LETRAS_ALTERNATIVAS_ERRO = ('A', 'B', 'C', 'D', 'E')
+
+
+def _normalizar_alternativas_erro(brutas: Any) -> list[dict[str, str]]:
+    """Mantém até 5 alternativas A-E com texto, descartando entradas malformadas."""
+    if not isinstance(brutas, list):
+        return []
+    saida: list[dict[str, str]] = []
+    vistas: set[str] = set()
+    for alt in brutas[:5]:
+        if not isinstance(alt, dict):
+            continue
+        letra = str(alt.get('letra') or '').strip().upper()
+        texto = str(alt.get('texto') or '').strip()[:360]
+        if letra not in LETRAS_ALTERNATIVAS_ERRO or letra in vistas or not texto:
+            continue
+        vistas.add(letra)
+        saida.append(
+            {
+                'letra': letra,
+                'texto': texto,
+                'justificativa_curta': str(alt.get('justificativa_curta') or '').strip()[:240],
+            }
+        )
+    return saida
+
+
 @dataclasses.dataclass(slots=True)
 class ErroTreino:
     """Registro privado de questão errada no Caderno de Erros (`usuarios/{uid}/erros_treino`)."""
@@ -868,12 +906,20 @@ class ErroTreino:
     status: str = 'pendente'
     criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
     revisado_em: str | None = None
+    alternativas: list[dict[str, str]] = dataclasses.field(default_factory=list)
+    causa_aluno: str | None = None
+    proxima_revisao_em: str | None = None
 
     def __post_init__(self) -> None:
         self.id = self.id.strip()
         self.dispositivo_slug = self.dispositivo_slug.strip()
         self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
         self.secao_id = self.secao_id.strip()
+        self.alternativas = _normalizar_alternativas_erro(self.alternativas)
+        if self.causa_aluno is not None and self.causa_aluno not in ROTULOS_ERRO_CAUSAL:
+            raise ValueError(f"Causa de erro inválida: '{self.causa_aluno}'.")
+        if self.proxima_revisao_em is not None:
+            self.proxima_revisao_em = dt.date.fromisoformat(self.proxima_revisao_em).isoformat()
         self.banca = self.banca.strip().lower()
         self.questao_hash = self.questao_hash.strip()
         self.enunciado = self.enunciado.strip()[:1200]
@@ -884,6 +930,25 @@ class ErroTreino:
         self.erro_causal = (self.erro_causal or 'regra_desconhecida').strip()[:60]
         if self.status not in {'pendente', 'revisado'}:
             raise ValueError(f"Status de erro inválido: '{self.status}'.")
+
+    @property
+    def causa_efetiva(self) -> str:
+        """Diagnóstico do aluno, quando informado; senão, a sugestão da IA."""
+        return self.causa_aluno or self.erro_causal
+
+    @property
+    def rotulo_causa(self) -> str:
+        return ROTULOS_ERRO_CAUSAL.get(self.causa_efetiva, 'Causa não classificada')
+
+    @property
+    def rotulo_causa_sugerida(self) -> str:
+        return ROTULOS_ERRO_CAUSAL.get(self.erro_causal, 'Causa não classificada')
+
+    def devido_em(self, hoje_iso: str) -> bool:
+        """Indica se o erro pendente deve aparecer na fila de revisão do dia."""
+        if self.status != 'pendente':
+            return False
+        return self.proxima_revisao_em is None or self.proxima_revisao_em <= hoje_iso
 
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
@@ -907,7 +972,51 @@ class ErroTreino:
             status=str(dados.get('status') or 'pendente'),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
             revisado_em=dados.get('revisado_em'),
+            alternativas=dados.get('alternativas') or [],
+            causa_aluno=dados.get('causa_aluno') or None,
+            proxima_revisao_em=dados.get('proxima_revisao_em') or None,
         )
+
+
+def aplicar_alteracoes_erro(
+    erro: ErroTreino,
+    alteracoes: dict[str, Any],
+    *,
+    hoje: dt.date | None = None,
+) -> ErroTreino:
+    """Aplica status, diagnóstico do aluno e reagendamento validados a um erro."""
+    permitidas = {'status', 'causa_aluno', 'adiar_dias'}
+    desconhecidas = set(alteracoes) - permitidas
+    if desconhecidas:
+        raise ValueError(f'Campos não editáveis: {", ".join(sorted(desconhecidas))}.')
+    if not alteracoes:
+        raise ValueError('Nenhuma alteração informada.')
+    novo = dataclasses.replace(erro, alternativas=list(erro.alternativas))
+    if 'causa_aluno' in alteracoes:
+        causa = str(alteracoes['causa_aluno'] or '').strip()
+        if causa not in ROTULOS_ERRO_CAUSAL:
+            raise ValueError(f"Causa de erro inválida: '{causa}'.")
+        novo.causa_aluno = causa
+    if 'status' in alteracoes:
+        status = str(alteracoes['status'] or '').strip().lower()
+        if status not in {'pendente', 'revisado'}:
+            raise ValueError(f"Status inválido: '{status}'.")
+        novo.status = status
+        novo.revisado_em = agora_utc_iso() if status == 'revisado' else None
+        if status == 'revisado':
+            novo.proxima_revisao_em = None
+    if 'adiar_dias' in alteracoes:
+        try:
+            dias = int(alteracoes['adiar_dias'])
+        except (TypeError, ValueError):
+            dias = 0
+        if dias not in DIAS_REAGENDAMENTO_ERRO:
+            raise ValueError('Reagendamento aceita apenas 1, 3, 7 ou 15 dias.')
+        ref = hoje or dt.date.fromisoformat(data_hoje_iso())
+        novo.proxima_revisao_em = (ref + dt.timedelta(days=dias)).isoformat()
+        novo.status = 'pendente'
+        novo.revisado_em = None
+    return novo
 
 
 @dataclasses.dataclass(slots=True)
@@ -1200,3 +1309,29 @@ class DiscursivaEstudo:
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
             corrigido_em=dados.get('corrigido_em'),
         )
+
+
+def flashcard_de_erro(erro: ErroTreino, card_id: str) -> FlashcardEstudo:
+    """Converte uma questão errada em flashcard: enunciado na frente, gabarito no verso."""
+    if erro.alternativas:
+        opcoes = ' '.join(f'{a["letra"]}) {a["texto"]}' for a in erro.alternativas)
+        frente = f'{erro.enunciado} {opcoes}'
+        correta = next((a for a in erro.alternativas if a['letra'] == erro.gabarito), None)
+        gabarito = f'{erro.gabarito}) {correta["texto"]}' if correta else erro.gabarito
+    else:
+        frente = f'Certo ou errado? {erro.enunciado}'
+        gabarito = {'C': 'Certo', 'E': 'Errado'}.get(erro.gabarito, erro.gabarito)
+    if len(frente) > 600:
+        frente = frente[:597].rstrip() + '...'
+    verso = f'Gabarito: {gabarito}. {erro.comentario}'.strip()
+    if len(verso) > 900:
+        verso = verso[:897].rstrip() + '...'
+    return FlashcardEstudo(
+        id=card_id,
+        frente=frente,
+        verso=verso,
+        tipo='pergunta_resposta',
+        dispositivo_slug=erro.dispositivo_slug,
+        dispositivo_rotulo=erro.dispositivo_rotulo,
+        julgado_id=erro.julgado_id,
+    )

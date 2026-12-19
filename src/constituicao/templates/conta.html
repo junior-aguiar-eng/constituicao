@@ -21,6 +21,7 @@
           <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
           <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
           <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
+          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
           <a href="{{ url_for('pagina_planos') }}">Planos</a>
         </nav>
         <a href="{{ url_for('pagina_conta_visao_geral') }}" class="nav-conta-link ativo" aria-current="page">Minha conta</a>
@@ -75,6 +76,43 @@
       <p class="revisao-alerta ok" id="conta-ok" role="status" hidden></p>
 
       {% if aba_ativa == 'geral' %}
+      {% set meta_ok = ritmo_estudo.hoje.meta_atingida %}
+      {% set n_erros = fila_hoje.erros if fila_hoje else 0 %}
+      {% set n_cards = fila_hoje.flashcards if fila_hoje else 0 %}
+      <section class="conta-hoje" id="plano-hoje" aria-labelledby="titulo-plano-hoje">
+        <div class="conta-hoje-topo">
+          <p class="leitor-kicker">Plano de hoje</p>
+          <h2 id="titulo-plano-hoje">{% if n_erros or n_cards or not meta_ok %}Sua próxima sessão de estudo{% else %}Tudo em dia hoje{% endif %}</h2>
+        </div>
+        <ol class="conta-hoje-lista">
+          <li data-pendente="{{ 'sim' if n_erros else 'nao' }}">
+            <a href="{{ url_for('pagina_conta_erros') }}?fila=hoje">
+              <strong>{{ n_erros }}</strong>
+              {{ 'questão errada para refazer' if n_erros == 1 else 'questões erradas para refazer' }}
+            </a>
+          </li>
+          <li data-pendente="{{ 'sim' if n_cards else 'nao' }}">
+            <a href="{{ url_for('pagina_conta_flashcards') }}">
+              <strong>{{ n_cards }}</strong>
+              {{ 'flashcard para revisar' if n_cards == 1 else 'flashcards para revisar' }}
+            </a>
+          </li>
+          <li data-pendente="{{ 'nao' if meta_ok else 'sim' }}">
+            <a href="#ritmo-estudo">
+              <strong>{{ ritmo_estudo.hoje.minutos_estudados }} de {{ ritmo_estudo.meta.meta_diaria_minutos }} min</strong>
+              {{ 'meta diária cumprida' if meta_ok else 'da meta diária de leitura' }}
+            </a>
+          </li>
+        </ol>
+        {% if n_erros %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_erros') }}?fila=hoje">Começar pelos erros →</a>
+        {% elif n_cards %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_flashcards') }}">Começar pelos flashcards →</a>
+        {% elif not meta_ok %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('ver_titulo', slug='titulo-1') }}">Continuar a leitura da CF/88 →</a>
+        {% endif %}
+      </section>
+
       {% if novidades_estudados %}
       <section class="conta-banner-novidades" aria-label="Novidades no STF nos artigos estudados">
         <div class="conta-banner-novidades-topo">
@@ -583,6 +621,7 @@
           </select>
           <select id="filtro-erros-status" aria-label="Filtrar erros por status">
             <option value="">Todos os status</option>
+            <option value="hoje">Para refazer hoje</option>
             <option value="pendente">Pendentes</option>
             <option value="revisado">Revisadas / Superadas</option>
           </select>
@@ -590,14 +629,16 @@
 
         <ul class="conta-lista-cards" id="lista-erros-treino">
           {% for err in erros_treino %}
-          <li class="conta-item-card coluna conta-erro-card" data-banca="{{ err.banca }}" data-status="{{ err.status }}">
+          {% set eh_ce = err.banca == 'cebraspe' %}
+          <li class="conta-item-card coluna conta-erro-card" data-banca="{{ err.banca }}" data-status="{{ err.status }}" data-devido="{{ 'sim' if err.devido_em(hoje_iso) else 'nao' }}" data-gabarito="{{ err.gabarito }}" data-erro-card="{{ err.id }}">
             <div class="conta-item-cabecalho">
               <div>
                 <a href="{{ url_for('ver_dispositivo', slug_dispositivo=err.dispositivo_slug) }}{% if err.julgado_id %}?julgado={{ err.julgado_id }}{% endif %}" class="conta-item-titulo">
                   {{ err.dispositivo_rotulo }}
                 </a>
                 <p class="conta-item-meta">
-                  Banca: <strong>{{ err.banca|upper }}</strong> · Sua resposta: <strong>{{ err.resposta_usuario }}</strong> · Gabarito: <strong>{{ err.gabarito }}</strong> · Causa: <code>{{ err.erro_causal }}</code>
+                  {{ err.banca|upper }} · Causa: <strong data-rotulo-causa>{{ err.rotulo_causa }}</strong>{% if not err.causa_aluno %} <span class="conta-erro-sugestao">(sugestão da IA)</span>{% endif %}
+                  {% if err.status == 'pendente' and err.proxima_revisao_em and err.proxima_revisao_em > hoje_iso %} · Próxima revisão em {{ err.proxima_revisao_em[8:10] }}/{{ err.proxima_revisao_em[5:7] }}{% endif %}
                 </p>
               </div>
               <button
@@ -610,12 +651,49 @@
               </button>
             </div>
             <p class="conta-erro-enunciado">{{ err.enunciado }}</p>
-            {% if err.comentario %}
-            <p class="conta-erro-comentario"><strong>Justificativa:</strong> {{ err.comentario }}</p>
+            {% if eh_ce or err.alternativas %}
+            <div class="conta-erro-refazer" role="group" aria-label="Refazer a questão">
+              {% if eh_ce %}
+              <button type="button" class="btn-treino-opcao btn-treino-alt" data-refazer="C">Certo</button>
+              <button type="button" class="btn-treino-opcao btn-treino-alt" data-refazer="E">Errado</button>
+              {% else %}
+              {% for alt in err.alternativas %}
+              <button type="button" class="btn-treino-opcao btn-treino-alt" data-refazer="{{ alt.letra }}"><strong>{{ alt.letra }})</strong> {{ alt.texto }}{% if alt.justificativa_curta %}<span class="treino-alt-justificativa" hidden>{{ alt.justificativa_curta }}</span>{% endif %}</button>
+              {% endfor %}
+              {% endif %}
+            </div>
             {% endif %}
-            {% if err.pegadinha %}
-            <p class="conta-item-meta"><strong>Pegadinha explorada:</strong> {{ err.pegadinha }}</p>
-            {% endif %}
+            <p class="conta-erro-refazer-status" role="status" hidden></p>
+            <button type="button" class="btn-acao-discreta" data-ver-gabarito>{{ 'Ver gabarito sem refazer' if (eh_ce or err.alternativas) else 'Ver gabarito' }}</button>
+            <div class="conta-erro-solucao" hidden>
+              {% set resp_rot = {'C': 'Certo', 'E': 'Errado', 'BRANCO': 'Em branco'} if eh_ce else {} %}
+              <p class="conta-item-meta">
+                Resposta registrada: <strong>{{ resp_rot.get(err.resposta_usuario, err.resposta_usuario) }}</strong> · Gabarito: <strong>{{ resp_rot.get(err.gabarito, err.gabarito) }}</strong>
+              </p>
+              {% if err.comentario %}
+              <p class="conta-erro-comentario"><strong>Justificativa:</strong> {{ err.comentario }}</p>
+              {% endif %}
+              {% if err.pegadinha %}
+              <p class="conta-item-meta"><strong>Pegadinha explorada:</strong> {{ err.pegadinha }}</p>
+              {% endif %}
+              <div class="conta-erro-acoes">
+                <label class="conta-erro-causa">
+                  <span>Por que você errou?</span>
+                  <select data-causa-erro="{{ err.id }}">
+                    {% for chave, rotulo in rotulos_erro_causal.items() %}
+                    <option value="{{ chave }}"{% if chave == err.causa_efetiva %} selected{% endif %}>{{ rotulo }}{% if chave == err.erro_causal and not err.causa_aluno %} (sugestão da IA){% endif %}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <div class="conta-erro-adiar" role="group" aria-label="Revisar de novo em">
+                  <span>Revisar de novo em</span>
+                  {% for dias in [1, 3, 7, 15] %}
+                  <button type="button" class="btn-acao-discreta" data-adiar-erro="{{ err.id }}" data-dias="{{ dias }}">{{ dias }} dia{{ 's' if dias != 1 else '' }}</button>
+                  {% endfor %}
+                </div>
+                <button type="button" class="btn-acao-discreta" data-erro-flashcard="{{ err.id }}">Transformar em flashcard</button>
+              </div>
+            </div>
           </li>
           {% endfor %}
         </ul>
@@ -722,7 +800,8 @@
             <div class="conta-item-cabecalho">
               <div>
                 <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.dispositivo_slug) }}" class="conta-item-titulo">{{ d.dispositivo_rotulo }}</a>
-                <p class="conta-item-meta">Banca: <strong>{{ d.banca }}</strong> · Nível: <code>{{ d.nivel }}</code> · Status: <strong>{{ d.status }}</strong>{% if d.nota_obtida is not none %} · Nota: <strong>{{ d.nota_obtida }} / {{ d.nota_maxima }}</strong>{% endif %}</p>
+                {% set rot_nivel = {'intermediario': 'Intermediário', 'avancado': 'Avançado', 'graduacao': 'Graduação'} %}
+                <p class="conta-item-meta">Banca: <strong>{{ d.banca|upper }}</strong> · Nível: <strong>{{ rot_nivel.get(d.nivel, d.nivel) }}</strong> · <strong>{{ 'Corrigida' if d.status == 'corrigida' else 'Aguardando sua resposta' }}</strong>{% if d.nota_obtida is not none %} · Nota: <strong>{{ d.nota_obtida }} / {{ d.nota_maxima }}</strong>{% endif %}</p>
               </div>
             </div>
             <p class="conta-disc-enunciado">{{ d.enunciado }}</p>
@@ -742,11 +821,18 @@
             </form>
             {% elif d.correcao %}
             <div class="conta-disc-correcao">
+              {% if d.resposta_usuario %}
+              <details class="conta-disc-resposta" open>
+                <summary>Sua resposta</summary>
+                <p class="conta-disc-resposta-texto">{{ d.resposta_usuario }}</p>
+              </details>
+              {% endif %}
               <p><strong>Síntese da banca:</strong> {{ d.correcao.sintese_geral }}</p>
               <ul class="conta-disc-espelho">
                 {% for it in d.correcao['itens'] %}
                 <li>
-                  <strong>[{{ it.codigo }}] {{ it.nota_item }} / {{ it.peso }} pts ({{ it.atendido }})</strong> — {{ it.criterio }}
+                  {% set rot_atendido = {'integral': 'atendido', 'parcial': 'atendido em parte', 'nao_atendido': 'não atendido'} %}
+                  <strong>[{{ it.codigo }}] {{ it.nota_item }} / {{ it.peso }} pts ({{ rot_atendido.get(it.atendido, it.atendido) }})</strong> — {{ it.criterio }}
                   <p class="conta-item-meta">{{ it.comentario }}</p>
                   {% if it.fundamento_oficial %}<p>Fundamento indicado no espelho · {{ it.fundamento_oficial }}</p>{% endif %}
                 </li>

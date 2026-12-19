@@ -30,6 +30,7 @@ from .modelos import (
     SessaoTutorIA,
     Usuario,
     agora_utc_iso,
+    aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
     parse_iso_utc,
 )
@@ -214,6 +215,10 @@ class RepositorioContas(Protocol):
     def listar_erros_treino(self, uid: str) -> list[ErroTreino]: ...
     def salvar_erro_treino(self, uid: str, erro: ErroTreino) -> ErroTreino: ...
     def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino: ...
+    def atualizar_erro_treino(
+        self, uid: str, erro_id: str, alteracoes: dict[str, Any]
+    ) -> ErroTreino: ...
+    def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]: ...
 
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA: ...
     def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]: ...
@@ -970,16 +975,28 @@ class RepositorioMemoria:
             return copy.deepcopy(mapa.setdefault(erro.id, copy.deepcopy(erro)))
 
     def atualizar_status_erro_treino(self, uid: str, erro_id: str, status: str) -> ErroTreino:
+        return self.atualizar_erro_treino(uid, erro_id, {'status': status})
+
+    def atualizar_erro_treino(
+        self, uid: str, erro_id: str, alteracoes: dict[str, Any]
+    ) -> ErroTreino:
         with self._lock:
             mapa = self._erros_treino.get(uid, {})
             atual = mapa.get(erro_id)
             if atual is None:
                 raise RecursoNaoEncontradoError('Registro de erro não encontrado.')
-            if status not in {'pendente', 'revisado'}:
-                raise ValueError(f"Status inválido: '{status}'.")
-            atual.status = status
-            atual.revisado_em = agora_utc_iso() if status == 'revisado' else None
-            return copy.deepcopy(atual)
+            novo = aplicar_alteracoes_erro(atual, alteracoes)
+            mapa[erro_id] = copy.deepcopy(novo)
+            return novo
+
+    def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]:
+        with self._lock:
+            cards = self._flashcards.get(uid, {}).values()
+            erros = self._erros_treino.get(uid, {}).values()
+            return {
+                'flashcards': sum(1 for c in cards if c.proxima_revisao_em <= hoje_iso),
+                'erros': sum(1 for e in erros if e.devido_em(hoje_iso)),
+            }
 
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
         with self._lock:

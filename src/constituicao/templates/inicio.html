@@ -152,7 +152,7 @@
         <a href="{{ url_for('ver_titulo', slug=s.id) }}" class="capa-card-titulo">
           <span class="capa-card-rotulo">{{ s.rotulo }}</span>
           <span class="capa-card-meta">
-            {% if s.faixa %}{{ s.faixa }} · {% endif %}{{ s.total_julgados }} decisões do STF
+            {% if s.faixa %}{{ s.faixa }} · {% endif %}{{ s.total_julgados }} {{ 'decisão' if s.total_julgados == 1 else 'decisões' }} do STF
           </span>
         </a>
         {% endfor %}
@@ -170,7 +170,7 @@
         <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.slug) }}" class="capa-card-disp">
           <div class="capa-card-disp-topo">
             <strong>{{ d.rotulo_completo }}</strong>
-            <span class="badge-cat{{ ' vinc' if d.total_vinculantes > 0 else '' }}">{{ d.total_julgados }} julgados</span>
+            <span class="badge-cat{{ ' vinc' if d.total_vinculantes > 0 else '' }}">{{ d.total_julgados }} {{ 'julgado' if d.total_julgados == 1 else 'julgados' }}</span>
           </div>
           <p>{{ d.texto }}</p>
         </a>
