@@ -72,6 +72,11 @@
       estadoConta.ehPro = Boolean(dados.direitos && dados.direitos.eh_pro);
       estadoConta.usoIa = dados.uso_ia || null;
       injetarLinkContaTopo();
+      document.dispatchEvent(
+        new CustomEvent('cf:conta-carregada', {
+          detail: { autenticado: estadoConta.autenticado, authHabilitado: estadoConta.authHabilitado },
+        })
+      );
       if (!arvore) return;
 
       if (estadoConta.autenticado) {

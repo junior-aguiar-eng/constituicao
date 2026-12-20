@@ -1118,6 +1118,13 @@
           linkContinuar.href = `/titulo/${encodeURIComponent(ultimo)}`;
           linkContinuar.textContent = `Continuar em ${mapa[ultimo]} →`;
           linkContinuar.hidden = false;
+          // Quem já leu algo tem "Continuar" como ação principal; "Começar" vira secundária.
+          const linkComecar = document.getElementById('link-comecar-leitura');
+          if (linkComecar) {
+            linkComecar.className = 'btn-titulo-anterior';
+            linkContinuar.className = 'btn-proximo-titulo';
+            linkContinuar.after(linkComecar);
+          }
         }
       } catch { /* noop */ }
     }

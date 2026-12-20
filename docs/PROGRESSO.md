@@ -350,6 +350,36 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   os métodos novos têm teste com dublês; a consulta `proxima_revisao_em <= hoje` usa índice
   de campo único, criado automaticamente.
 
+## Capa como tela de aplicação em 20/12/2026
+
+- Base `main` `33e3b5d`. Etapas 1, 2 e 3 do redesenho da capa (`/`).
+- **Etapa 1 (defeitos):** a busca da capa herdava `max-width: 17.5rem` de `.busca-topo` e
+  aparecia com cerca de 280 px; "Continuar de onde parou" ficava sempre visível porque
+  `.btn-titulo-anterior` sobrescrevia `[hidden]`; abaixo de 980 px a navegação sumia sem
+  substituto (agora vira faixa rolável, só na capa, via `body.pg-capa`); rótulo da
+  estatística corrigido para "vínculos norma–precedente".
+- **Etapa 2 (hero):** container de 78 para 90rem; hero em duas colunas a partir de 1100 px,
+  com a prévia interativa (Art. 1º, III + SV 11 + questão C/E) na coluna antes vazia. Busca
+  em largura plena com chips de exemplo, números da base em linha discreta, texto da SV
+  recolhido em três linhas com "Ler na íntegra" e resumo da IA exibido após a resposta.
+  Com leitura salva, "Continuar em …" vira a ação principal.
+- Validação local: Ruff, 204 testes, `validar_navegador.py` e `validar_estudo.py` em 1440,
+  768 e 360 px, mais roteiros de interação (chips, expandir, feedback, troca do CTA) e de
+  usuário logado com novidade aprovada (painel "Hoje", sem erro de console nem overflow).
+- **Etapa 3 (painel):** abaixo do hero, faixa de três colunas (duas a 768 px, uma no celular):
+  "Mapa da Constituição" com barra de densidade de decisões por título (níveis de 10% em
+  `data-nivel`, porque a CSP proíbe `style` inline), "Novidades do STF" com as cinco últimas
+  aprovações de `listar_atualizacoes_editoriais` e "Mais densos em jurisprudência" com
+  atalhos para SV e RG. Substitui as grades "Navegue por Título" e "Dispositivos mais densos".
+- **Painel "Hoje":** novo `GET /api/conta/hoje` (somente leitura, `Cache-Control: private,
+  no-store`) com erros devidos, flashcards vencidos e meta diária. `conta_leitor.js` emite
+  `cf:conta-carregada` após `/api/conta/me`; `capa_previa.js` busca o resumo só se o usuário
+  estiver autenticado, troca a prévia pelo painel e rebaixa o botão do hero a secundário.
+  Em coluna única o painel vem antes da apresentação. A capa segue pública, sem cookie e
+  sem dado pessoal no HTML. Firestore real não exercitado: o endpoint reaproveita
+  `resumir_fila_revisao`, já coberto por dublês.
+- CI do PR #49 falhou no Ruff (RUF001, travessão literal em `tests/test_web.py`); corrigido.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.

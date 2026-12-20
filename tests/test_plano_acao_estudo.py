@@ -214,6 +214,25 @@ class RotasPlanoAcaoTest(unittest.TestCase):
         self.assertIn('questão errada para refazer', pagina)
         self.assertIn('Começar pelos erros', pagina)
 
+    def test_api_hoje_da_capa_exige_login_e_resume_a_fila(self) -> None:
+        self.assertEqual(self.client.get('/api/conta/hoje').status_code, 401)
+        csrf = self._autenticar(uid='u-capa', email='capa@teste.com')
+        r = self.client.get('/api/conta/hoje')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('no-store', r.headers['Cache-Control'])
+        dados = r.get_json()
+        self.assertEqual(dados['erros'], 0)
+        self.assertEqual(dados['flashcards'], 0)
+        self.assertFalse(dados['meta_atingida'])
+        self.assertGreater(dados['meta_minutos'], 0)
+        self._responder(csrf, tentativa_id='t-capa')
+        self.assertEqual(self.client.get('/api/conta/hoje').get_json()['erros'], 1)
+        # A capa continua pública e sem dado pessoal no HTML.
+        capa = self.client.get('/')
+        self.assertNotIn('Set-Cookie', capa.headers)
+        self.assertIn('id="capa-hoje"', capa.get_data(as_text=True))
+        self.assertNotIn('capa@teste.com', capa.get_data(as_text=True))
+
 
 class RepositorioFirestorePlanoAcaoTest(unittest.TestCase):
     def _repo(self):

@@ -30,7 +30,7 @@
   <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
   {% endfor %}
 </head>
-<body>
+<body class="pg-capa">
   <a class="pular" href="#conteudo-capa">Ir para o conteúdo principal</a>
 
   <header class="topo">
@@ -50,60 +50,64 @@
 
   <main class="capa-wrap" id="conteudo-capa" tabindex="-1">
     <section class="capa-hero" aria-labelledby="capa-titulo">
-      <p class="leitor-kicker">Constituição Federal de 1988 · Dados Públicos Oficiais do STF</p>
-      <h1 id="capa-titulo">Estude a Constituição de 1988 com linhas do tempo jurisprudenciais do STF</h1>
-      <p class="capa-sub">
-        Cada artigo, parágrafo, inciso e alínea com precedentes oficiais do Supremo Tribunal Federal
-        organizados cronologicamente logo abaixo da norma — sem poluição visual e sem doutrina comercial.
-      </p>
+      <div class="capa-hero-principal">
+        <p class="leitor-kicker">Constituição Federal de 1988 · Dados Públicos Oficiais do STF</p>
+        <h1 id="capa-titulo">Estude a Constituição de 1988 com linhas do tempo jurisprudenciais do STF</h1>
+        <p class="capa-sub">
+          Cada artigo, parágrafo, inciso e alínea com precedentes oficiais do Supremo Tribunal Federal
+          organizados cronologicamente logo abaixo da norma — sem poluição visual e sem doutrina comercial.
+        </p>
 
-      <div class="capa-busca-box">
-        <div class="busca-topo busca-capa">
-          <span class="lupa" aria-hidden="true">⌕</span>
-          <input id="busca-global" type="search" placeholder="Buscar artigo, inciso, ADI, Tema RG ou Súmula Vinculante…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência do STF">
-          <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
-          <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
-          <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+        <div class="capa-busca-box">
+          <div class="busca-topo busca-capa">
+            <span class="lupa" aria-hidden="true">⌕</span>
+            <input id="busca-global" type="search" placeholder="Buscar artigo, inciso, ADI, Tema RG ou Súmula Vinculante…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência do STF">
+            <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
+            <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
+            <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+          </div>
+          <div class="capa-busca-exemplos" role="group" aria-label="Exemplos de busca">
+            <span class="capa-busca-exemplos-rotulo">Experimente:</span>
+            <button type="button" class="capa-chip" data-busca-exemplo="Art. 5º">Art. 5º</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="dignidade da pessoa humana">dignidade da pessoa humana</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="ADPF">ADPF</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="Súmula Vinculante 11">Súmula Vinculante 11</button>
+          </div>
         </div>
+
+        <div class="capa-acoes">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo" id="link-comecar-leitura">Começar leitura pelo Título I →</a>
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
+        </div>
+
+        {%- macro milhar(n) -%}{{ '{:,}'.format(n).replace(',', '.') }}{%- endmacro %}
+        <dl class="capa-stats" aria-label="Números da base oficial">
+          <div><dt>{{ 'seção da CF/88' if stats.secoes == 1 else 'seções da CF/88' }}</dt><dd>{{ milhar(stats.secoes) }}</dd></div>
+          <div><dt>{{ 'dispositivo catalogado' if stats.dispositivos == 1 else 'dispositivos catalogados' }}</dt><dd>{{ milhar(stats.dispositivos) }}</dd></div>
+          <div><dt>{{ 'precedente do STF' if stats.julgados == 1 else 'precedentes do STF' }}</dt><dd>{{ milhar(stats.julgados) }}</dd></div>
+          <div><dt>{{ 'vínculo norma–precedente' if stats.vinculos == 1 else 'vínculos norma–precedente' }}</dt><dd>{{ milhar(stats.vinculos) }}</dd></div>
+        </dl>
       </div>
 
-      <div class="capa-acoes">
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Começar leitura pelo Título I →</a>
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
-        <a href="{{ url_for('indice_sumulas_vinculantes') }}" class="btn-titulo-anterior">Súmulas Vinculantes</a>
-        <a href="{{ url_for('indice_repercussao_geral') }}" class="btn-titulo-anterior">Repercussão Geral</a>
-      </div>
+      <div class="capa-hero-lateral">
+      <section class="capa-hoje" id="capa-hoje" aria-labelledby="titulo-capa-hoje" hidden>
+        <p class="leitor-kicker">Plano de hoje</p>
+        <h2 id="titulo-capa-hoje" data-hoje="titulo">Sua próxima sessão de estudo</h2>
+        <ol class="capa-hoje-lista">
+          <li data-hoje-item="erros"><a href="{{ url_for('pagina_conta_erros') }}?fila=hoje"><strong data-hoje="erros">0</strong> <span data-hoje="erros-rotulo">questões erradas para refazer</span></a></li>
+          <li data-hoje-item="flashcards"><a href="{{ url_for('pagina_conta_flashcards') }}"><strong data-hoje="flashcards">0</strong> <span data-hoje="flashcards-rotulo">flashcards para revisar</span></a></li>
+          <li data-hoje-item="meta"><a href="{{ url_for('pagina_conta_visao_geral') }}#ritmo-estudo"><strong data-hoje="meta">0 de 30 min</strong> <span data-hoje="meta-rotulo">da meta diária de leitura</span></a></li>
+        </ol>
+        <div class="capa-hoje-barra" aria-hidden="true"><span data-hoje="barra"></span></div>
+        <a class="btn-proximo-titulo capa-hoje-comecar" data-hoje="comecar" href="{{ url_for('pagina_conta_visao_geral') }}">Abrir minha conta →</a>
+      </section>
 
-      <dl class="capa-stats" aria-label="Números da base oficial">
-        <div>
-          <dt>Seções da CF/88</dt>
-          <dd>{{ stats.secoes }}</dd>
+      <aside class="capa-previa" aria-labelledby="sec-previa-interativa">
+        <div class="capa-previa-topo">
+          <p class="leitor-kicker">Experimente sem login</p>
+          <h2 id="sec-previa-interativa">Lei seca, STF e revisão ativa no mesmo lugar</h2>
         </div>
-        <div>
-          <dt>Dispositivos catalogados</dt>
-          <dd>{{ stats.dispositivos }}</dd>
-        </div>
-        <div>
-          <dt>Precedentes do STF</dt>
-          <dd>{{ stats.julgados }}</dd>
-        </div>
-        <div>
-          <dt>Vínculos por dispositivo</dt>
-          <dd>{{ stats.vinculos }}</dd>
-        </div>
-      </dl>
-    </section>
 
-    <section class="capa-bloco capa-previa" aria-labelledby="sec-previa-interativa">
-      <div class="capa-bloco-topo">
-        <div>
-          <p class="leitor-kicker">Experimente sem login · Lei Seca + STF + Revisão Ativa</p>
-          <h2 id="sec-previa-interativa">Veja como funciona no estudo para concursos</h2>
-        </div>
-        <a href="{{ url_for('ver_dispositivo', slug_dispositivo='art-1-inc-iii') }}" class="btn-acao-discreta">Abrir Art. 1º, III completo →</a>
-      </div>
-
-      <div class="capa-previa-grid">
         <article class="capa-previa-norma">
           <p class="capa-previa-rotulo">CF/88 · Art. 1º, inciso III</p>
           <blockquote class="capa-previa-texto">
@@ -111,13 +115,10 @@
           </blockquote>
           <div class="capa-previa-sv">
             <span class="badge-cat vinc">Súmula Vinculante 11 · STF</span>
-            <p>
+            <p class="capa-previa-sv-texto" id="capa-previa-sv-texto">
               Só é lícito o uso de algemas em casos de resistência e de fundado receio de fuga ou de perigo à integridade física própria ou alheia, por parte do preso ou de terceiros, justificada a excepcionalidade por escrito, sob pena de responsabilidade disciplinar, civil e penal do agente ou da autoridade e de nulidade da prisão ou do ato processual a que se refere.
             </p>
-          </div>
-          <div class="capa-previa-ia">
-            <span class="badge-cat ia-desbloqueada">IA · Auxiliar · Prévia</span>
-            <p><strong>Em poucas palavras:</strong> O uso de algemas é exceção e depende de justificativa escrita baseada em resistência, receio concreto de fuga ou perigo físico; o descumprimento pode anular o ato e responsabilizar o agente.</p>
+            <button type="button" class="capa-previa-expandir" aria-controls="capa-previa-sv-texto" aria-expanded="false">Ler na íntegra</button>
           </div>
         </article>
 
@@ -137,47 +138,89 @@
             <p class="capa-previa-fb-texto">
               A <strong>Súmula Vinculante 11</strong> exige justificativa <strong>por escrito</strong> e comprovação concreta de resistência, fundado receio de fuga ou perigo à integridade física — a gravidade abstrata do delito não autoriza algemas automaticamente.
             </p>
+            <div class="capa-previa-ia">
+              <span class="badge-cat ia-desbloqueada">IA · Auxiliar · Prévia</span>
+              <p><strong>Em poucas palavras:</strong> O uso de algemas é exceção e depende de justificativa escrita baseada em resistência, receio concreto de fuga ou perigo físico; o descumprimento pode anular o ato e responsabilizar o agente.</p>
+            </div>
           </div>
         </article>
+
+        <a href="{{ url_for('ver_dispositivo', slug_dispositivo='art-1-inc-iii') }}" class="capa-previa-link">Abrir Art. 1º, III com a linha do tempo completa →</a>
+      </aside>
       </div>
     </section>
 
-    <section class="capa-bloco" aria-labelledby="sec-titulos">
-      <div class="capa-bloco-topo">
-        <h2 id="sec-titulos">Navegue por Título da Constituição</h2>
-        <span class="capa-bloco-nota">Leitura focada: um título por vez em cena</span>
-      </div>
-      <div class="capa-grade-titulos">
-        {% for s in secoes %}
-        <a href="{{ url_for('ver_titulo', slug=s.id) }}" class="capa-card-titulo">
-          <span class="capa-card-rotulo">{{ s.rotulo }}</span>
-          <span class="capa-card-meta">
-            {% if s.faixa %}{{ s.faixa }} · {% endif %}{{ s.total_julgados }} {{ 'decisão' if s.total_julgados == 1 else 'decisões' }} do STF
-          </span>
-        </a>
-        {% endfor %}
-      </div>
-    </section>
+    <div class="capa-painel">
+      <section class="capa-coluna capa-mapa" aria-labelledby="sec-titulos">
+        <div class="capa-coluna-topo">
+          <h2 id="sec-titulos">Mapa da Constituição</h2>
+          <span class="capa-bloco-nota">Barra = volume de decisões do STF</span>
+        </div>
+        {%- set max_julgados = (secoes | map(attribute='total_julgados') | max) if secoes else 0 %}
+        <ol class="capa-mapa-lista">
+          {% for s in secoes %}
+          {%- set nivel = ((s.total_julgados * 10 / max_julgados) | round(0, 'ceil') | int) if max_julgados else 0 %}
+          <li>
+            <a href="{{ url_for('ver_titulo', slug=s.id) }}" class="capa-mapa-item">
+              <span class="capa-mapa-rotulo">{{ s.rotulo }}</span>
+              <span class="capa-mapa-meta">{% if s.faixa %}{{ s.faixa }} · {% endif %}{{ s.total_julgados }} {{ 'decisão' if s.total_julgados == 1 else 'decisões' }}</span>
+              <span class="capa-mapa-barra" aria-hidden="true"><span data-nivel="{{ nivel }}"></span></span>
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
 
-    {% if destaques %}
-    <section class="capa-bloco" aria-labelledby="sec-destaques">
-      <div class="capa-bloco-topo">
-        <h2 id="sec-destaques">Dispositivos mais densos em jurisprudência</h2>
-        <span class="capa-bloco-nota">Acesso direto à linha do tempo inline</span>
-      </div>
-      <div class="capa-grade-destaques">
-        {% for d in destaques %}
-        <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.slug) }}" class="capa-card-disp">
-          <div class="capa-card-disp-topo">
-            <strong>{{ d.rotulo_completo }}</strong>
-            <span class="badge-cat{{ ' vinc' if d.total_vinculantes > 0 else '' }}">{{ d.total_julgados }} {{ 'julgado' if d.total_julgados == 1 else 'julgados' }}</span>
-          </div>
-          <p>{{ d.texto }}</p>
-        </a>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
+      <section class="capa-coluna capa-novidades" aria-labelledby="sec-novidades">
+        <div class="capa-coluna-topo">
+          <h2 id="sec-novidades">Novidades do STF</h2>
+          <a href="{{ url_for('pagina_atualizacoes') }}" class="capa-coluna-link">Ver todas →</a>
+        </div>
+        {% if novidades %}
+        <ol class="capa-novidades-lista">
+          {% for at in novidades %}
+          <li class="capa-novidade">
+            <div class="capa-novidade-topo">
+              <span class="badge-cat vinc">{{ at.categoria }}</span>
+              <time datetime="{{ (at.realizada_em or '')[:10] }}">{{ at.data_br }}</time>
+            </div>
+            <p class="capa-novidade-titulo">{{ at.titulo }}</p>
+            {% if at.dispositivo_slug %}
+            <a href="/cf/{{ at.dispositivo_slug }}{% if at.julgado_id %}?julgado={{ at.julgado_id }}{% endif %}">{{ at.dispositivo_rotulo }}{% if at.secao_rotulo %} · {{ at.secao_rotulo }}{% endif %} →</a>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="capa-novidades-vazio">
+          Base sincronizada com o acervo oficial do STF. As decisões aprovadas na revisão humana semanal
+          aparecem aqui, já vinculadas ao dispositivo da CF/88.
+        </p>
+        {% endif %}
+      </section>
+
+      <section class="capa-coluna capa-atalhos" aria-labelledby="sec-destaques">
+        <div class="capa-coluna-topo">
+          <h2 id="sec-destaques">Mais densos em jurisprudência</h2>
+        </div>
+        {% if destaques %}
+        <ol class="capa-densos-lista">
+          {% for d in destaques %}
+          <li>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=d.slug) }}" class="capa-denso">
+              <span class="capa-denso-rotulo">{{ d.rotulo_completo }}</span>
+              <span class="badge-cat{{ ' vinc' if d.total_vinculantes > 0 else '' }}">{{ d.total_julgados }} {{ 'julgado' if d.total_julgados == 1 else 'julgados' }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        <nav class="capa-atalhos-lista" aria-label="Índices de jurisprudência">
+          <a href="{{ url_for('indice_sumulas_vinculantes') }}" class="btn-titulo-anterior">Súmulas Vinculantes →</a>
+          <a href="{{ url_for('indice_repercussao_geral') }}" class="btn-titulo-anterior">Temas de Repercussão Geral →</a>
+        </nav>
+      </section>
+    </div>
 
     <section class="capa-radar" aria-labelledby="sec-radar">
       <div>

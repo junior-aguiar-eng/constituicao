@@ -743,6 +743,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         secoes = listar_secoes(caminho_banco=db_path())
         stats = obter_estatisticas_gerais(caminho_banco=db_path())
         destaques = listar_dispositivos_destaque(limite=6, caminho_banco=db_path())
+        novidades = listar_atualizacoes_editoriais(limite=5, caminho_banco=db_path())
         base = base_url_publica()
         canonical_url = f'{base}/'
         og_image_url = f'{base}{asset_url("img/og-card.png")}'
@@ -770,6 +771,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 secoes=secoes,
                 stats=stats,
                 destaques=destaques,
+                novidades=novidades,
                 newsletter_action=newsletter_segura,
                 estado_inicial=estado_inicial,
                 canonical_url=canonical_url,
