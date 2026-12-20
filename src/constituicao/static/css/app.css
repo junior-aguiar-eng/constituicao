@@ -912,58 +912,117 @@ h1, h2, h3, h4, p { margin: 0; }
 .capa-stats dt { order: 2; font-size: .82rem; color: var(--sutil); }
 .capa-stats dd { order: 1; margin: 0; font: 650 1.02rem/1.2 var(--sans); font-variant-numeric: tabular-nums; color: var(--verde-escuro); }
 
-.capa-bloco { display: grid; gap: .9rem; }
-.capa-bloco-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; }
-.capa-bloco h2 { font: 500 1.35rem/1.22 var(--serif); color: var(--texto); }
-.capa-bloco-nota { font-size: .8rem; color: var(--sutil); }
-.capa-grade-titulos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
-  gap: .75rem;
-}
-.capa-card-titulo {
-  display: grid;
-  gap: .3rem;
-  padding: .9rem 1.05rem;
-  background: var(--papel);
-  border: 1px solid var(--linha);
-  border-radius: .65rem;
-  text-decoration: none;
-  color: var(--texto);
-  transition: border-color .14s ease, background-color .14s ease;
-}
-.capa-card-titulo { transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
-.capa-card-titulo:hover { background: var(--menta); border-color: var(--verde); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 76, 58, 0.07); }
-.capa-card-rotulo { font-size: .92rem; font-weight: 650; color: var(--verde-escuro); line-height: 1.32; }
-.capa-card-meta { font-size: .78rem; color: var(--suave); }
+.capa-bloco-nota { font-size: .78rem; color: var(--sutil); }
 
-.capa-grade-destaques {
+/* Faixa de três colunas abaixo do hero */
+.capa-painel {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
-  gap: .75rem;
+  gap: 1rem;
+  align-items: start;
 }
-.capa-card-disp {
+@media (min-width: 760px) {
+  .capa-painel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capa-atalhos { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .capa-painel { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, .9fr); }
+  .capa-atalhos { grid-column: auto; }
+}
+.capa-coluna {
   display: grid;
-  gap: .45rem;
-  padding: .95rem 1.05rem;
+  gap: .8rem;
+  align-content: start;
+  padding: 1.1rem 1.15rem 1.2rem;
   background: var(--papel);
   border: 1px solid var(--linha);
-  border-radius: .65rem;
+  border-radius: .8rem;
+  min-width: 0;
+}
+.capa-coluna-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; }
+.capa-coluna h2 { font: 500 1.18rem/1.25 var(--serif); color: var(--texto); }
+.capa-coluna-link { font-size: .82rem; font-weight: 600; }
+.capa-mapa-lista, .capa-novidades-lista, .capa-densos-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.capa-mapa-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .2rem .8rem;
+  padding: .55rem .5rem;
+  margin-inline: -.5rem;
+  border-radius: .5rem;
   text-decoration: none;
   color: var(--texto);
-  transition: border-color .14s ease, background-color .14s ease;
 }
-.capa-card-disp:hover { background: var(--papel-suave); border-color: var(--verde); }
-.capa-card-disp-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
-.capa-card-disp strong { font-size: .9rem; color: var(--verde-escuro); }
-.capa-card-disp p {
-  font-size: .84rem;
-  color: var(--suave);
-  line-height: 1.48;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.capa-mapa-item:hover { background: var(--menta); }
+.capa-mapa-rotulo { font-size: .88rem; font-weight: 600; color: var(--verde-escuro); line-height: 1.3; }
+.capa-mapa-meta { font-size: .74rem; color: var(--sutil); white-space: nowrap; align-self: baseline; font-variant-numeric: tabular-nums; }
+.capa-mapa-barra { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--linha); overflow: hidden; }
+.capa-mapa-barra > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--verde); }
+/* Níveis de 10% (a CSP proíbe style inline): arredondado para cima, então todo título com decisões aparece */
+.capa-mapa-barra > span[data-nivel="1"] { width: 10%; }
+.capa-mapa-barra > span[data-nivel="2"] { width: 20%; }
+.capa-mapa-barra > span[data-nivel="3"] { width: 30%; }
+.capa-mapa-barra > span[data-nivel="4"] { width: 40%; }
+.capa-mapa-barra > span[data-nivel="5"] { width: 50%; }
+.capa-mapa-barra > span[data-nivel="6"] { width: 60%; }
+.capa-mapa-barra > span[data-nivel="7"] { width: 70%; }
+.capa-mapa-barra > span[data-nivel="8"] { width: 80%; }
+.capa-mapa-barra > span[data-nivel="9"] { width: 90%; }
+.capa-mapa-barra > span[data-nivel="10"] { width: 100%; }
+.capa-mapa-lista li + li, .capa-novidades-lista li + li, .capa-densos-lista li + li { border-top: 1px solid var(--linha); }
+.capa-novidade { display: grid; gap: .3rem; padding: .7rem 0; font-size: .84rem; }
+.capa-novidade:first-child { padding-top: .1rem; }
+.capa-novidade-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; }
+.capa-novidade-topo time { font-size: .74rem; color: var(--sutil); font-variant-numeric: tabular-nums; }
+.capa-novidade-titulo { font-weight: 600; color: var(--texto); line-height: 1.35; }
+.capa-novidade a { font-size: .8rem; font-weight: 600; }
+.capa-novidades-vazio { font-size: .86rem; line-height: 1.55; color: var(--suave); }
+.capa-denso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .55rem .5rem;
+  margin-inline: -.5rem;
+  border-radius: .5rem;
+  text-decoration: none;
+}
+.capa-denso:hover { background: var(--menta); }
+.capa-denso-rotulo { font-size: .86rem; font-weight: 600; color: var(--verde-escuro); min-width: 0; }
+.capa-denso .badge-cat { flex-shrink: 0; }
+.capa-atalhos-lista { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .35rem; }
+
+/* Painel "Hoje" (usuário logado), hidratado no cliente */
+.capa-hero-lateral { display: grid; gap: 1rem; min-width: 0; }
+.capa-hoje {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--ocre);
+  border-radius: .8rem;
+  background: var(--papel);
+}
+.capa-hoje[hidden] { display: none; }
+.capa-hoje h2 { margin-top: -.3rem; font: 500 1.2rem/1.25 var(--serif); color: var(--texto); }
+.capa-hoje-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.capa-hoje-lista li + li { border-top: 1px solid var(--linha); }
+.capa-hoje-lista a { display: flex; align-items: baseline; gap: .45rem; padding: .55rem 0; font-size: .9rem; color: var(--suave); text-decoration: none; }
+.capa-hoje-lista a:hover { color: var(--verde-escuro); }
+.capa-hoje-lista strong { font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
+.capa-hoje-lista li[data-pendente="sim"] strong { color: var(--terracota); }
+.capa-hoje-lista li[data-pendente="nao"] strong { color: var(--verde-escuro); }
+.capa-hoje-barra { height: 6px; border-radius: 6px; background: var(--linha); overflow: hidden; }
+.capa-hoje-barra > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--verde); transition: width .3s ease; }
+.capa-hoje-comecar { justify-self: start; }
+.capa-previa[hidden] { display: none; }
+/* Em coluna única, o usuário logado vê o plano de hoje antes da apresentação */
+@media (max-width: 1099px) {
+  .capa-hero:has(.capa-hoje:not([hidden])) .capa-hero-lateral { order: -1; }
+}
+@media (max-width: 400px) {
+  .pg-capa .barra > .nav-conta-link { height: 2rem; padding: 0 .55rem; font-size: .8rem; }
+  .pg-capa .barra { column-gap: .5rem; }
+  .pg-capa .marca-nome { font-size: .95rem; }
 }
 
 .capa-radar {

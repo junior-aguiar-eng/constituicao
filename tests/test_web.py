@@ -383,6 +383,14 @@ class WebAppSinteticoTest(unittest.TestCase):
         self.assertNotIn('Vínculos por dispositivo', html)
         css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
         self.assertIn('.btn-titulo-anterior[hidden]', css)
+        # Faixa de três colunas: mapa com barras sem style inline (CSP), novidades e atalhos.
+        painel = html[html.index('class="capa-painel"') : html.index('class="capa-radar"')]
+        self.assertIn('id="sec-novidades"', painel)
+        self.assertIn('id="sec-destaques"', painel)
+        self.assertIn('data-nivel="10"', painel)
+        self.assertNotIn('style=', painel)
+        self.assertIn('id="capa-hoje"', hero)
+        self.assertIn('id="capa-hoje" aria-labelledby="titulo-capa-hoje" hidden', hero)
 
     def test_capa_editorial_raiz_newsletter_e_analytics_csp(self):
         app_growth = criar_app(

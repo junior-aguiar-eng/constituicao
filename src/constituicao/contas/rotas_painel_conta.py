@@ -635,6 +635,31 @@ def registrar_rotas_painel_conta(
         )
         return jsonify(ritmo), 200
 
+    @app.get('/api/conta/hoje')
+    def api_conta_hoje() -> tuple[Response, int]:
+        """Resumo do plano de hoje para o painel da capa (somente leitura, sem cache)."""
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, _, repo = ctx
+        fila = repo.resumir_fila_revisao(usuario.uid, data_hoje_iso())
+        ritmo = calcular_ritmo_estudo(
+            repo.listar_estudo_diario(usuario.uid, limite_dias=35),
+            meta_diaria_minutos=usuario.meta_diaria_minutos,
+            meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
+        resposta = jsonify(
+            {
+                'erros': int(fila.get('erros', 0)),
+                'flashcards': int(fila.get('flashcards', 0)),
+                'minutos_hoje': int(ritmo['hoje']['minutos_estudados']),
+                'meta_minutos': int(ritmo['meta']['meta_diaria_minutos']),
+                'meta_atingida': bool(ritmo['hoje']['meta_atingida']),
+            }
+        )
+        resposta.headers['Cache-Control'] = 'private, no-store'
+        return resposta, 200
+
     @app.put('/api/conta/meta-estudo')
     def api_conta_meta_estudo() -> tuple[Response, int]:
         ctx = _carregar_contexto_autenticado()
