@@ -1,6 +1,27 @@
 (() => {
   'use strict';
 
+  // Chips de exemplo: preenchem a busca da capa e disparam o mesmo fluxo da digitação.
+  const busca = document.getElementById('busca-global');
+  document.querySelectorAll('[data-busca-exemplo]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!busca) return;
+      busca.value = chip.dataset.buscaExemplo || '';
+      busca.focus();
+      busca.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+
+  const btnExpandir = document.querySelector('.capa-previa-expandir');
+  const svTexto = document.getElementById('capa-previa-sv-texto');
+  if (btnExpandir && svTexto) {
+    btnExpandir.addEventListener('click', () => {
+      const aberto = svTexto.classList.toggle('expandido');
+      btnExpandir.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+      btnExpandir.textContent = aberto ? 'Recolher' : 'Ler na íntegra';
+    });
+  }
+
   const box = document.getElementById('capa-previa-questao');
   if (!box) return;
 

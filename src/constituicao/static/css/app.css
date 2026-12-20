@@ -853,7 +853,7 @@ h1, h2, h3, h4, p { margin: 0; }
   border: 0;
 }
 .capa-wrap {
-  max-width: 78rem;
+  max-width: 90rem;
   margin-inline: auto;
   padding: 1.6rem clamp(.9rem, 2vw, 1.5rem) 4rem;
   display: grid;
@@ -864,32 +864,53 @@ h1, h2, h3, h4, p { margin: 0; }
   border: 1px solid var(--linha);
   border-left: 4px solid var(--verde-escuro);
   border-radius: .95rem;
-  padding: clamp(1.65rem, 3.4vw, 2.9rem) clamp(1.35rem, 3.4vw, 3rem);
+  padding: clamp(1.45rem, 3vw, 2.6rem) clamp(1.2rem, 3vw, 2.6rem);
   box-shadow: 0 2px 6px rgba(15, 76, 58, 0.03), 0 12px 30px rgba(15, 76, 58, 0.045);
   display: grid;
-  gap: 1.05rem;
+  gap: clamp(1.5rem, 3vw, 2.75rem);
+  align-items: start;
 }
+@media (min-width: 1100px) {
+  .capa-hero { grid-template-columns: minmax(0, 1.08fr) minmax(24rem, .92fr); }
+}
+.capa-hero-principal { display: grid; gap: 1.05rem; align-content: start; min-width: 0; }
 .capa-hero h1 {
-  font: 500 clamp(1.85rem, 3.4vw, 2.65rem)/1.14 var(--serif);
+  font: 500 clamp(1.85rem, 3.1vw, 2.6rem)/1.14 var(--serif);
   letter-spacing: -.02em;
   color: var(--texto);
-  max-width: 44rem;
+  max-width: 40rem;
 }
-.capa-sub { font-size: 1rem; line-height: 1.6; color: var(--suave); max-width: 46rem; }
-.capa-busca-box { margin-top: .25rem; }
-.busca-capa { width: min(38rem, 100%); max-width: none; flex: none; }
-.busca-capa input { height: 2.65rem; font-size: .94rem; }
+.capa-sub { font-size: 1rem; line-height: 1.6; color: var(--suave); max-width: 40rem; }
+.capa-busca-box { margin-top: .25rem; display: grid; gap: .6rem; }
+.busca-capa { width: 100%; max-width: none; flex: none; order: 0; }
+.busca-capa input { height: 3rem; font-size: 1rem; border-radius: .6rem; }
+.busca-capa .lupa { font-size: 1.05rem; }
+.capa-busca-exemplos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.capa-busca-exemplos-rotulo { font-size: .78rem; color: var(--sutil); margin-right: .1rem; }
+.capa-chip {
+  padding: .28rem .62rem;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--papel-suave);
+  color: var(--suave);
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+.capa-chip:hover, .capa-chip:focus-visible { background: var(--menta); border-color: var(--verde); color: var(--verde-escuro); }
 .capa-acoes { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .2rem; }
 .capa-stats {
-  margin: .65rem 0 0;
-  padding-top: 1.1rem;
+  margin: .35rem 0 0;
+  padding-top: 1rem;
   border-top: 1px solid var(--linha);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: .75rem 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.35rem;
 }
-.capa-stats dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sutil); }
-.capa-stats dd { margin: .12rem 0 0; font: 600 1.35rem/1.15 var(--sans); font-variant-numeric: tabular-nums; color: var(--verde-escuro); }
+.capa-stats > div { display: flex; align-items: baseline; gap: .32rem; }
+.capa-stats dt { order: 2; font-size: .82rem; color: var(--sutil); }
+.capa-stats dd { order: 1; margin: 0; font: 650 1.02rem/1.2 var(--sans); font-variant-numeric: tabular-nums; color: var(--verde-escuro); }
 
 .capa-bloco { display: grid; gap: .9rem; }
 .capa-bloco-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; }
@@ -2566,28 +2587,55 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 }
 
 .capa-previa {
-  border: 1px solid var(--linha);
-  border-radius: .85rem;
-  padding: clamp(1rem, 2.2vw, 1.5rem);
-  background: var(--papel);
-  box-shadow: 0 2px 12px rgba(15, 76, 58, .04);
-}
-.capa-previa-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 1.15rem;
-  margin-top: 1rem;
+  gap: .8rem;
+  padding: clamp(.95rem, 1.8vw, 1.25rem);
+  border: 1px solid var(--linha);
+  border-radius: .8rem;
+  background: var(--papel-suave);
+  min-width: 0;
 }
+.capa-previa-topo h2 { margin-top: .2rem; font: 500 1.14rem/1.25 var(--serif); color: var(--texto); }
 .capa-previa-norma,
 .capa-previa-questao {
   display: flex;
   flex-direction: column;
-  gap: .75rem;
-  padding: 1rem 1.05rem;
+  gap: .65rem;
+  padding: .9rem 1rem;
   border: 1px solid var(--linha);
   border-radius: .65rem;
-  background: var(--papel-suave);
+  background: var(--papel);
   min-width: 0;
+}
+.capa-previa-link { font-size: .84rem; font-weight: 600; justify-self: start; }
+.capa-previa-sv-texto {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.capa-previa-sv-texto.expandido { display: block; -webkit-line-clamp: unset; }
+.capa-previa-expandir {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--verde-escuro);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.capa-previa-feedback .capa-previa-ia { margin-top: .6rem; }
+@media (max-width: 680px) {
+  .capa-busca-exemplos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: .1rem; }
+  .capa-busca-exemplos::-webkit-scrollbar { display: none; }
+  .capa-chip, .capa-busca-exemplos-rotulo { flex-shrink: 0; white-space: nowrap; }
+}
+@media (min-width: 1100px) {
+  .capa-hero-principal { align-self: center; }
 }
 .capa-previa-rotulo {
   font-size: .78rem;
@@ -2601,7 +2649,7 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
   padding-left: .85rem;
   border-left: 3px solid var(--verde-escuro);
   font-family: var(--serif);
-  font-size: .98rem;
+  font-size: .95rem;
   line-height: 1.58;
   color: var(--texto);
 }
@@ -2609,9 +2657,9 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 .capa-previa-ia {
   display: grid;
   gap: .35rem;
-  padding: .72rem .82rem;
+  padding: .65rem .78rem;
   border-radius: .5rem;
-  background: var(--papel);
+  background: var(--papel-suave);
   border: 1px solid var(--linha);
   font-size: .86rem;
   line-height: 1.5;
@@ -2739,9 +2787,6 @@ mark.cf-grifo[data-cor="lavanda"] { background-color: #ebe5f5; }
 }
 .conta-trilha-acoes { padding-top: .35rem; }
 
-@media (max-width: 860px) {
-  .capa-previa-grid { grid-template-columns: 1fr; }
-}
 @media (max-width: 680px) {
   .barra-lacunas-acoes { margin-left: 0; width: 100%; }
 }

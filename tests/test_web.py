@@ -370,6 +370,20 @@ class WebAppSinteticoTest(unittest.TestCase):
         js = (RAIZ / 'src/constituicao/static/js/app.js').read_text(encoding='utf-8')
         self.assertIn('formatarCitacaoForense', js)
 
+    def test_capa_hero_em_duas_colunas_com_busca_e_previa(self):
+        html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('class="pg-capa"', html)
+        hero = html[html.index('class="capa-hero"') : html.index('id="sec-titulos"')]
+        self.assertIn('capa-hero-principal', hero)
+        self.assertIn('id="busca-global"', hero)
+        self.assertIn('id="capa-previa-questao"', hero)
+        self.assertIn('data-busca-exemplo="Súmula Vinculante 11"', hero)
+        self.assertIn('id="link-continuar-leitura" hidden', hero)
+        self.assertIn('vínculos norma–precedente', hero)
+        self.assertNotIn('Vínculos por dispositivo', html)
+        css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
+        self.assertIn('.btn-titulo-anterior[hidden]', css)
+
     def test_capa_editorial_raiz_newsletter_e_analytics_csp(self):
         app_growth = criar_app(
             {

@@ -350,6 +350,25 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   os métodos novos têm teste com dublês; a consulta `proxima_revisao_em <= hoje` usa índice
   de campo único, criado automaticamente.
 
+## Capa como tela de aplicação em 20/12/2026
+
+- Base `main` `33e3b5d`. Etapas 1 e 2 de 3 do redesenho da capa (`/`).
+- **Etapa 1 (defeitos):** a busca da capa herdava `max-width: 17.5rem` de `.busca-topo` e
+  aparecia com cerca de 280 px; "Continuar de onde parou" ficava sempre visível porque
+  `.btn-titulo-anterior` sobrescrevia `[hidden]`; abaixo de 980 px a navegação sumia sem
+  substituto (agora vira faixa rolável, só na capa, via `body.pg-capa`); rótulo da
+  estatística corrigido para "vínculos norma–precedente".
+- **Etapa 2 (hero):** container de 78 para 90rem; hero em duas colunas a partir de 1100 px,
+  com a prévia interativa (Art. 1º, III + SV 11 + questão C/E) na coluna antes vazia. Busca
+  em largura plena com chips de exemplo, números da base em linha discreta, texto da SV
+  recolhido em três linhas com "Ler na íntegra" e resumo da IA exibido após a resposta.
+  Com leitura salva, "Continuar em …" vira a ação principal.
+- Validação local: Ruff, 203 testes, `validar_navegador.py` e `validar_estudo.py` em 1440,
+  768 e 360 px, mais roteiro de interação (chips, expandir, feedback, troca do CTA).
+- **Pendente — etapa 3:** faixa de três colunas abaixo do hero (mapa da CF com densidade,
+  novidades do STF via `listar_atualizacoes_editoriais`, atalhos de prova) e painel "Hoje"
+  para o usuário logado na coluna da prévia, hidratado no cliente para não quebrar o cache.
+
 ## Próximo passo
 
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.

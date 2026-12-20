@@ -50,60 +50,51 @@
 
   <main class="capa-wrap" id="conteudo-capa" tabindex="-1">
     <section class="capa-hero" aria-labelledby="capa-titulo">
-      <p class="leitor-kicker">Constituição Federal de 1988 · Dados Públicos Oficiais do STF</p>
-      <h1 id="capa-titulo">Estude a Constituição de 1988 com linhas do tempo jurisprudenciais do STF</h1>
-      <p class="capa-sub">
-        Cada artigo, parágrafo, inciso e alínea com precedentes oficiais do Supremo Tribunal Federal
-        organizados cronologicamente logo abaixo da norma — sem poluição visual e sem doutrina comercial.
-      </p>
+      <div class="capa-hero-principal">
+        <p class="leitor-kicker">Constituição Federal de 1988 · Dados Públicos Oficiais do STF</p>
+        <h1 id="capa-titulo">Estude a Constituição de 1988 com linhas do tempo jurisprudenciais do STF</h1>
+        <p class="capa-sub">
+          Cada artigo, parágrafo, inciso e alínea com precedentes oficiais do Supremo Tribunal Federal
+          organizados cronologicamente logo abaixo da norma — sem poluição visual e sem doutrina comercial.
+        </p>
 
-      <div class="capa-busca-box">
-        <div class="busca-topo busca-capa">
-          <span class="lupa" aria-hidden="true">⌕</span>
-          <input id="busca-global" type="search" placeholder="Buscar artigo, inciso, ADI, Tema RG ou Súmula Vinculante…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência do STF">
-          <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
-          <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
-          <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+        <div class="capa-busca-box">
+          <div class="busca-topo busca-capa">
+            <span class="lupa" aria-hidden="true">⌕</span>
+            <input id="busca-global" type="search" placeholder="Buscar artigo, inciso, ADI, Tema RG ou Súmula Vinculante…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência do STF">
+            <kbd class="atalho" id="atalho-busca" aria-hidden="true">/</kbd>
+            <button type="button" class="btn-limpar-busca" id="btn-limpar-busca" aria-label="Limpar busca" hidden>✕</button>
+            <div class="busca-painel" id="busca-painel" role="region" aria-label="Resultados da busca" hidden></div>
+          </div>
+          <div class="capa-busca-exemplos" role="group" aria-label="Exemplos de busca">
+            <span class="capa-busca-exemplos-rotulo">Experimente:</span>
+            <button type="button" class="capa-chip" data-busca-exemplo="Art. 5º">Art. 5º</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="dignidade da pessoa humana">dignidade da pessoa humana</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="ADPF">ADPF</button>
+            <button type="button" class="capa-chip" data-busca-exemplo="Súmula Vinculante 11">Súmula Vinculante 11</button>
+          </div>
         </div>
+
+        <div class="capa-acoes">
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo" id="link-comecar-leitura">Começar leitura pelo Título I →</a>
+          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
+        </div>
+
+        {%- macro milhar(n) -%}{{ '{:,}'.format(n).replace(',', '.') }}{%- endmacro %}
+        <dl class="capa-stats" aria-label="Números da base oficial">
+          <div><dt>{{ 'seção da CF/88' if stats.secoes == 1 else 'seções da CF/88' }}</dt><dd>{{ milhar(stats.secoes) }}</dd></div>
+          <div><dt>{{ 'dispositivo catalogado' if stats.dispositivos == 1 else 'dispositivos catalogados' }}</dt><dd>{{ milhar(stats.dispositivos) }}</dd></div>
+          <div><dt>{{ 'precedente do STF' if stats.julgados == 1 else 'precedentes do STF' }}</dt><dd>{{ milhar(stats.julgados) }}</dd></div>
+          <div><dt>{{ 'vínculo norma–precedente' if stats.vinculos == 1 else 'vínculos norma–precedente' }}</dt><dd>{{ milhar(stats.vinculos) }}</dd></div>
+        </dl>
       </div>
 
-      <div class="capa-acoes">
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Começar leitura pelo Título I →</a>
-        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
-        <a href="{{ url_for('indice_sumulas_vinculantes') }}" class="btn-titulo-anterior">Súmulas Vinculantes</a>
-        <a href="{{ url_for('indice_repercussao_geral') }}" class="btn-titulo-anterior">Repercussão Geral</a>
-      </div>
+      <aside class="capa-previa" aria-labelledby="sec-previa-interativa">
+        <div class="capa-previa-topo">
+          <p class="leitor-kicker">Experimente sem login</p>
+          <h2 id="sec-previa-interativa">Lei seca, STF e revisão ativa no mesmo lugar</h2>
+        </div>
 
-      <dl class="capa-stats" aria-label="Números da base oficial">
-        <div>
-          <dt>Seções da CF/88</dt>
-          <dd>{{ stats.secoes }}</dd>
-        </div>
-        <div>
-          <dt>Dispositivos catalogados</dt>
-          <dd>{{ stats.dispositivos }}</dd>
-        </div>
-        <div>
-          <dt>Precedentes do STF</dt>
-          <dd>{{ stats.julgados }}</dd>
-        </div>
-        <div>
-          <dt>Vínculos norma–precedente</dt>
-          <dd>{{ stats.vinculos }}</dd>
-        </div>
-      </dl>
-    </section>
-
-    <section class="capa-bloco capa-previa" aria-labelledby="sec-previa-interativa">
-      <div class="capa-bloco-topo">
-        <div>
-          <p class="leitor-kicker">Experimente sem login · Lei Seca + STF + Revisão Ativa</p>
-          <h2 id="sec-previa-interativa">Veja como funciona no estudo para concursos</h2>
-        </div>
-        <a href="{{ url_for('ver_dispositivo', slug_dispositivo='art-1-inc-iii') }}" class="btn-acao-discreta">Abrir Art. 1º, III completo →</a>
-      </div>
-
-      <div class="capa-previa-grid">
         <article class="capa-previa-norma">
           <p class="capa-previa-rotulo">CF/88 · Art. 1º, inciso III</p>
           <blockquote class="capa-previa-texto">
@@ -111,13 +102,10 @@
           </blockquote>
           <div class="capa-previa-sv">
             <span class="badge-cat vinc">Súmula Vinculante 11 · STF</span>
-            <p>
+            <p class="capa-previa-sv-texto" id="capa-previa-sv-texto">
               Só é lícito o uso de algemas em casos de resistência e de fundado receio de fuga ou de perigo à integridade física própria ou alheia, por parte do preso ou de terceiros, justificada a excepcionalidade por escrito, sob pena de responsabilidade disciplinar, civil e penal do agente ou da autoridade e de nulidade da prisão ou do ato processual a que se refere.
             </p>
-          </div>
-          <div class="capa-previa-ia">
-            <span class="badge-cat ia-desbloqueada">IA · Auxiliar · Prévia</span>
-            <p><strong>Em poucas palavras:</strong> O uso de algemas é exceção e depende de justificativa escrita baseada em resistência, receio concreto de fuga ou perigo físico; o descumprimento pode anular o ato e responsabilizar o agente.</p>
+            <button type="button" class="capa-previa-expandir" aria-controls="capa-previa-sv-texto" aria-expanded="false">Ler na íntegra</button>
           </div>
         </article>
 
@@ -137,9 +125,15 @@
             <p class="capa-previa-fb-texto">
               A <strong>Súmula Vinculante 11</strong> exige justificativa <strong>por escrito</strong> e comprovação concreta de resistência, fundado receio de fuga ou perigo à integridade física — a gravidade abstrata do delito não autoriza algemas automaticamente.
             </p>
+            <div class="capa-previa-ia">
+              <span class="badge-cat ia-desbloqueada">IA · Auxiliar · Prévia</span>
+              <p><strong>Em poucas palavras:</strong> O uso de algemas é exceção e depende de justificativa escrita baseada em resistência, receio concreto de fuga ou perigo físico; o descumprimento pode anular o ato e responsabilizar o agente.</p>
+            </div>
           </div>
         </article>
-      </div>
+
+        <a href="{{ url_for('ver_dispositivo', slug_dispositivo='art-1-inc-iii') }}" class="capa-previa-link">Abrir Art. 1º, III com a linha do tempo completa →</a>
+      </aside>
     </section>
 
     <section class="capa-bloco" aria-labelledby="sec-titulos">
