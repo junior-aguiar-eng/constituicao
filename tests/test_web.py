@@ -379,7 +379,7 @@ class WebAppSinteticoTest(unittest.TestCase):
         self.assertIn('id="capa-previa-questao"', hero)
         self.assertIn('data-busca-exemplo="Súmula Vinculante 11"', hero)
         self.assertIn('id="link-continuar-leitura" hidden', hero)
-        self.assertIn('vínculos norma–precedente', hero)
+        self.assertIn('vínculos norma\u2013precedente', hero)
         self.assertNotIn('Vínculos por dispositivo', html)
         css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
         self.assertIn('.btn-titulo-anterior[hidden]', css)
