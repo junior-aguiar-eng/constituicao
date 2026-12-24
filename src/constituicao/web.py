@@ -45,6 +45,7 @@ from .consultas import (
     listar_slugs_para_sitemap,
     listar_sumulas_vinculantes,
     listar_temas_repercussao_geral,
+    numero_sumula_consultado,
     obter_dispositivo_por_slug,
     obter_estatisticas_gerais,
     obter_previa_dispositivo,
@@ -904,17 +905,18 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         seo = _seo_pagina_simples(
             '/sumulas-vinculantes',
             'Súmulas Vinculantes do STF na CF/88',
-            'Índice completo das Súmulas Vinculantes do STF vinculadas aos artigos, '
+            'Índice das Súmulas Vinculantes do STF vinculadas aos artigos, '
             'parágrafos, incisos e alíneas da Constituição Federal de 1988.',
         )
         return make_response(
             render_template(
                 'indices.html',
                 tipo_indice='sv',
+                numero_sumula=numero_sumula_consultado(q),
                 kicker='Precedentes Vinculantes · STF',
                 titulo_pagina='Súmulas Vinculantes na Constituição de 1988',
                 subtitulo=(
-                    'Consulte todas as Súmulas Vinculantes catalogadas e salte diretamente '
+                    'Consulte as Súmulas Vinculantes catalogadas nesta base e salte diretamente '
                     'para os dispositivos da CF/88 em que cada enunciado incide.'
                 ),
                 placeholder_busca='Filtrar por número, tema ou artigo (ex.: algemas, Art. 5º)…',

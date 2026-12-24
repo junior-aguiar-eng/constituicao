@@ -336,7 +336,7 @@
           type: 'button',
           class: 'chip-filtro foco-prova',
           'aria-pressed': estado.focoProva ? 'true' : 'false',
-          title: 'Prioriza precedentes vinculantes mais recentes ou posteriores à última Emenda Constitucional',
+          title: 'Mostra só precedentes vinculantes: súmulas vinculantes primeiro, depois os demais por data',
           text: 'Foco Prova',
           onclick: () => {
             estado.focoProva = !estado.focoProva;
@@ -507,7 +507,9 @@
         });
         if (ehDestaque) cardDestacado = details;
 
-        const rotuloBadge = j.tema ? `${j.cat_curto} · ${j.tema.split(' (')[0]}` : j.cat_curto;
+        const rotuloBadge = [j.cat_curto, j.tema ? j.tema.split(' (')[0].replace(/\.$/, '') : null, j.situacao_rg]
+          .filter(Boolean)
+          .join(' · ');
         const metaTopo = [j.julgamento, j.orgao].filter(Boolean).join(' · ');
 
         details.append(

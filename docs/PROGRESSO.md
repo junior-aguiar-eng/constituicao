@@ -389,9 +389,22 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - Não verificados: Safari, leitor de tela real, IA de produção e origem dos erros de numeração da CF,
   que depende do arquivo bruto do STF.
 
+## S19 — Rigor jurídico, primeira parte (branch `claude/s19-rigor-juridico`)
+
+- **S19.1 e S19.2:** selo de vinculante pela situação do precedente ([ADR-0007](adr/0007-selo-de-vinculante-por-situacao-do-precedente.md)).
+  Aplicada aos 9.584 vínculos lidos do site publicado, a regra retira o selo de 208.
+- **S19.4, parcial:** busca por "SV 11" no índice e na busca global, e aviso quando a súmula não está na
+  base. Faltam os enunciados das 12 SV ausentes. O STF publica a SV 1 a 29 e 31 a 58 em documento
+  oficial, o que confirma a ausência da SV 30.
+- **S19.5:** Foco Prova deixa de excluir por data e mostra as súmulas vinculantes primeiro.
+- **Conferência humana pendente:** 52 vínculos listados por `python -m constituicao.forca_precedente --listar`.
+  Prioridade para RE 766.304, RE 610.523 e RE 656.558, ARE 773.765 RG, ARE 639.496 RG e RE 610.221 RG,
+  que podem ter mérito julgado sem que a citação informe.
+- **S19.3 não iniciada:** depende de `constituicao-stf.json`.
+
 ## Próximo passo
 
-- **S19:** iniciar pelo rigor jurídico. As partes S19.3 e S19.4 dependem de `constituicao-stf.json`.
+- **S19:** concluir S19.3 (numeração da CF, depende de `constituicao-stf.json`) e S19.4 (enunciados das SV ausentes).
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

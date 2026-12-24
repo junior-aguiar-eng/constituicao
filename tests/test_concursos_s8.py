@@ -216,8 +216,10 @@ class ConcursosS8Test(unittest.TestCase):
         self.assertIsNotNone(tl)
         self.assertTrue(tl['foco_prova'])
         self.assertTrue(all(j['vinculante'] for j in tl['julgados']))
-        self.assertEqual(len(tl['julgados']), 1)
-        self.assertEqual(tl['julgados'][0]['titulo'], 'ADPF 347')
+        # S19.5: súmula vinculante antiga continua no filtro e vem antes dos demais.
+        self.assertEqual(
+            [j['titulo'] for j in tl['julgados']], ['Súmula Vinculante 11', 'ADPF 347']
+        )
 
         tl_full = obter_timeline_dispositivo('item-inc-iii', caminho_banco=self.db_path)
         por_titulo = {j['titulo']: j for j in tl_full['julgados']}

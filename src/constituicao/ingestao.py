@@ -22,6 +22,7 @@ from .db import (
     extrair_remissoes_internas,
     inicializar_banco,
 )
+from .forca_precedente import requalificar_vinculos
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -1057,6 +1058,7 @@ def ingerir_dados(
             remissoes_int,
         )
 
+        requalificar_vinculos(db)
         _recalcular_contadores_e_fts(db)
 
         dispositivos_com_julgados = int(

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ..db import conectar
+from ..forca_precedente import eh_vinculante
 from ..ingestao import CATEGORIAS_MAPA, _slugificar
 
 DECISOES_VALIDAS: frozenset[str] = frozenset({'aprovar', 'ajustar_e_aprovar', 'rejeitar'})
@@ -572,12 +573,23 @@ def decidir_candidato(
         cat_final = (categoria_stf or resumo['categoria_stf']).strip()
         if cat_final not in CATEGORIAS_MAPA:
             cat_final = 'Julgados correlatos'
-        cat_curto, vinculante, tipo_ato = CATEGORIAS_MAPA[cat_final]
+        cat_curto, _, tipo_ato = CATEGORIAS_MAPA[cat_final]
 
         titulo = resumo['titulo']
         julgado_id = _slugificar(titulo)
         if not julgado_id:
             julgado_id = _slugificar(chave)
+        vinculante = int(
+            eh_vinculante(
+                categoria=cat_curto,
+                classe=resumo['classe'],
+                titulo=titulo,
+                tema=resumo['tema_rg'],
+                citacao=resumo['citacao'],
+                orgao=resumo['orgao'],
+                julgado_id=julgado_id,
+            )
+        )
 
         db.execute(
             """

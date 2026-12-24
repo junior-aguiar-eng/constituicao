@@ -181,7 +181,7 @@
           {% for at in novidades %}
           <li class="capa-novidade">
             <div class="capa-novidade-topo">
-              <span class="badge-cat vinc">{{ at.categoria }}</span>
+              <span class="badge-cat{{ ' vinc' if at.vinculante else '' }}">{{ at.categoria }}</span>
               <time datetime="{{ (at.realizada_em or '')[:10] }}">{{ at.data_br }}</time>
             </div>
             <p class="capa-novidade-titulo">{{ at.titulo }}</p>
