@@ -17,6 +17,7 @@ Aplicação independente para estudar a **Constituição Federal de 1988** por *
 |---|---|
 | [docs/ESCOPO_APROVADO.md](docs/ESCOPO_APROVADO.md) | Requisitos visuais, funcionais, jurídicos e de vigilância aprovados |
 | [docs/PLANO.md](docs/PLANO.md) | Plano de execução por etapas (`E0`–`E5`) e critérios de conclusão |
+| [docs/PLANO_S19_S25.md](docs/PLANO_S19_S25.md) | Rigor jurídico, mesa de estudo, remissões legais e trilhas por edital (`S19`–`S25`) |
 | [docs/PLANO_COMERCIAL.md](docs/PLANO_COMERCIAL.md) | Plano de prontidão comercial, SEO técnico e crescimento (`C1`–`C3`) |
 | [docs/PLANO_SAAS_PRO.md](docs/PLANO_SAAS_PRO.md) | Plano técnico SaaS Pro: `/conta`, `/admin`, Firebase Auth + Firestore, Stripe e Explicação Didática IA (`S0`–`S5`) |
 | [docs/PROGRESSO.md](docs/PROGRESSO.md) | Estado atual do projeto e próximo passo |
