@@ -188,6 +188,14 @@ Invoke-Checked -Comando 'gcloud' -Argumentos @(
     '--update-secrets', $secrets,
     '--quiet'
 )
+# O deploy pelo GitHub cria revisões sem tráfego. Aqui o site passa sempre para a revisão nova.
+Invoke-Checked -Comando 'gcloud' -Argumentos @(
+    'run', 'services', 'update-traffic', $ServiceName,
+    '--project', $ProjectId,
+    '--region', $Region,
+    '--to-latest',
+    '--quiet'
+)
 
 $runUrl = (& gcloud run services describe $ServiceName --project $ProjectId --region $Region --format="value(status.url)") -join ''
 $runUrl = $runUrl.Trim().TrimEnd('/')

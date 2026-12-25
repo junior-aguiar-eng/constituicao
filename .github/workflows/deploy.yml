@@ -1,0 +1,103 @@
+name: Deploy
+
+# Publica no Cloud Run o commit da main que passou no CI, depois da aprovação no ambiente
+# `producao`. Configuração inicial em docs/DEPLOY_E_OPERACAO.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+# Um merge novo substitui a publicação anterior que ainda espera aprovação.
+concurrency:
+  group: deploy-${{ github.event.workflow_run.event == 'push' && 'producao' || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  PROJETO: constituicao-e-o-supremo
+  REGIAO: southamerica-east1
+  SERVICO: constituicao-e-o-supremo
+  IMAGEM: southamerica-east1-docker.pkg.dev/constituicao-e-o-supremo/constituicao/constituicao-e-o-supremo
+
+jobs:
+  conferir:
+    name: Conferir origem e proteção
+    # `branches` também aceita a main de um fork, por isso a origem é conferida aqui.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Exigir aprovação humana no ambiente producao
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          revisores=$(gh api "repos/$GITHUB_REPOSITORY/environments/producao" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length' || echo 0)
+          if ! [ "$revisores" -gt 0 ] 2>/dev/null; then
+            echo "::error::O ambiente 'producao' não existe ou não exige aprovação. Veja docs/DEPLOY_E_OPERACAO.md."
+            exit 1
+          fi
+
+  publicar:
+    name: Publicar no Cloud Run
+    needs: conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: producao
+      url: https://constituicaoeosupremo.com.br
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Checkout do commit aprovado no CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: Construir imagem
+        run: docker build --tag "$IMAGEM:$COMMIT" .
+
+      - name: Autenticar no Google Cloud com credencial temporária
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/128559612245/locations/global/workloadIdentityPools/github/providers/constituicao
+          service_account: constituicao-deploy@constituicao-e-o-supremo.iam.gserviceaccount.com
+
+      - name: Instalar gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Enviar imagem
+        run: |
+          gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+          docker push "$IMAGEM:$COMMIT"
+
+      # Só a imagem muda. Variáveis, segredos e limites do serviço são preservados.
+      - name: Criar revisão sem tráfego
+        run: |
+          gcloud run deploy "$SERVICO" --project "$PROJETO" --region "$REGIAO" \
+            --image "$IMAGEM:$COMMIT" --no-traffic --tag candidata --quiet
+
+      - name: Verificar a revisão antes de publicar
+        run: |
+          url=$(gcloud run services describe "$SERVICO" --project "$PROJETO" --region "$REGIAO" \
+            --format json | jq -r '[.status.traffic[] | select(.tag == "candidata") | .url][0] // empty')
+          test -n "$url"
+          bash scripts/verificar_publicacao.sh "$url"
+
+      - name: Direcionar o site para a nova revisão
+        run: |
+          gcloud run services update-traffic "$SERVICO" --project "$PROJETO" --region "$REGIAO" \
+            --to-latest --quiet
+
+      - name: Verificar o site publicado
+        run: bash scripts/verificar_publicacao.sh https://constituicaoeosupremo.com.br

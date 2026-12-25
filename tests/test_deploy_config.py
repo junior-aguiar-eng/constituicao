@@ -145,5 +145,39 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('roles/aiplatform.user', setup)
 
 
+class DeployPeloGitHubTest(unittest.TestCase):
+    def setUp(self):
+        self.fluxo = (RAIZ / '.github/workflows/deploy.yml').read_text(encoding='utf-8')
+        self.acesso = (RAIZ / 'scripts/setup_deploy_github.sh').read_text(encoding='utf-8')
+
+    def test_so_publica_main_deste_repositorio_apos_ci_e_aprovacao(self):
+        self.assertIn("workflow_run.conclusion == 'success'", self.fluxo)
+        self.assertIn("workflow_run.event == 'push'", self.fluxo)
+        self.assertIn('head_repository.id == github.event.repository.id', self.fluxo)
+        self.assertIn('needs: conferir', self.fluxo)
+        self.assertIn('name: producao', self.fluxo)
+
+    def test_revisao_e_conferida_antes_de_receber_trafego(self):
+        etapas = ('--no-traffic', 'verificar_publicacao.sh "$url"', 'update-traffic')
+        posicoes = [self.fluxo.index(etapa) for etapa in etapas]
+        self.assertEqual(posicoes, sorted(posicoes))
+
+    def test_actions_fixadas_por_commit_e_sem_chave(self):
+        for linha in self.fluxo.splitlines():
+            if 'uses:' in linha:
+                self.assertRegex(linha, r'@[0-9a-f]{40} # v')
+        self.assertNotIn('credentials_json', self.fluxo)
+        self.assertNotIn('secrets.', self.fluxo)
+
+    def test_google_cloud_restringe_repositorio_ambiente_e_branch(self):
+        for trecho in (
+            'assertion.repository_id ==',
+            "assertion.environment == 'producao'",
+            "assertion.ref == 'refs/heads/main'",
+        ):
+            self.assertIn(trecho, self.acesso)
+        self.assertNotIn('keys create', self.acesso)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -13,3 +13,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0007](0007-selo-de-vinculante-por-situacao-do-precedente.md) | Selo de vinculante pela situação do precedente, sem alterar a categoria do STF | Proposto | 2026-12-24 |
 | [0008](0008-numeracao-oficial-sem-mudar-enderecos.md) | Numeração oficial da CF sem mudar endereços salvos | Proposto | 2026-12-25 |
 | [0009](0009-sumulas-vinculantes-ausentes-da-captura.md) | Súmulas vinculantes ausentes da captura, com dispositivo por escolha editorial | Proposto | 2026-12-25 |
+| [0010](0010-deploy-pelo-github-com-aprovacao.md) | Deploy pelo GitHub Actions com aprovação e sem chave salva | Proposto | 2026-12-25 |
