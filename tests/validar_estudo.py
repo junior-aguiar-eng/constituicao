@@ -26,17 +26,28 @@ def validar(page, url, alvo, repo):
     loc = page.locator
     bloco = loc('.cf-bloco.aberto')
 
-    def anotar():
-        bloco.locator('.cf-texto').first.click()
-        bloco.locator('.barra-estudo-contextual button', has_text='Anotar').click()
-        return bloco.locator('.barra-estudo-slot textarea')
+    def aba(nome):
+        bloco.get_by_role('tab', name=nome).click()
 
-    anotar().fill('Anotação em andamento')
-    page.keyboard.press('Escape')
-    expect(anotar()).to_have_value('Anotação em andamento')
-    page.keyboard.press('Escape')
+    # A nota salva sozinha e continua lá depois de recarregar.
+    texto = f'Anotação em {page.viewport_size["width"]} px'
+    aba('Notas')
+    with page.expect_response('**/api/conta/notas/*') as nota:
+        loc('#mesa-nota').fill(texto)
+    assert nota.value.ok
+    expect(loc('.nota-estado')).to_have_text('Nota salva.')
+    salvar = bloco.locator('[data-mesa-acao="salvar"]')
+    salvar.click()
+    expect(salvar).to_have_attribute('aria-pressed', 'true')
+    assert [f.dispositivo_slug for f in repo.listar_favoritos('aluno')] == [alvo]
+    page.reload(wait_until='networkidle')
+    expect(salvar).to_have_attribute('aria-pressed', 'true')
+    aba('Notas')
+    expect(loc('#mesa-nota')).to_have_value(texto)
+    aba('Julgados')
     loc('.cf-bloco.aberto .tl-card summary').first.click()
     loc('.btn-treinar-julgado').first.click()
+    expect(bloco.get_by_role('tab', name='Treinar')).to_have_attribute('aria-selected', 'true')
     loc('.treino-seletor-banca button').first.click()
     loc('.btn-treino-opcao').nth(1).click()
     antes = len(repo.listar_erros_treino('aluno'))
@@ -59,19 +70,20 @@ def validar(page, url, alvo, repo):
     loc('.btn-treino-confirmar').nth(1).click()
     expect(loc('.treino-fb-status').nth(1)).to_contain_text('Em branco')
     expect(loc('.treino-placar')).to_contain_text('1 em branco')
+    aba('Julgados')
     loc('.tl-card .acoes-mais-botao').first.click()
     loc('.btn-gerar-flashcards').first.click()
-    expect(loc('.treino-area-inline').first).to_contain_text('3 flashcards')
+    area_flashcards = loc('.tl-card .treino-area-inline').first
+    expect(area_flashcards).to_contain_text('3 flashcards')
 
     assert loc('.btn-abrir-tutor').count() == 6, 'Tutor ausente nas fichas'
-    loc('.treino-area-inline').first.evaluate(
-        "el => el.scrollIntoView({block:'center',behavior:'instant'})"
-    )
+    area_flashcards.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
     topo = loc('.topo').bounding_box()
-    barra = loc('.inline-tl-topo').bounding_box()
-    assert barra['y'] + 1 >= topo['height'], (topo, barra)
+    abas = loc('.mesa-abas').bounding_box()
+    assert abas['y'] + 1 >= topo['height'], (topo, abas)
     if page.viewport_size['width'] == 360:
-        assert topo['height'] < 120, topo
+        assert topo['height'] < 64, topo
+        loc('#btn-busca-mobile').click()
     loc('#busca-global').fill('dignidade da pessoa humana')
     painel = loc('#busca-painel')
     expect(painel).to_be_visible()
@@ -106,6 +118,9 @@ def validar(page, url, alvo, repo):
     expect(painel).to_contain_text('Resultado exclusivamente vetorial')
     expect(painel).not_to_contain_text('undefined')
     page.keyboard.press('Escape')
+    menu_mais = loc('.tl-card[open] .acoes-mais-botao').first
+    if not loc('.btn-abrir-tutor').first.is_visible():
+        menu_mais.click()
     loc('.btn-abrir-tutor').first.click()
     for turno in range(1, 3):
         loc('#tutor-input').fill('Qual o alcance deste dispositivo?')
@@ -114,10 +129,10 @@ def validar(page, url, alvo, repo):
     loc('#tutor-drawer').get_by_text('Nova sessão').click()
     expect(loc('.tutor-msg')).to_have_count(0)
     loc('#tutor-drawer').get_by_text('Fechar').click()
+    expect(menu_mais).to_be_focused()
     loc('.btn-ver-mais').first.click()
     expect(loc('.tl-card')).to_have_count(16)
-    expect(loc('.inline-tl-topo .btn-recolher')).to_be_visible()
-    loc('.inline-tl-topo .acoes-mais-botao').click()
+    expect(loc('.mesa-recolher')).to_be_visible()
     loc('.btn-panorama-stf').click()
     expect(loc('.panorama-bloco-ia')).to_be_visible()
     page.goto(url + '/conta/discursivas', wait_until='networkidle')

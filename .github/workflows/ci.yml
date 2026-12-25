@@ -43,6 +43,7 @@ jobs:
           uv run --locked --with playwright playwright install --with-deps chromium
           uv run --locked --with playwright python -X utf8 tests/validar_estudo.py
           uv run --locked --with playwright python -X utf8 tests/validar_uso_diario.py
+          uv run --locked --with playwright python -X utf8 tests/validar_mesa.py
 
       - name: Leitor e linha do tempo em 1440, 768 e 360 px
         run: uv run --locked --with playwright python -X utf8 tests/validar_navegador.py
