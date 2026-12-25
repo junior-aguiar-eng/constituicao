@@ -76,6 +76,35 @@ Execute o script reproduzível de publicação (roda `ruff`, `unittest`, valida 
 
 > **Proteção contra sobrescrita:** após o primeiro deploy, `publicar_gcp.ps1` **preserva** o snapshot já existente no GCS (onde ficam as decisões aprovadas em `/revisao`). Passe `-EnviarBanco` **somente** quando quiser substituir explicitamente o snapshot de produção pelo banco local.
 
+### Publicação automática pelo GitHub (uso normal)
+
+Depois de cada merge na `main` com CI verde, `.github/workflows/deploy.yml` espera a aprovação no ambiente
+`producao`. Aprovado, cria uma revisão sem tráfego, confere as páginas principais e só então direciona o site
+para ela. Se a conferência falhar, o site continua na revisão anterior. Decisão na
+[ADR-0010](adr/0010-deploy-pelo-github-com-aprovacao.md).
+
+**Configuração única, antes do primeiro uso:**
+
+1. No GitHub, em **Settings → Environments → New environment**, crie `producao`. Marque **Required reviewers**,
+   inclua a sua conta e salve. Deixe **Prevent self-review** desmarcado.
+2. No [Cloud Shell](https://shell.cloud.google.com/?project=constituicao-e-o-supremo), execute
+   `scripts/setup_deploy_github.sh`.
+
+**Para publicar:** abra a execução em **Actions → Deploy**, toque em **Review deployments**, marque `producao` e aprove.
+
+**Limites:**
+
+- As páginas públicas ficam até uma hora em cache no Firebase Hosting. O texto antigo pode aparecer nesse período.
+- O fluxo não publica mudanças em `firebase.json`, `firebase-public/` ou `firestore.rules`, nem variáveis, segredos
+  ou o job de vigilância. Para isso, use `publicar_gcp.ps1` ou o comando próprio.
+
+**Para voltar à revisão anterior:**
+
+```bash
+gcloud run revisions list --service constituicao-e-o-supremo --region southamerica-east1
+gcloud run services update-traffic constituicao-e-o-supremo --region southamerica-east1 --to-revisions NOME=100
+```
+
 ### Etapa P4 — Domínio `constituicaoeosupremo.com.br` no Registro.br
 
 1. No Console do Firebase (**Hosting → Adicionar domínio personalizado**), cadastre:

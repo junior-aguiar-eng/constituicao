@@ -415,9 +415,15 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Conferência posterior:** `python -m constituicao.forca_precedente --listar` ainda lista vínculos sem fase
   informada ou com classe atípica.
 
+## Deploy pelo GitHub com aprovação (25/12/2026)
+
+- Fluxo `deploy.yml`, script de acesso `setup_deploy_github.sh` e conferência `verificar_publicacao.sh`
+  ([ADR-0010](adr/0010-deploy-pelo-github-com-aprovacao.md)). O acesso ao Google Cloud ainda não foi configurado, e a
+  publicação real não foi exercitada.
+
 ## Próximo passo
 
-- **S19:** revisar e integrar a PR 51. Depois, S20, quando autorizada.
+- **S19:** integrada em 25/12/2026, falta publicar. Depois, S20, quando autorizada.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
