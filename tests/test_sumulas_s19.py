@@ -99,6 +99,16 @@ class TestSumulasAusentes(unittest.TestCase):
         self.assertIn('índice STF 2006-09-20', html)
         self.assertIn('índice STF DJ 20-10-2006', html)
 
+    def test_data_conferida_no_stf_corrige_ano_e_aparece_no_card(self) -> None:
+        texto = 'Tese. [MI 472, rel. min. X, j. 6-9-2005, P, DJ de 2-3-2001.]'
+        ingerir_dados(_dados(_grupo('Julgado correlato', texto)), self.db_path)
+        with conectar(self.db_path, somente_leitura=True) as db:
+            r = db.execute("SELECT * FROM julgados WHERE id_canonico = 'mi-472'").fetchone()
+        self.assertEqual((r['data_julgamento'], r['ano']), ('1995-09-06', 1995))
+        cliente = criar_app({'TESTING': True, 'DB_PATH': str(self.db_path)}).test_client()
+        html = cliente.get('/cf/art-64').get_data(as_text=True)
+        self.assertIn('conferência no STF 1995-09-06', html)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -407,8 +407,8 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   (pelo resumo do STF) e ARE 639.496 RG recuperam o selo. O RE 610.221 RG (Tema 272) também, com base na
   conferência do responsável do projeto. O acórdão disponível só registra o reconhecimento da repercussão geral
   e a ratificação da jurisprudência.
-- **Datas impossíveis:** das 22 citações com julgamento posterior à publicação, 9 estão resolvidas e
-  [13 aguardam a data correta](s19/DATAS_A_CONFERIR.md).
+- **Datas impossíveis:** das 22 citações com julgamento posterior à publicação, todas estão
+  resolvidas, 13 delas por [conferência do responsável do projeto no STF](s19/DATAS_A_CONFERIR.md).
 - **S19.4 concluída:** 11 súmulas vinculantes incluídas a partir da exportação oficial do STF de 25/12/2026
   ([ADR-0009](adr/0009-sumulas-vinculantes-ausentes-da-captura.md)). A SV 9 foi cancelada e a SV 30 não foi publicada. As duas
   ficam fora do índice, com aviso na busca. Os demais 50 enunciados conferem com a exportação, salvo abreviações.

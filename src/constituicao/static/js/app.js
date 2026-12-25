@@ -369,6 +369,7 @@
   function dataConferida(d) {
     if (d.inteiro_teor) return `inteiro teor ${d.inteiro_teor}`;
     if (d.outra_citacao) return `outra citação do STF ${d.outra_citacao}`;
+    if (d.conferencia) return `conferência no STF ${d.conferencia}`;
     return `índice STF ${d.indice_stf || '—'}`;
   }
 

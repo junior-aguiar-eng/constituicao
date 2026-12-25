@@ -199,6 +199,8 @@ def _data_conferida(divergencia: dict[str, Any]) -> str:
         return f'inteiro teor {divergencia["inteiro_teor"]}'
     if divergencia.get('outra_citacao'):
         return f'outra citação do STF {divergencia["outra_citacao"]}'
+    if divergencia.get('conferencia'):
+        return f'conferência no STF {divergencia["conferencia"]}'
     return f'índice STF {divergencia.get("indice_stf") or "—"}'
 
 

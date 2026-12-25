@@ -53,6 +53,19 @@ _DATA_CONFERIDA: dict[str, tuple[str | None, str | None, str | None, str | None,
     'adi-347': ('2006-10-20', '2006-09-20', 'DJ 20-9-2006', 'DJ 20-10-2006', 'indice_stf'),
     'ms-24014': ('2005-04-22', '2002-04-22', None, None, 'indice_stf'),
     'adi-1643': ('2003-12-05', '2002-12-05', None, None, 'indice_stf'),
+    # Conferidas pelo responsável do projeto na página do STF em 25/12/2026.
+    'are-972009-agr-ed': (None, None, 'DJE 3-2-2020', 'DJE 3-12-2020', 'conferencia'),
+    'mi-472': ('2005-09-06', '1995-09-06', None, None, 'conferencia'),
+    're-777227-agr': (None, None, 'DJE 9-8-2017', 'DJE 8-9-2017', 'conferencia'),
+    'adi-2885': (None, None, 'DJ 23-2-2006', 'DJ 23-2-2007', 'conferencia'),
+    'hc-88673': (None, None, 'DJE 14-3-2007', 'DJE 14-3-2008', 'conferencia'),
+    're-950570-agr': (None, None, 'DJE 29-7-2017', 'DJE 27-9-2017', 'conferencia'),
+    're-676925': ('2012-06-22', '2012-05-22', None, None, 'conferencia'),
+    'adpf-635-mc': ('2022-08-18', '2020-08-18', 'DJE 5-7-2022', 'DJE 2-6-2022', 'conferencia'),
+    're-630705-agr': (None, None, 'DJE 13-2-2012', 'DJE 13-2-2013', 'conferencia'),
+    're-586980-agr': (None, None, 'DJE 8-2-2012', 'DJE 8-2-2013', 'conferencia'),
+    're-1346658-rg': (None, None, 'DJE 17-2-2021', 'DJE 17-12-2021', 'conferencia'),
+    're-220742': ('2008-03-03', '1998-03-03', None, None, 'conferencia'),
 }
 
 # Ações sem processo objetivo. RE e ARE ficam de fora: podem vir de ação direta estadual.
