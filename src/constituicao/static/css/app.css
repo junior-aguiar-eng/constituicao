@@ -3277,6 +3277,45 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
 #mesa-painel-julgados > .mesa-vazio { padding: 1.25rem; }
 .mesa-convite { display: grid; gap: .75rem; justify-items: start; padding: 1rem; border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--papel-suave); font-size: var(--letra-2); }
 
+/* Relações: leis que regulamentam a Constituição */
+.remissoes-grupo { display: grid; gap: .5rem; min-width: 0; }
+.leis-cartoes, .lei-lista { display: grid; gap: .5rem; min-width: 0; }
+.lei-cartao { min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-2); background: var(--papel); }
+.lei-cartao summary { display: grid; gap: .125rem; min-height: 2.75rem; padding: .75rem 2.5rem .75rem 1rem; position: relative; align-content: center; list-style: none; cursor: pointer; }
+.lei-cartao summary::-webkit-details-marker { display: none; }
+.lei-cartao summary::after { content: "+" / ""; position: absolute; top: .75rem; right: 1rem; font-size: var(--letra-4); line-height: 1; color: var(--verde-escuro); }
+.lei-cartao [open] > summary::after, .lei-cartao[open] > summary::after { content: "\2212" / ""; }
+.lei-cartao summary:hover { background: var(--papel-suave); }
+.lei-cartao > summary { font-size: var(--letra-3); }
+.lei-meta { font-size: var(--letra-1); color: var(--suave); }
+.lei-corpo { display: grid; gap: .75rem; justify-items: start; padding: 1rem; border-top: 1px solid var(--linha); }
+.lei-corpo > * { min-width: 0; }
+.lei-lista { width: 100%; }
+.lei-ementa { font-size: var(--letra-2); }
+.lei-fonte { font-size: var(--letra-1); color: var(--suave); }
+.lei-artigo { min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-2); }
+.lei-artigo > :not(summary) { margin-inline: 1rem; }
+.lei-artigo > :last-child { margin-bottom: 1rem; }
+.lei-artigo.aberto { display: grid; gap: .5rem; padding-top: .75rem; }
+.lei-artigo > .lei-parte + *, .lei-artigo > summary + .lei-parte { margin-top: .5rem; }
+.lei-artigo > .lei-nota + .lei-fonte { margin-top: .5rem; }
+.lei-artigo.aberto > * { margin-top: 0; }
+.lei-artigo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.lei-previa { overflow: hidden; font-size: var(--letra-2); color: var(--suave); text-overflow: ellipsis; white-space: nowrap; }
+.lei-artigo[open] .lei-previa { display: none; }
+.lei-secao { margin-top: .75rem; font: 600 var(--letra-2)/1.4 var(--sans); color: var(--texto); }
+.lei-parte { display: grid; gap: .375rem; max-width: 48rem; font: 400 var(--letra-3)/1.6 var(--serif); overflow-wrap: anywhere; }
+.lei-parte.inciso { padding-left: 1rem; }
+.lei-parte.alinea { padding-left: 2rem; }
+.lei-parte.citacao { padding-left: 1rem; border-left: 2px solid var(--linha-forte); }
+.lei-parte small { font: 400 var(--letra-1)/1.4 var(--sans); color: var(--suave); }
+.lei-vetado, .lei-parte s { color: var(--suave); }
+.lei-nota { max-width: 48rem; padding: .5rem .75rem; border-left: 3px solid var(--verde); border-radius: 0 var(--raio-2) var(--raio-2) 0; background: var(--papel-suave); font: 400 var(--letra-2)/1.5 var(--sans); }
+.lei-nota.erro { border-left-color: var(--erro); background: var(--erro-fundo); }
+.lei-cartao .lei-anterior > summary { min-height: 2.75rem; padding: .5rem 2rem .5rem 0; font: 600 var(--letra-1)/1.4 var(--sans); }
+.lei-cartao .lei-anterior > summary::after { right: .5rem; }
+.lei-anterior > p { color: var(--suave); }
+
 /* Botão da ação principal de cada cartão ou formulário */
 .btn-principal { border-color: var(--verde); background: var(--verde); color: var(--sobre-verde); }
 .btn-principal:hover:not(:disabled) { border-color: var(--verde-escuro); background: var(--verde-escuro); color: var(--sobre-verde); }

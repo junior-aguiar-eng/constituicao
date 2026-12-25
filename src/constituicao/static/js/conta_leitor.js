@@ -1064,12 +1064,12 @@
         dados.conexoes_stf,
         'stf',
       );
-      const grupos = [g1, g2, g3].filter(Boolean);
+      const grupos = [window.CFLeis?.criarGrupo(dados.leis), g1, g2, g3].filter(Boolean);
       if (!grupos.length) {
         grupos.push(
           el('p', {
             class: 'mesa-vazio',
-            text: 'Nenhuma remissão ou julgado em comum registrado para este dispositivo.',
+            text: 'Nenhuma lei, remissão ou julgado em comum registrado para este dispositivo.',
           }),
         );
       }

@@ -23,7 +23,7 @@ A partir da E2, alterações visuais exigem também execução de `tests/validar
 
 - **Versionamento de schema:** qualquer alteração de tabelas/colunas incrementa `SCHEMA_VERSION` em `src/constituicao/__init__.py` e exige teste de migração em banco descartável antes de tocar dados locais.
 - **Quarentena obrigatória:** anomalias na fonte oficial (ex.: data futura `2108`) jamais são silenciadas ou "chutadas"; vão para `anomalias_ingestao` com rastreabilidade.
-- **Higiene de propriedade intelectual:** somente dados públicos oficiais da CF/88 e do STF entram na base. Obras comerciais, dumps de terceiros e arquivos brutos ficam permanentemente fora do repositório.
+- **Higiene de propriedade intelectual:** somente dados públicos oficiais da CF/88 e do STF, além das leis da lista fechada da [ADR-0012](adr/0012-leis-que-regulamentam-a-constituicao.md), entram no projeto. Obras comerciais, dumps de terceiros e arquivos brutos ficam permanentemente fora do repositório.
 
 ## 4. Governança da vigilância jurisprudencial
 

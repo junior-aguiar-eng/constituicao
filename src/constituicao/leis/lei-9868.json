@@ -1,0 +1,1170 @@
+{
+ "id": "lei-9868",
+ "titulo": "Lei nº 9.868/1999",
+ "nome": "Ação direta de inconstitucionalidade, ação por omissão e ação declaratória",
+ "data": "1999-11-10",
+ "ementa": "Dispõe sobre o processo e julgamento da ação direta de inconstitucionalidade e da ação declaratória de constitucionalidade perante o Supremo Tribunal Federal.",
+ "publicacao": "DOU de 11/11/1999",
+ "vigencia": "Entrou em vigor na data da publicação.",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/leis/l9868.htm",
+ "segunda_fonte": "https://normas.leg.br/?urn=urn:lex:br:federal:lei:1999-11-10;9868",
+ "conferido_em": "2026-12-25",
+ "vinculos": [
+  {
+   "dispositivo": "art-102-al-a",
+   "rotulo": "art. 102, I, a",
+   "artigos": [
+    "1",
+    "2",
+    "7",
+    "9",
+    "12",
+    "13",
+    "14",
+    "18",
+    "22",
+    "23",
+    "24",
+    "26",
+    "27"
+   ]
+  },
+  {
+   "dispositivo": "art-102-al-p",
+   "rotulo": "art. 102, I, p",
+   "artigos": [
+    "10",
+    "11",
+    "12",
+    "12-F",
+    "12-G",
+    "21"
+   ]
+  },
+  {
+   "dispositivo": "art-102-par-2",
+   "rotulo": "art. 102, § 2º",
+   "artigos": [
+    "11",
+    "21",
+    "24",
+    "26",
+    "27",
+    "28"
+   ]
+  },
+  {
+   "dispositivo": "art-103",
+   "rotulo": "art. 103",
+   "artigos": [
+    "2",
+    "12-A",
+    "13"
+   ]
+  },
+  {
+   "dispositivo": "art-103-par-1",
+   "rotulo": "art. 103, § 1º",
+   "artigos": [
+    "8",
+    "12-E",
+    "12-F",
+    "19"
+   ]
+  },
+  {
+   "dispositivo": "art-103-par-2",
+   "rotulo": "art. 103, § 2º",
+   "artigos": [
+    "12-A",
+    "12-B",
+    "12-C",
+    "12-D",
+    "12-E",
+    "12-F",
+    "12-G",
+    "12-H"
+   ]
+  },
+  {
+   "dispositivo": "art-103-par-3",
+   "rotulo": "art. 103, § 3º",
+   "artigos": [
+    "8",
+    "12-E"
+   ]
+  }
+ ],
+ "artigos": [
+  {
+   "numero": "1",
+   "rotulo": "Art. 1º",
+   "secao": [
+    "Capítulo I · Da ação direta de inconstitucionalidade e da ação declaratória de constitucionalidade"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 1º",
+     "texto": "Esta Lei dispõe sobre o processo e julgamento da ação direta de inconstitucionalidade e da ação declaratória de constitucionalidade perante o Supremo Tribunal Federal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "2",
+   "rotulo": "Art. 2º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 2º",
+     "texto": "Podem propor a ação direta de inconstitucionalidade:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "o Presidente da República;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "a Mesa do Senado Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a Mesa da Câmara dos Deputados;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IV",
+     "texto": "a Mesa de Assembléia Legislativa ou a Mesa da Câmara Legislativa do Distrito Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "V",
+     "texto": "o Governador de Estado ou o Governador do Distrito Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VI",
+     "texto": "o Procurador-Geral da República;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VII",
+     "texto": "o Conselho Federal da Ordem dos Advogados do Brasil;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VIII",
+     "texto": "partido político com representação no Congresso Nacional;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IX",
+     "texto": "confederação sindical ou entidade de classe de âmbito nacional."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "3",
+   "rotulo": "Art. 3º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 3º",
+     "texto": "A petição indicará:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "o dispositivo da lei ou do ato normativo impugnado e os fundamentos jurídicos do pedido em relação a cada uma das impugnações;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "o pedido, com suas especificações."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A petição inicial, acompanhada de instrumento de procuração, quando subscrita por advogado, será apresentada em duas vias, devendo conter cópias da lei ou do ato normativo impugnado e dos documentos necessários para comprovar a impugnação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "4",
+   "rotulo": "Art. 4º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 4º",
+     "texto": "A petição inicial inepta, não fundamentada e a manifestamente improcedente serão liminarmente indeferidas pelo relator."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Cabe agravo da decisão que indeferir a petição inicial."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "5",
+   "rotulo": "Art. 5º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 5º",
+     "texto": "Proposta a ação direta, não se admitirá desistência."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "6",
+   "rotulo": "Art. 6º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 6º",
+     "texto": "O relator pedirá informações aos órgãos ou às autoridades das quais emanou a lei ou o ato normativo impugnado."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "As informações serão prestadas no prazo de trinta dias contado do recebimento do pedido."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "7",
+   "rotulo": "Art. 7º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 7º",
+     "texto": "Não se admitirá intervenção de terceiros no processo de ação direta de inconstitucionalidade."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "",
+     "vetado": true
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator, considerando a relevância da matéria e a representatividade dos postulantes, poderá, por despacho irrecorrível, admitir, observado o prazo fixado no parágrafo anterior, a manifestação de outros órgãos ou entidades."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "8",
+   "rotulo": "Art. 8º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 8º",
+     "texto": "Decorrido o prazo das informações, serão ouvidos, sucessivamente, o Advogado-Geral da União e o Procurador-Geral da República, que deverão manifestar-se, cada qual, no prazo de quinze dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "9",
+   "rotulo": "Art. 9º",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 9º",
+     "texto": "Vencidos os prazos do artigo anterior, o relator lançará o relatório, com cópia a todos os Ministros, e pedirá dia para julgamento."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Em caso de necessidade de esclarecimento de matéria ou circunstância de fato ou de notória insuficiência das informações existentes nos autos, poderá o relator requisitar informações adicionais, designar perito ou comissão de peritos para que emita parecer sobre a questão, ou fixar data para, em audiência pública, ouvir depoimentos de pessoas com experiência e autoridade na matéria."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator poderá, ainda, solicitar informações aos Tribunais Superiores, aos Tribunais federais e aos Tribunais estaduais acerca da aplicação da norma impugnada no âmbito de sua jurisdição."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "As informações, perícias e audiências a que se referem os parágrafos anteriores serão realizadas no prazo de trinta dias, contado da solicitação do relator."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "10",
+   "rotulo": "Art. 10",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 10",
+     "texto": "Salvo no período de recesso, a medida cautelar na ação direta será concedida por decisão da maioria absoluta dos membros do Tribunal, observado o disposto no art. 22, após a audiência dos órgãos ou autoridades dos quais emanou a lei ou ato normativo impugnado, que deverão pronunciar-se no prazo de cinco dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O relator, julgando indispensável, ouvirá o Advogado-Geral da União e o Procurador-Geral da República, no prazo de três dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "No julgamento do pedido de medida cautelar, será facultada sustentação oral aos representantes judiciais do requerente e das autoridades ou órgãos responsáveis pela expedição do ato, na forma estabelecida no Regimento do Tribunal."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "Em caso de excepcional urgência, o Tribunal poderá deferir a medida cautelar sem a audiência dos órgãos ou das autoridades das quais emanou a lei ou o ato normativo impugnado."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "11",
+   "rotulo": "Art. 11",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 11",
+     "texto": "Concedida a medida cautelar, o Supremo Tribunal Federal fará publicar em seção especial do Diário Oficial da União e do Diário da Justiça da União a parte dispositiva da decisão, no prazo de dez dias, devendo solicitar as informações à autoridade da qual tiver emanado o ato, observando-se, no que couber, o procedimento estabelecido na Seção I deste Capítulo."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "A medida cautelar, dotada de eficácia contra todos, será concedida com efeito ex nunc, salvo se o Tribunal entender que deva conceder-lhe eficácia retroativa."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "A concessão da medida cautelar torna aplicável a legislação anterior acaso existente, salvo expressa manifestação em sentido contrário.",
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "constitucional",
+      "resumo": "É constitucional a parte final do dispositivo: concedida a cautelar, volta a valer a legislação anterior, salvo manifestação expressa em contrário."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12",
+   "rotulo": "Art. 12",
+   "secao": [
+    "Capítulo II · Da ação direta de inconstitucionalidade",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12",
+     "texto": "Havendo pedido de medida cautelar, o relator, em face da relevância da matéria e de seu especial significado para a ordem social e a segurança jurídica, poderá, após a prestação das informações, no prazo de dez dias, e a manifestação do Advogado-Geral da União e do Procurador-Geral da República, sucessivamente, no prazo de cinco dias, submeter o processo diretamente ao Tribunal, que terá a faculdade de julgar definitivamente a ação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-A",
+   "rotulo": "Art. 12-A",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-A",
+     "texto": "Podem propor a ação direta de inconstitucionalidade por omissão os legitimados à propositura da ação direta de inconstitucionalidade e da ação declaratória de constitucionalidade.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-B",
+   "rotulo": "Art. 12-B",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-B",
+     "texto": "A petição indicará:",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "a omissão inconstitucional total ou parcial quanto ao cumprimento de dever constitucional de legislar ou quanto à adoção de providência de índole administrativa;",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "o pedido, com suas especificações.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A petição inicial, acompanhada de instrumento de procuração, se for o caso, será apresentada em 2 (duas) vias, devendo conter cópias dos documentos necessários para comprovar a alegação de omissão.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-C",
+   "rotulo": "Art. 12-C",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-C",
+     "texto": "A petição inicial inepta, não fundamentada, e a manifestamente improcedente serão liminarmente indeferidas pelo relator.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Cabe agravo da decisão que indeferir a petição inicial.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-D",
+   "rotulo": "Art. 12-D",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-D",
+     "texto": "Proposta a ação direta de inconstitucionalidade por omissão, não se admitirá desistência.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-E",
+   "rotulo": "Art. 12-E",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-E",
+     "texto": "Aplicam-se ao procedimento da ação direta de inconstitucionalidade por omissão, no que couber, as disposições constantes da Seção I do Capítulo II desta Lei.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Os demais titulares referidos no art. 2º desta Lei poderão manifestar-se, por escrito, sobre o objeto da ação e pedir a juntada de documentos reputados úteis para o exame da matéria, no prazo das informações, bem como apresentar memoriais.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator poderá solicitar a manifestação do Advogado-Geral da União, que deverá ser encaminhada no prazo de 15 (quinze) dias.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "O Procurador-Geral da República, nas ações em que não for autor, terá vista do processo, por 15 (quinze) dias, após o decurso do prazo para informações.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-F",
+   "rotulo": "Art. 12-F",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-F",
+     "texto": "Em caso de excepcional urgência e relevância da matéria, o Tribunal, por decisão da maioria absoluta de seus membros, observado o disposto no art. 22, poderá conceder medida cautelar, após a audiência dos órgãos ou autoridades responsáveis pela omissão inconstitucional, que deverão pronunciar-se no prazo de 5 (cinco) dias.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "A medida cautelar poderá consistir na suspensão da aplicação da lei ou do ato normativo questionado, no caso de omissão parcial, bem como na suspensão de processos judiciais ou de procedimentos administrativos, ou ainda em outra providência a ser fixada pelo Tribunal.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator, julgando indispensável, ouvirá o Procurador-Geral da República, no prazo de 3 (três) dias.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "No julgamento do pedido de medida cautelar, será facultada sustentação oral aos representantes judiciais do requerente e das autoridades ou órgãos responsáveis pela omissão inconstitucional, na forma estabelecida no Regimento do Tribunal.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-G",
+   "rotulo": "Art. 12-G",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-G",
+     "texto": "Concedida a medida cautelar, o Supremo Tribunal Federal fará publicar, em seção especial do Diário Oficial da União e do Diário da Justiça da União, a parte dispositiva da decisão no prazo de 10 (dez) dias, devendo solicitar as informações à autoridade ou ao órgão responsável pela omissão inconstitucional, observando-se, no que couber, o procedimento estabelecido na Seção I do Capítulo II desta Lei.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12-H",
+   "rotulo": "Art. 12-H",
+   "secao": [
+    "Capítulo II-A · Da ação direta de inconstitucionalidade por omissão",
+    "Seção III · Da decisão"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12-H",
+     "texto": "Declarada a inconstitucionalidade por omissão, com observância do disposto no art. 22, será dada ciência ao Poder competente para a adoção das providências necessárias.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Em caso de omissão imputável a órgão administrativo, as providências deverão ser adotadas no prazo de 30 (trinta) dias, ou em prazo razoável a ser estipulado excepcionalmente pelo Tribunal, tendo em vista as circunstâncias específicas do caso e o interesse público envolvido.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Aplica-se à decisão da ação direta de inconstitucionalidade por omissão, no que couber, o disposto no Capítulo IV desta Lei.",
+     "alteracao": "Incluído pela Lei nº 12.063, de 2009"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "13",
+   "rotulo": "Art. 13",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 13",
+     "texto": "Podem propor a ação declaratória de constitucionalidade de lei ou ato normativo federal:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "o Presidente da República;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "a Mesa da Câmara dos Deputados;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a Mesa do Senado Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IV",
+     "texto": "o Procurador-Geral da República."
+    }
+   ],
+   "observacao": "Este rol é mais restrito que o da Constituição. Desde a EC 45/2004, o art. 103 da CF legitima para a ação declaratória os mesmos autores da ação direta. Prevalece o rol constitucional.",
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "14",
+   "rotulo": "Art. 14",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 14",
+     "texto": "A petição inicial indicará:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "o dispositivo da lei ou do ato normativo questionado e os fundamentos jurídicos do pedido;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "o pedido, com suas especificações;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a existência de controvérsia judicial relevante sobre a aplicação da disposição objeto da ação declaratória."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A petição inicial, acompanhada de instrumento de procuração, quando subscrita por advogado, será apresentada em duas vias, devendo conter cópias do ato normativo questionado e dos documentos necessários para comprovar a procedência do pedido de declaração de constitucionalidade."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "15",
+   "rotulo": "Art. 15",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 15",
+     "texto": "A petição inicial inepta, não fundamentada e a manifestamente improcedente serão liminarmente indeferidas pelo relator."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Cabe agravo da decisão que indeferir a petição inicial."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "16",
+   "rotulo": "Art. 16",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 16",
+     "texto": "Proposta a ação declaratória, não se admitirá desistência."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "17",
+   "rotulo": "Art. 17",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 17",
+     "texto": "",
+     "vetado": true,
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "veto",
+      "resumo": "O veto a este artigo não gera inconstitucionalidade por omissão."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "18",
+   "rotulo": "Art. 18",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 18",
+     "texto": "Não se admitirá intervenção de terceiros no processo de ação declaratória de constitucionalidade."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "",
+     "vetado": true,
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "veto",
+      "resumo": "O veto a este parágrafo não gera inconstitucionalidade por omissão."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "",
+     "vetado": true,
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "veto",
+      "resumo": "O veto a este parágrafo não gera inconstitucionalidade por omissão."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "19",
+   "rotulo": "Art. 19",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 19",
+     "texto": "Decorrido o prazo do artigo anterior, será aberta vista ao Procurador-Geral da República, que deverá pronunciar-se no prazo de quinze dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "20",
+   "rotulo": "Art. 20",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção I · Da admissibilidade e do procedimento"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 20",
+     "texto": "Vencido o prazo do artigo anterior, o relator lançará o relatório, com cópia a todos os Ministros, e pedirá dia para julgamento."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Em caso de necessidade de esclarecimento de matéria ou circunstância de fato ou de notória insuficiência das informações existentes nos autos, poderá o relator requisitar informações adicionais, designar perito ou comissão de peritos para que emita parecer sobre a questão ou fixar data para, em audiência pública, ouvir depoimentos de pessoas com experiência e autoridade na matéria."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator poderá solicitar, ainda, informações aos Tribunais Superiores, aos Tribunais federais e aos Tribunais estaduais acerca da aplicação da norma questionada no âmbito de sua jurisdição."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "As informações, perícias e audiências a que se referem os parágrafos anteriores serão realizadas no prazo de trinta dias, contado da solicitação do relator."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "21",
+   "rotulo": "Art. 21",
+   "secao": [
+    "Capítulo III · Da ação declaratória de constitucionalidade",
+    "Seção II · Da medida cautelar"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 21",
+     "texto": "O Supremo Tribunal Federal, por decisão da maioria absoluta de seus membros, poderá deferir pedido de medida cautelar na ação declaratória de constitucionalidade, consistente na determinação de que os juízes e os Tribunais suspendam o julgamento dos processos que envolvam a aplicação da lei ou do ato normativo objeto da ação até seu julgamento definitivo.",
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "constitucional",
+      "resumo": "A cautelar na ação declaratória não ofende a garantia do juiz natural."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Concedida a medida cautelar, o Supremo Tribunal Federal fará publicar em seção especial do Diário Oficial da União a parte dispositiva da decisão, no prazo de dez dias, devendo o Tribunal proceder ao julgamento da ação no prazo de cento e oitenta dias, sob pena de perda de sua eficácia."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "22",
+   "rotulo": "Art. 22",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 22",
+     "texto": "A decisão sobre a constitucionalidade ou a inconstitucionalidade da lei ou do ato normativo somente será tomada se presentes na sessão pelo menos oito Ministros."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "23",
+   "rotulo": "Art. 23",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 23",
+     "texto": "Efetuado o julgamento, proclamar-se-á a constitucionalidade ou a inconstitucionalidade da disposição ou da norma impugnada se num ou noutro sentido se tiverem manifestado pelo menos seis Ministros, quer se trate de ação direta de inconstitucionalidade ou de ação declaratória de constitucionalidade."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Se não for alcançada a maioria necessária à declaração de constitucionalidade ou de inconstitucionalidade, estando ausentes Ministros em número que possa influir no julgamento, este será suspenso a fim de aguardar-se o comparecimento dos Ministros ausentes, até que se atinja o número necessário para prolação da decisão num ou noutro sentido."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "24",
+   "rotulo": "Art. 24",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 24",
+     "texto": "Proclamada a constitucionalidade, julgar-se-á improcedente a ação direta ou procedente eventual ação declaratória; e, proclamada a inconstitucionalidade, julgar-se-á procedente a ação direta ou improcedente eventual ação declaratória."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "25",
+   "rotulo": "Art. 25",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 25",
+     "texto": "Julgada a ação, far-se-á a comunicação à autoridade ou ao órgão responsável pela expedição do ato."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "26",
+   "rotulo": "Art. 26",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 26",
+     "texto": "A decisão que declara a constitucionalidade ou a inconstitucionalidade da lei ou do ato normativo em ação direta ou em ação declaratória é irrecorrível, ressalvada a interposição de embargos declaratórios, não podendo, igualmente, ser objeto de ação rescisória.",
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "constitucional",
+      "resumo": "É constitucional a parte final do dispositivo, que veda a ação rescisória."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "27",
+   "rotulo": "Art. 27",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 27",
+     "texto": "Ao declarar a inconstitucionalidade de lei ou ato normativo, e tendo em vista razões de segurança jurídica ou de excepcional interesse social, poderá o Supremo Tribunal Federal, por maioria de dois terços de seus membros, restringir os efeitos daquela declaração ou decidir que ela só tenha eficácia a partir de seu trânsito em julgado ou de outro momento que venha a ser fixado.",
+     "decisao": {
+      "data": "2023-03-31",
+      "titulo": "ADIs 2.154 e 2.258",
+      "fonte": "https://legis.senado.leg.br/norma/36953092",
+      "situacao": "constitucional",
+      "resumo": "É constitucional a modulação dos efeitos da declaração de inconstitucionalidade."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "28",
+   "rotulo": "Art. 28",
+   "secao": [
+    "Capítulo IV · Da decisão na ação direta e na ação declaratória"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 28",
+     "texto": "Dentro do prazo de dez dias após o trânsito em julgado da decisão, o Supremo Tribunal Federal fará publicar em seção especial do Diário da Justiça e do Diário Oficial da União a parte dispositiva do acórdão."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A declaração de constitucionalidade ou de inconstitucionalidade, inclusive a interpretação conforme a Constituição e a declaração parcial de inconstitucionalidade sem redução de texto, têm eficácia contra todos e efeito vinculante em relação aos órgãos do Poder Judiciário e à Administração Pública federal, estadual e municipal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "29",
+   "rotulo": "Art. 29",
+   "secao": [
+    "Capítulo V · Das disposições gerais e finais"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 29",
+     "texto": "O art. 482 do Código de Processo Civil fica acrescido dos seguintes parágrafos:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "\"Art. 482. […]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 1º O Ministério Público e as pessoas jurídicas de direito público responsáveis pela edição do ato questionado, se assim o requererem, poderão manifestar-se no incidente de inconstitucionalidade, observados os prazos e condições fixados no Regimento Interno do Tribunal."
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 2º Os titulares do direito de propositura referidos no art. 103 da Constituição poderão manifestar-se, por escrito, sobre a questão constitucional objeto de apreciação pelo órgão especial ou pelo Pleno do Tribunal, no prazo fixado em Regimento, sendo-lhes assegurado o direito de apresentar memoriais ou de pedir a juntada de documentos."
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 3º O relator, considerando a relevância da matéria e a representatividade dos postulantes, poderá admitir, por despacho irrecorrível, a manifestação de outros órgãos ou entidades.\""
+    }
+   ],
+   "observacao": "Acrescentou parágrafos ao Código de Processo Civil de 1973, revogado pelo Código de 2015 (Lei nº 13.105/2015, art. 1.046).",
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "30",
+   "rotulo": "Art. 30",
+   "secao": [
+    "Capítulo V · Das disposições gerais e finais"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 30",
+     "texto": "O art. 8º da Lei nº 8.185, de 14 de maio de 1991, passa a vigorar acrescido dos seguintes dispositivos:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "\"Art.8º […]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "I - […]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "[…]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "n) a ação direta de inconstitucionalidade de lei ou ato normativo do Distrito Federal em face da sua Lei Orgânica;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "[…]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 3º São partes legítimas para propor a ação direta de inconstitucionalidade:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "I- o Governador do Distrito Federal;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "II - a Mesa da Câmara Legislativa;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "III - o Procurador-Geral de Justiça;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "IV - a Ordem dos Advogados do Brasil, seção do Distrito Federal;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "V - as entidades sindicais ou de classe, de atuação no Distrito Federal, demonstrando que a pretensão por elas deduzida guarda relação de pertinência direta com os seus objetivos institucionais;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "VI - os partidos políticos com representação na Câmara Legislativa."
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 4º Aplicam-se ao processo e julgamento da ação direta de Inconstitucionalidade perante o Tribunal de Justiça do Distrito Federal e Territórios as seguintes disposições:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "I - o Procurador-Geral de Justiça será sempre ouvido nas ações diretas de constitucionalidade ou de inconstitucionalidade;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "II - declarada a inconstitucionalidade por omissão de medida para tornar efetiva norma da Lei Orgânica do Distrito Federal, a decisão será comunicada ao Poder competente para adoção das providências necessárias, e, tratando-se de órgão administrativo, para fazê-lo em trinta dias;"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "III - somente pelo voto da maioria absoluta de seus membros ou de seu órgão especial, poderá o Tribunal de Justiça declarar a inconstitucionalidade de lei ou de ato normativo do Distrito Federal ou suspender a sua vigência em decisão de medida cautelar."
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 5º Aplicam-se, no que couber, ao processo de julgamento da ação direta de inconstitucionalidade de lei ou ato normativo do Distrito Federal em face da sua Lei Orgânica as normas sobre o processo e o julgamento da ação direta de inconstitucionalidade perante o Supremo Tribunal Federal.\""
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "31",
+   "rotulo": "Art. 31",
+   "secao": [
+    "Capítulo V · Das disposições gerais e finais"
+   ],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 31",
+     "texto": "Esta Lei entra em vigor na data de sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  }
+ ]
+}

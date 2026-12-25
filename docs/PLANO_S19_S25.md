@@ -96,6 +96,9 @@ Art. 5º, LV, com mais de 200 julgados, utilizável a 360 px. Conferência em Sa
 
 ## S22 · Remissões legais, piloto
 
+**Decisão de 25/12/2026.** S22 e S24 são feitas em uma única entrega, com as oito leis. A ordem segue
+com a S23.
+
 A CF continua sendo o eixo. A lei aparece só onde regulamenta o dispositivo, na aba Relações.
 
 1. **S22.1 — Escopo.** Registrar ADR e ajustar `ESCOPO_APROVADO.md` e `AGENTS.md`, que hoje limitam
@@ -128,6 +131,8 @@ Recorte inicial em Direito Constitucional e concursos jurídicos.
 um artigo. Edital repetido reaproveita o mapeamento já revisado.
 
 ## S24 · Remissões legais, demais leis
+
+Incorporada à S22 em 25/12/2026.
 
 | Dispositivo da CF | Lei |
 |---|---|

@@ -1,0 +1,378 @@
+{
+ "id": "lei-9882",
+ "titulo": "Lei nº 9.882/1999",
+ "nome": "Arguição de descumprimento de preceito fundamental",
+ "data": "1999-12-03",
+ "ementa": "Dispõe sobre o processo e julgamento da argüição de descumprimento de preceito fundamental, nos termos do § 1º do art. 102 da Constituição Federal.",
+ "publicacao": "DOU de 6/12/1999",
+ "vigencia": "Entrou em vigor na data da publicação.",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/leis/l9882.htm",
+ "segunda_fonte": "https://normas.leg.br/?urn=urn:lex:br:federal:lei:1999-12-03;9882",
+ "conferido_em": "2026-12-25",
+ "decisao": {
+  "data": "2023-05-19",
+  "titulo": "ADI 2.231",
+  "fonte": "https://legis.senado.leg.br/norma/37100086",
+  "situacao": "constitucional",
+  "resumo": "O Tribunal conheceu em parte da ação e, nessa parte, julgou os pedidos improcedentes. Tese: “É constitucional a Lei nº 9.882/1999, que dispõe sobre o processo e julgamento da arguição de descumprimento de preceito fundamental”."
+ },
+ "vinculos": [
+  {
+   "dispositivo": "art-102-par-1",
+   "rotulo": "art. 102, § 1º",
+   "artigos": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "8",
+    "10",
+    "11",
+    "12",
+    "13"
+   ]
+  },
+  {
+   "dispositivo": "art-103",
+   "rotulo": "art. 103",
+   "artigos": [
+    "2"
+   ]
+  },
+  {
+   "dispositivo": "art-102-al-l",
+   "rotulo": "art. 102, I, l",
+   "artigos": [
+    "13"
+   ]
+  }
+ ],
+ "artigos": [
+  {
+   "numero": "1",
+   "rotulo": "Art. 1º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 1º",
+     "texto": "A argüição prevista no § 1º do art. 102 da Constituição Federal será proposta perante o Supremo Tribunal Federal, e terá por objeto evitar ou reparar lesão a preceito fundamental, resultante de ato do Poder Público."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Caberá também argüição de descumprimento de preceito fundamental:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "quando for relevante o fundamento da controvérsia constitucional sobre lei ou ato normativo federal, estadual ou municipal, incluídos os anteriores à Constituição;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "2",
+   "rotulo": "Art. 2º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 2º",
+     "texto": "Podem propor argüição de descumprimento de preceito fundamental:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "os legitimados para a ação direta de inconstitucionalidade;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "",
+     "vetado": true
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Na hipótese do inciso II, faculta-se ao interessado, mediante representação, solicitar a propositura de argüição de descumprimento de preceito fundamental ao Procurador-Geral da República, que, examinando os fundamentos jurídicos do pedido, decidirá do cabimento do seu ingresso em juízo."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "3",
+   "rotulo": "Art. 3º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 3º",
+     "texto": "A petição inicial deverá conter:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "a indicação do preceito fundamental que se considera violado;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "a indicação do ato questionado;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a prova da violação do preceito fundamental;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IV",
+     "texto": "o pedido, com suas especificações;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "V",
+     "texto": "se for o caso, a comprovação da existência de controvérsia judicial relevante sobre a aplicação do preceito fundamental que se considera violado."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A petição inicial, acompanhada de instrumento de mandato, se for o caso, será apresentada em duas vias, devendo conter cópias do ato questionado e dos documentos necessários para comprovar a impugnação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "4",
+   "rotulo": "Art. 4º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 4º",
+     "texto": "A petição inicial será indeferida liminarmente, pelo relator, quando não for o caso de argüição de descumprimento de preceito fundamental, faltar algum dos requisitos prescritos nesta Lei ou for inepta."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Não será admitida argüição de descumprimento de preceito fundamental quando houver qualquer outro meio eficaz de sanar a lesividade."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Da decisão de indeferimento da petição inicial caberá agravo, no prazo de cinco dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "5",
+   "rotulo": "Art. 5º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 5º",
+     "texto": "O Supremo Tribunal Federal, por decisão da maioria absoluta de seus membros, poderá deferir pedido de medida liminar na argüição de descumprimento de preceito fundamental."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Em caso de extrema urgência ou perigo de lesão grave, ou ainda, em período de recesso, poderá o relator conceder a liminar, ad referendum do Tribunal Pleno."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O relator poderá ouvir os órgãos ou autoridades responsáveis pelo ato questionado, bem como o Advogado-Geral da União ou o Procurador-Geral da República, no prazo comum de cinco dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "A liminar poderá consistir na determinação de que juízes e tribunais suspendam o andamento de processo ou os efeitos de decisões judiciais, ou de qualquer outra medida que apresente relação com a matéria objeto da argüição de descumprimento de preceito fundamental, salvo se decorrentes da coisa julgada."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "6",
+   "rotulo": "Art. 6º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 6º",
+     "texto": "Apreciado o pedido de liminar, o relator solicitará as informações às autoridades responsáveis pela prática do ato questionado, no prazo de dez dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Se entender necessário, poderá o relator ouvir as partes nos processos que ensejaram a argüição, requisitar informações adicionais, designar perito ou comissão de peritos para que emita parecer sobre a questão, ou ainda, fixar data para declarações, em audiência pública, de pessoas com experiência e autoridade na matéria."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Poderão ser autorizadas, a critério do relator, sustentação oral e juntada de memoriais, por requerimento dos interessados no processo."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "7",
+   "rotulo": "Art. 7º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 7º",
+     "texto": "Decorrido o prazo das informações, o relator lançará o relatório, com cópia a todos os ministros, e pedirá dia para julgamento."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "O Ministério Público, nas argüições que não houver formulado, terá vista do processo, por cinco dias, após o decurso do prazo para informações."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "8",
+   "rotulo": "Art. 8º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 8º",
+     "texto": "A decisão sobre a argüição de descumprimento de preceito fundamental somente será tomada se presentes na sessão pelo menos dois terços dos Ministros."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "",
+     "vetado": true
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "9",
+   "rotulo": "Art. 9º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 9º",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "10",
+   "rotulo": "Art. 10",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 10",
+     "texto": "Julgada a ação, far-se-á comunicação às autoridades ou órgãos responsáveis pela prática dos atos questionados, fixando-se as condições e o modo de interpretação e aplicação do preceito fundamental."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O presidente do Tribunal determinará o imediato cumprimento da decisão, lavrando-se o acórdão posteriormente."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Dentro do prazo de dez dias contado a partir do trânsito em julgado da decisão, sua parte dispositiva será publicada em seção especial do Diário da Justiça e do Diário Oficial da União."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "A decisão terá eficácia contra todos e efeito vinculante relativamente aos demais órgãos do Poder Público."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "11",
+   "rotulo": "Art. 11",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 11",
+     "texto": "Ao declarar a inconstitucionalidade de lei ou ato normativo, no processo de argüição de descumprimento de preceito fundamental, e tendo em vista razões de segurança jurídica ou de excepcional interesse social, poderá o Supremo Tribunal Federal, por maioria de dois terços de seus membros, restringir os efeitos daquela declaração ou decidir que ela só tenha eficácia a partir de seu trânsito em julgado ou de outro momento que venha a ser fixado."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12",
+   "rotulo": "Art. 12",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12",
+     "texto": "A decisão que julgar procedente ou improcedente o pedido em argüição de descumprimento de preceito fundamental é irrecorrível, não podendo ser objeto de ação rescisória."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "13",
+   "rotulo": "Art. 13",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 13",
+     "texto": "Caberá reclamação contra o descumprimento da decisão proferida pelo Supremo Tribunal Federal, na forma do seu Regimento Interno."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "14",
+   "rotulo": "Art. 14",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 14",
+     "texto": "Esta Lei entra em vigor na data de sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  }
+ ]
+}

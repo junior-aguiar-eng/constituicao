@@ -1,0 +1,736 @@
+{
+ "id": "lei-12016",
+ "titulo": "Lei nº 12.016/2009",
+ "nome": "Mandado de segurança individual e coletivo",
+ "data": "2009-08-07",
+ "ementa": "Disciplina o mandado de segurança individual e coletivo e dá outras providências.",
+ "publicacao": "DOU de 10/8/2009",
+ "vigencia": "Entrou em vigor na data da publicação.",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l12016.htm",
+ "segunda_fonte": "https://normas.leg.br/?urn=urn:lex:br:federal:lei:2009-08-07;12016",
+ "conferido_em": "2026-12-25",
+ "vinculos": [
+  {
+   "dispositivo": "art-5-inc-lxix",
+   "rotulo": "art. 5º, LXIX",
+   "artigos": [
+    "1",
+    "5",
+    "6",
+    "7",
+    "10",
+    "12",
+    "14",
+    "15",
+    "16",
+    "18",
+    "19",
+    "23",
+    "25"
+   ]
+  },
+  {
+   "dispositivo": "art-5-inc-lxx",
+   "rotulo": "art. 5º, LXX",
+   "artigos": [
+    "21",
+    "22"
+   ]
+  },
+  {
+   "dispositivo": "art-5-al-a-120",
+   "rotulo": "art. 5º, LXX, a",
+   "artigos": [
+    "21",
+    "22"
+   ]
+  },
+  {
+   "dispositivo": "art-5-al-b-121",
+   "rotulo": "art. 5º, LXX, b",
+   "artigos": [
+    "21",
+    "22"
+   ]
+  },
+  {
+   "dispositivo": "art-102-al-d",
+   "rotulo": "art. 102, I, d",
+   "artigos": [
+    "16"
+   ]
+  },
+  {
+   "dispositivo": "art-102-al-a-1098",
+   "rotulo": "art. 102, II, a",
+   "artigos": [
+    "18"
+   ]
+  }
+ ],
+ "artigos": [
+  {
+   "numero": "1",
+   "rotulo": "Art. 1º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 1º",
+     "texto": "Conceder-se-á mandado de segurança para proteger direito líquido e certo, não amparado por habeas corpus ou habeas data, sempre que, ilegalmente ou com abuso de poder, qualquer pessoa física ou jurídica sofrer violação ou houver justo receio de sofrê-la por parte de autoridade, seja de que categoria for e sejam quais forem as funções que exerça."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Equiparam-se às autoridades, para os efeitos desta Lei, os representantes ou órgãos de partidos políticos e os administradores de entidades autárquicas, bem como os dirigentes de pessoas jurídicas ou as pessoas naturais no exercício de atribuições do poder público, somente no que disser respeito a essas atribuições."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Não cabe mandado de segurança contra os atos de gestão comercial praticados pelos administradores de empresas públicas, de sociedade de economia mista e de concessionárias de serviço público.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "constitucional",
+      "resumo": "Não cabe mandado de segurança contra atos de gestão comercial."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "Quando o direito ameaçado ou violado couber a várias pessoas, qualquer delas poderá requerer o mandado de segurança."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "2",
+   "rotulo": "Art. 2º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 2º",
+     "texto": "Considerar-se-á federal a autoridade coatora se as consequências de ordem patrimonial do ato contra o qual se requer o mandado houverem de ser suportadas pela União ou entidade por ela controlada."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "3",
+   "rotulo": "Art. 3º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 3º",
+     "texto": "O titular de direito líquido e certo decorrente de direito, em condições idênticas, de terceiro poderá impetrar mandado de segurança a favor do direito originário, se o seu titular não o fizer, no prazo de 30 (trinta) dias, quando notificado judicialmente."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "O exercício do direito previsto no caput deste artigo submete-se ao prazo fixado no art. 23 desta Lei, contado da notificação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "4",
+   "rotulo": "Art. 4º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 4º",
+     "texto": "Em caso de urgência, é permitido, observados os requisitos legais, impetrar mandado de segurança por telegrama, radiograma, fax ou outro meio eletrônico de autenticidade comprovada."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Poderá o juiz, em caso de urgência, notificar a autoridade por telegrama, radiograma ou outro meio que assegure a autenticidade do documento e a imediata ciência pela autoridade."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O texto original da petição deverá ser apresentado nos 5 (cinco) dias úteis seguintes."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "Para os fins deste artigo, em se tratando de documento eletrônico, serão observadas as regras da Infra-Estrutura de Chaves Públicas Brasileira - ICP-Brasil."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "5",
+   "rotulo": "Art. 5º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 5º",
+     "texto": "Não se concederá mandado de segurança quando se tratar:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "de ato do qual caiba recurso administrativo com efeito suspensivo, independentemente de caução;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "de decisão judicial da qual caiba recurso com efeito suspensivo;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "de decisão judicial transitada em julgado."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "",
+     "vetado": true
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "6",
+   "rotulo": "Art. 6º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 6º",
+     "texto": "A petição inicial, que deverá preencher os requisitos estabelecidos pela lei processual, será apresentada em 2 (duas) vias com os documentos que instruírem a primeira reproduzidos na segunda e indicará, além da autoridade coatora, a pessoa jurídica que esta integra, à qual se acha vinculada ou da qual exerce atribuições."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "No caso em que o documento necessário à prova do alegado se ache em repartição ou estabelecimento público ou em poder de autoridade que se recuse a fornecê-lo por certidão ou de terceiro, o juiz ordenará, preliminarmente, por ofício, a exibição desse documento em original ou em cópia autêntica e marcará, para o cumprimento da ordem, o prazo de 10 (dez) dias. O escrivão extrairá cópias do documento para juntá-las à segunda via da petição."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Se a autoridade que tiver procedido dessa maneira for a própria coatora, a ordem far-se-á no próprio instrumento da notificação."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "Considera-se autoridade coatora aquela que tenha praticado o ato impugnado ou da qual emane a ordem para a sua prática."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "",
+     "vetado": true
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 5º",
+     "texto": "Denega-se o mandado de segurança nos casos previstos pelo art. 267 da Lei nº 5.869, de 11 de janeiro de 1973 - Código de Processo Civil."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 6º",
+     "texto": "O pedido de mandado de segurança poderá ser renovado dentro do prazo decadencial, se a decisão denegatória não lhe houver apreciado o mérito."
+    }
+   ],
+   "observacao": "O § 5º remete ao art. 267 do Código de Processo Civil de 1973, revogado. O correspondente é o art. 485 do Código de 2015 (Lei nº 13.105/2015, art. 1.046, § 4º).",
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "7",
+   "rotulo": "Art. 7º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 7º",
+     "texto": "Ao despachar a inicial, o juiz ordenará:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "que se notifique o coator do conteúdo da petição inicial, enviando-lhe a segunda via apresentada com as cópias dos documentos, a fim de que, no prazo de 10 (dez) dias, preste as informações;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "que se dê ciência do feito ao órgão de representação judicial da pessoa jurídica interessada, enviando-lhe cópia da inicial sem documentos, para que, querendo, ingresse no feito;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "que se suspenda o ato que deu motivo ao pedido, quando houver fundamento relevante e do ato impugnado puder resultar a ineficácia da medida, caso seja finalmente deferida, sendo facultado exigir do impetrante caução, fiança ou depósito, com o objetivo de assegurar o ressarcimento à pessoa jurídica.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "constitucional",
+      "resumo": "O juiz pode exigir caução, fiança ou depósito quando o caso concreto justificar."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Da decisão do juiz de primeiro grau que conceder ou denegar a liminar caberá agravo de instrumento, observado o disposto na Lei nº 5.869, de 11 de janeiro de 1973 - Código de Processo Civil."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Não será concedida medida liminar que tenha por objeto a compensação de créditos tributários, a entrega de mercadorias e bens provenientes do exterior, a reclassificação ou equiparação de servidores públicos e a concessão de aumento ou a extensão de vantagens ou pagamento de qualquer natureza.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "inconstitucional",
+      "resumo": "A lei não pode vedar em abstrato a concessão de liminar em mandado de segurança."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "Os efeitos da medida liminar, salvo se revogada ou cassada, persistirão até a prolação da sentença."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "Deferida a medida liminar, o processo terá prioridade para julgamento."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 5º",
+     "texto": "As vedações relacionadas com a concessão de liminares previstas neste artigo se estendem à tutela antecipada a que se referem os arts. 273 e 461 da Lei nº 5.869, de 11 janeiro de 1973 - Código de Processo Civil."
+    }
+   ],
+   "observacao": "O § 5º estende as vedações do § 2º, que foi declarado inconstitucional. Os §§ 1º e 5º citam o Código de Processo Civil de 1973, revogado; a referência passa às disposições correspondentes do Código de 2015.",
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "8",
+   "rotulo": "Art. 8º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 8º",
+     "texto": "Será decretada a perempção ou caducidade da medida liminar ex officio ou a requerimento do Ministério Público quando, concedida a medida, o impetrante criar obstáculo ao normal andamento do processo ou deixar de promover, por mais de 3 (três) dias úteis, os atos e as diligências que lhe cumprirem."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "9",
+   "rotulo": "Art. 9º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 9º",
+     "texto": "As autoridades administrativas, no prazo de 48 (quarenta e oito) horas da notificação da medida liminar, remeterão ao Ministério ou órgão a que se acham subordinadas e ao Advogado-Geral da União ou a quem tiver a representação judicial da União, do Estado, do Município ou da entidade apontada como coatora cópia autenticada do mandado notificatório, assim como indicações e elementos outros necessários às providências a serem tomadas para a eventual suspensão da medida e defesa do ato apontado como ilegal ou abusivo de poder."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "10",
+   "rotulo": "Art. 10",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 10",
+     "texto": "A inicial será desde logo indeferida, por decisão motivada, quando não for o caso de mandado de segurança ou lhe faltar algum dos requisitos legais ou quando decorrido o prazo legal para a impetração."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Do indeferimento da inicial pelo juiz de primeiro grau caberá apelação e, quando a competência para o julgamento do mandado de segurança couber originariamente a um dos tribunais, do ato do relator caberá agravo para o órgão competente do tribunal que integre."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O ingresso de litisconsorte ativo não será admitido após o despacho da petição inicial."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "11",
+   "rotulo": "Art. 11",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 11",
+     "texto": "Feitas as notificações, o serventuário em cujo cartório corra o feito juntará aos autos cópia autêntica dos ofícios endereçados ao coator e ao órgão de representação judicial da pessoa jurídica interessada, bem como a prova da entrega a estes ou da sua recusa em aceitá-los ou dar recibo e, no caso do art. 4º desta Lei, a comprovação da remessa."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12",
+   "rotulo": "Art. 12",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12",
+     "texto": "Findo o prazo a que se refere o inciso I do caput do art. 7º desta Lei, o juiz ouvirá o representante do Ministério Público, que opinará, dentro do prazo improrrogável de 10 (dez) dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Com ou sem o parecer do Ministério Público, os autos serão conclusos ao juiz, para a decisão, a qual deverá ser necessariamente proferida em 30 (trinta) dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "13",
+   "rotulo": "Art. 13",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 13",
+     "texto": "Concedido o mandado, o juiz transmitirá em ofício, por intermédio do oficial do juízo, ou pelo correio, mediante correspondência com aviso de recebimento, o inteiro teor da sentença à autoridade coatora e à pessoa jurídica interessada."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Em caso de urgência, poderá o juiz observar o disposto no art. 4º desta Lei."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "14",
+   "rotulo": "Art. 14",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 14",
+     "texto": "Da sentença, denegando ou concedendo o mandado, cabe apelação."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Concedida a segurança, a sentença estará sujeita obrigatoriamente ao duplo grau de jurisdição."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Estende-se à autoridade coatora o direito de recorrer.",
+     "decisao": {
+      "data": "2019-08-23",
+      "titulo": "ADI 4.403",
+      "fonte": "https://legis.senado.leg.br/norma/31412567",
+      "situacao": "constitucional",
+      "resumo": "A autoridade coatora tem legitimidade para recorrer, mas o dispositivo não a dispensa de advogado."
+     }
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "A sentença que conceder o mandado de segurança pode ser executada provisoriamente, salvo nos casos em que for vedada a concessão da medida liminar."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "O pagamento de vencimentos e vantagens pecuniárias assegurados em sentença concessiva de mandado de segurança a servidor público da administração direta ou autárquica federal, estadual e municipal somente será efetuado relativamente às prestações que se vencerem a contar da data do ajuizamento da inicial."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "15",
+   "rotulo": "Art. 15",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 15",
+     "texto": "Quando, a requerimento de pessoa jurídica de direito público interessada ou do Ministério Público e para evitar grave lesão à ordem, à saúde, à segurança e à economia públicas, o presidente do tribunal ao qual couber o conhecimento do respectivo recurso suspender, em decisão fundamentada, a execução da liminar e da sentença, dessa decisão caberá agravo, sem efeito suspensivo, no prazo de 5 (cinco) dias, que será levado a julgamento na sessão seguinte à sua interposição."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Indeferido o pedido de suspensão ou provido o agravo a que se refere o caput deste artigo, caberá novo pedido de suspensão ao presidente do tribunal competente para conhecer de eventual recurso especial ou extraordinário."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "É cabível também o pedido de suspensão a que se refere o § 1º deste artigo, quando negado provimento a agravo de instrumento interposto contra a liminar a que se refere este artigo."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "A interposição de agravo de instrumento contra liminar concedida nas ações movidas contra o poder público e seus agentes não prejudica nem condiciona o julgamento do pedido de suspensão a que se refere este artigo."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "O presidente do tribunal poderá conferir ao pedido efeito suspensivo liminar se constatar, em juízo prévio, a plausibilidade do direito invocado e a urgência na concessão da medida."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 5º",
+     "texto": "As liminares cujo objeto seja idêntico poderão ser suspensas em uma única decisão, podendo o presidente do tribunal estender os efeitos da suspensão a liminares supervenientes, mediante simples aditamento do pedido original."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "16",
+   "rotulo": "Art. 16",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 16",
+     "texto": "Nos casos de competência originária dos tribunais, caberá ao relator a instrução do processo, sendo assegurada a defesa oral na sessão do julgamento do mérito ou do pedido liminar.",
+     "alteracao": "Redação dada pela Lei nº 13.676, de 2018",
+     "redacao_anterior": "Nos casos de competência originária dos tribunais, caberá ao relator a instrução do processo, sendo assegurada a defesa oral na sessão do julgamento."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Da decisão do relator que conceder ou denegar a medida liminar caberá agravo ao órgão competente do tribunal que integre."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "17",
+   "rotulo": "Art. 17",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 17",
+     "texto": "Nas decisões proferidas em mandado de segurança e nos respectivos recursos, quando não publicado, no prazo de 30 (trinta) dias, contado da data do julgamento, o acórdão será substituído pelas respectivas notas taquigráficas, independentemente de revisão."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "18",
+   "rotulo": "Art. 18",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 18",
+     "texto": "Das decisões em mandado de segurança proferidas em única instância pelos tribunais cabe recurso especial e extraordinário, nos casos legalmente previstos, e recurso ordinário, quando a ordem for denegada."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "19",
+   "rotulo": "Art. 19",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 19",
+     "texto": "A sentença ou o acórdão que denegar mandado de segurança, sem decidir o mérito, não impedirá que o requerente, por ação própria, pleiteie os seus direitos e os respectivos efeitos patrimoniais."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "20",
+   "rotulo": "Art. 20",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 20",
+     "texto": "Os processos de mandado de segurança e os respectivos recursos terão prioridade sobre todos os atos judiciais, salvo habeas corpus."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Na instância superior, deverão ser levados a julgamento na primeira sessão que se seguir à data em que forem conclusos ao relator."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O prazo para a conclusão dos autos não poderá exceder de 5 (cinco) dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "21",
+   "rotulo": "Art. 21",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 21",
+     "texto": "O mandado de segurança coletivo pode ser impetrado por partido político com representação no Congresso Nacional, na defesa de seus interesses legítimos relativos a seus integrantes ou à finalidade partidária, ou por organização sindical, entidade de classe ou associação legalmente constituída e em funcionamento há, pelo menos, 1 (um) ano, em defesa de direitos líquidos e certos da totalidade, ou de parte, dos seus membros ou associados, na forma dos seus estatutos e desde que pertinentes às suas finalidades, dispensada, para tanto, autorização especial."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Os direitos protegidos pelo mandado de segurança coletivo podem ser:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "coletivos, assim entendidos, para efeito desta Lei, os transindividuais, de natureza indivisível, de que seja titular grupo ou categoria de pessoas ligadas entre si ou com a parte contrária por uma relação jurídica básica;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "individuais homogêneos, assim entendidos, para efeito desta Lei, os decorrentes de origem comum e da atividade ou situação específica da totalidade ou de parte dos associados ou membros do impetrante."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "22",
+   "rotulo": "Art. 22",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 22",
+     "texto": "No mandado de segurança coletivo, a sentença fará coisa julgada limitadamente aos membros do grupo ou categoria substituídos pelo impetrante."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O mandado de segurança coletivo não induz litispendência para as ações individuais, mas os efeitos da coisa julgada não beneficiarão o impetrante a título individual se não requerer a desistência de seu mandado de segurança no prazo de 30 (trinta) dias a contar da ciência comprovada da impetração da segurança coletiva."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "No mandado de segurança coletivo, a liminar só poderá ser concedida após a audiência do representante judicial da pessoa jurídica de direito público, que deverá se pronunciar no prazo de 72 (setenta e duas) horas.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "inconstitucional",
+      "resumo": "A liminar no mandado de segurança coletivo não depende de ouvir antes a pessoa jurídica de direito público."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "23",
+   "rotulo": "Art. 23",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 23",
+     "texto": "O direito de requerer mandado de segurança extinguir-se-á decorridos 120 (cento e vinte) dias, contados da ciência, pelo interessado, do ato impugnado.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "constitucional",
+      "resumo": "É constitucional o prazo decadencial de 120 dias (Súmula 632 do STF)."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "24",
+   "rotulo": "Art. 24",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 24",
+     "texto": "Aplicam-se ao mandado de segurança os arts. 46 a 49 da Lei nº 5.869, de 11 de janeiro de 1973 - Código de Processo Civil."
+    }
+   ],
+   "observacao": "Remete ao Código de Processo Civil de 1973, revogado. A referência passa a ser às disposições correspondentes do Código de 2015 (Lei nº 13.105/2015, art. 1.046, § 4º).",
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "25",
+   "rotulo": "Art. 25",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 25",
+     "texto": "Não cabem, no processo de mandado de segurança, a interposição de embargos infringentes e a condenação ao pagamento dos honorários advocatícios, sem prejuízo da aplicação de sanções no caso de litigância de má-fé.",
+     "decisao": {
+      "data": "2021-06-09",
+      "titulo": "ADI 4.296",
+      "fonte": "https://legis.senado.leg.br/norma/34223802",
+      "situacao": "constitucional",
+      "resumo": "Não há condenação em honorários de sucumbência (Súmula 512 do STF)."
+     }
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "26",
+   "rotulo": "Art. 26",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 26",
+     "texto": "Constitui crime de desobediência, nos termos do art. 330 do Decreto-Lei nº 2.848, de 7 de dezembro de 1940, o não cumprimento das decisões proferidas em mandado de segurança, sem prejuízo das sanções administrativas e da aplicação da Lei nº 1.079, de 10 de abril de 1950, quando cabíveis."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "27",
+   "rotulo": "Art. 27",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 27",
+     "texto": "Os regimentos dos tribunais e, no que couber, as leis de organização judiciária deverão ser adaptados às disposições desta Lei no prazo de 180 (cento e oitenta) dias, contado da sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "28",
+   "rotulo": "Art. 28",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 28",
+     "texto": "Esta Lei entra em vigor na data de sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "29",
+   "rotulo": "Art. 29",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 29",
+     "texto": "Revogam-se as Leis nºs 1.533, de 31 de dezembro de 1951, 4.166, de 4 de dezembro de 1962, 4.348, de 26 de junho de 1964, 5.021, de 9 de junho de 1966; o art. 3º da Lei nº 6.014, de 27 de dezembro de 1973, o art. 1º da Lei nº 6.071, de 3 de julho de 1974, o art. 12 da Lei nº 6.978, de 19 de janeiro de 1982, e o art. 2º da Lei nº 9.259, de 9 de janeiro de 1996."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  }
+ ]
+}

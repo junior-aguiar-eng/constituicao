@@ -4,7 +4,7 @@ Contrato operacional compartilhado para agentes (Codex, Claude, Gemini) e contri
 
 ## Objetivo
 
-**Constituição e o Supremo** é uma aplicação independente para estudar a Constituição Federal de 1988 com linhas do tempo jurisprudenciais do STF por dispositivo (artigo, parágrafo, inciso e alínea), construída exclusivamente sobre dados públicos oficiais do STF.
+**Constituição e o Supremo** é uma aplicação independente para estudar a Constituição Federal de 1988 com linhas do tempo jurisprudenciais do STF por dispositivo (artigo, parágrafo, inciso e alínea), construída sobre dados públicos oficiais do STF e, em lista fechada, as leis que regulamentam diretamente a Constituição.
 
 Leia antes de propor ou executar alterações:
 - [Escopo aprovado](docs/ESCOPO_APROVADO.md)
@@ -30,7 +30,7 @@ Os mesmos comandos rodam no CI (`.github/workflows/ci.yml`, Ubuntu + Python 3.12
 - **`src/constituicao/db.py` e `ingestao.py`:** toda mudança de schema exige incremento de `PRAGMA user_version`, tratamento explícito de versão incompatível e teste em banco descartável. Rotas `GET` nunca abrem transação de escrita no SQLite.
 - **`src/constituicao/vigilancia/`:** coleta 100% determinística (zero triagem intermediária por API de IA — ver [ADR-0002](docs/adr/0002-vigilancia-deterministica-sem-triagem-ia.md)). Descoberta automática grava apenas em fila de candidatos; nenhuma decisão entra na linha do tempo pública sem aprovação humana auditável.
 - **Interface (`templates/`, `static/`):** preservar integralmente os invariantes aprovados em [docs/ESCOPO_APROVADO.md](docs/ESCOPO_APROVADO.md) — navegação por Título com saída de cena do anterior e pergunta final, linha do tempo inline com as 3 travas de escala, leitura focada ampla e ausência de bolinhas/losangos decorativos.
-- **Integridade de fontes e segurança:** apenas dados públicos oficiais do STF/CF88 (nunca incorporar doutrina comercial). Nunca versionar `.env*`, bancos `.sqlite3`, capturas brutas (`data/bruto/`) ou credenciais. Nunca afirmar teste ou verificação não executados.
+- **Integridade de fontes e segurança:** apenas dados públicos oficiais do STF/CF88 e as oito leis da lista fechada da [ADR-0012](docs/adr/0012-leis-que-regulamentam-a-constituicao.md) (nunca incorporar doutrina comercial). Nunca versionar `.env*`, bancos `.sqlite3`, capturas brutas (`data/bruto/`) ou credenciais. Nunca afirmar teste ou verificação não executados.
 
 ## Critérios de aceite por entrega
 

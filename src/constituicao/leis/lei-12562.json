@@ -1,0 +1,282 @@
+{
+ "id": "lei-12562",
+ "titulo": "Lei nº 12.562/2011",
+ "nome": "Representação interventiva",
+ "data": "2011-12-23",
+ "ementa": "Regulamenta o inciso III do art. 36 da Constituição Federal, para dispor sobre o processo e julgamento da representação interventiva perante o Supremo Tribunal Federal.",
+ "publicacao": "DOU de 26/12/2011, retificado em 27/12/2011",
+ "vigencia": "Entrou em vigor na data da publicação.",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12562.htm",
+ "segunda_fonte": "https://normas.leg.br/?urn=urn:lex:br:federal:lei:2011-12-23;12562",
+ "conferido_em": "2026-12-25",
+ "vinculos": [
+  {
+   "dispositivo": "art-36-inc-iii",
+   "rotulo": "art. 36, III",
+   "artigos": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "9",
+    "10",
+    "11",
+    "12"
+   ]
+  },
+  {
+   "dispositivo": "art-34-inc-vii",
+   "rotulo": "art. 34, VII",
+   "artigos": [
+    "2",
+    "3"
+   ]
+  },
+  {
+   "dispositivo": "art-36-par-3",
+   "rotulo": "art. 36, § 3º",
+   "artigos": [
+    "11"
+   ]
+  }
+ ],
+ "artigos": [
+  {
+   "numero": "1",
+   "rotulo": "Art. 1º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 1º",
+     "texto": "Esta Lei dispõe sobre o processo e julgamento da representação interventiva prevista no inciso III do art. 36 da Constituição Federal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "2",
+   "rotulo": "Art. 2º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 2º",
+     "texto": "A representação será proposta pelo Procurador-Geral da República, em caso de violação aos princípios referidos no inciso VII do art. 34 da Constituição Federal, ou de recusa, por parte de Estado-Membro, à execução de lei federal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "3",
+   "rotulo": "Art. 3º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 3º",
+     "texto": "A petição inicial deverá conter:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "a indicação do princípio constitucional que se considera violado ou, se for o caso de recusa à aplicação de lei federal, das disposições questionadas;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "a indicação do ato normativo, do ato administrativo, do ato concreto ou da omissão questionados;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a prova da violação do princípio constitucional ou da recusa de execução de lei federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IV",
+     "texto": "o pedido, com suas especificações."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "A petição inicial será apresentada em 2 (duas) vias, devendo conter, se for o caso, cópia do ato questionado e dos documentos necessários para comprovar a impugnação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "4",
+   "rotulo": "Art. 4º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 4º",
+     "texto": "A petição inicial será indeferida liminarmente pelo relator, quando não for o caso de representação interventiva, faltar algum dos requisitos estabelecidos nesta Lei ou for inepta."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Da decisão de indeferimento da petição inicial caberá agravo, no prazo de 5 (cinco) dias."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "5",
+   "rotulo": "Art. 5º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 5º",
+     "texto": "O Supremo Tribunal Federal, por decisão da maioria absoluta de seus membros, poderá deferir pedido de medida liminar na representação interventiva."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O relator poderá ouvir os órgãos ou autoridades responsáveis pelo ato questionado, bem como o Advogado-Geral da União ou o Procurador-Geral da República, no prazo comum de 5 (cinco) dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "A liminar poderá consistir na determinação de que se suspenda o andamento de processo ou os efeitos de decisões judiciais ou administrativas ou de qualquer outra medida que apresente relação com a matéria objeto da representação interventiva."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "6",
+   "rotulo": "Art. 6º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 6º",
+     "texto": "Apreciado o pedido de liminar ou, logo após recebida a petição inicial, se não houver pedido de liminar, o relator solicitará as informações às autoridades responsáveis pela prática do ato questionado, que as prestarão em até 10 (dez) dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Decorrido o prazo para prestação das informações, serão ouvidos, sucessivamente, o Advogado-Geral da União e o Procurador-Geral da República, que deverão manifestar-se, cada qual, no prazo de 10 (dez) dias."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Recebida a inicial, o relator deverá tentar dirimir o conflito que dá causa ao pedido, utilizando-se dos meios que julgar necessários, na forma do regimento interno."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "7",
+   "rotulo": "Art. 7º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 7º",
+     "texto": "Se entender necessário, poderá o relator requisitar informações adicionais, designar perito ou comissão de peritos para que elabore laudo sobre a questão ou, ainda, fixar data para declarações, em audiência pública, de pessoas com experiência e autoridade na matéria."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Poderão ser autorizadas, a critério do relator, a manifestação e a juntada de documentos por parte de interessados no processo."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "8",
+   "rotulo": "Art. 8º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 8º",
+     "texto": "Vencidos os prazos previstos no art. 6º ou, se for o caso, realizadas as diligências de que trata o art. 7º, o relator lançará o relatório, com cópia para todos os Ministros, e pedirá dia para julgamento."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "9",
+   "rotulo": "Art. 9º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 9º",
+     "texto": "A decisão sobre a representação interventiva somente será tomada se presentes na sessão pelo menos 8 (oito) Ministros."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "10",
+   "rotulo": "Art. 10",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 10",
+     "texto": "Realizado o julgamento, proclamar-se-á a procedência ou improcedência do pedido formulado na representação interventiva se num ou noutro sentido se tiverem manifestado pelo menos 6 (seis) Ministros."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Estando ausentes Ministros em número que possa influir na decisão sobre a representação interventiva, o julgamento será suspenso, a fim de se aguardar o comparecimento dos Ministros ausentes, até que se atinja o número necessário para a prolação da decisão."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "11",
+   "rotulo": "Art. 11",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 11",
+     "texto": "Julgada a ação, far-se-á a comunicação às autoridades ou aos órgãos responsáveis pela prática dos atos questionados, e, se a decisão final for pela procedência do pedido formulado na representação interventiva, o Presidente do Supremo Tribunal Federal, publicado o acórdão, levá-lo-á ao conhecimento do Presidente da República para, no prazo improrrogável de até 15 (quinze) dias, dar cumprimento aos §§ 1º e 3º do art. 36 da Constituição Federal."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "Parágrafo único",
+     "texto": "Dentro do prazo de 10 (dez) dias, contado a partir do trânsito em julgado da decisão, a parte dispositiva será publicada em seção especial do Diário da Justiça e do Diário Oficial da União."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "12",
+   "rotulo": "Art. 12",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 12",
+     "texto": "A decisão que julgar procedente ou improcedente o pedido da representação interventiva é irrecorrível, sendo insuscetível de impugnação por ação rescisória."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "13",
+   "rotulo": "Art. 13",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 13",
+     "texto": "Esta Lei entra em vigor na data de sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  }
+ ]
+}
