@@ -418,12 +418,28 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 ## Deploy pelo GitHub com aprovação (25/12/2026)
 
 - Fluxo `deploy.yml`, script de acesso `setup_deploy_github.sh` e conferência `verificar_publicacao.sh`
-  ([ADR-0010](adr/0010-deploy-pelo-github-com-aprovacao.md)). O acesso ao Google Cloud ainda não foi configurado, e a
-  publicação real não foi exercitada.
+  ([ADR-0010](adr/0010-deploy-pelo-github-com-aprovacao.md)). O acesso ao Google Cloud foi configurado pelo
+  responsável do projeto, e a S19 foi publicada por esse caminho em 25/12/2026 (execução 51837059636).
+- Conferido no site publicado: SV 9, 54 e 63, endereços dos arts. 92, I-A, 100, § 18, e 102, I, a, selo dos
+  RE 610.221 e 610.523 e datas do RE 610.523 e do MI 472.
+
+## S20 — Uso diário (25/12/2026)
+
+- **S20.1:** o link direto posiciona sem animação e corrige quando a página muda de altura, até o primeiro
+  gesto da pessoa ou 3 s depois do carregamento. Vale também para `?julgado=`.
+- **S20.2:** o Modo Lacunas reconhece numerais por extenso até centenas, idades, percentuais e frações
+  inteiras. O termo revelado passa a ser o nome do botão e é anunciado em região de status.
+- **S20.3:** navegação única em `_nav.html`, com botão Menu abaixo de 980 px em todas as páginas. No celular, as
+  seções da conta ficam atrás de um botão com o nome da seção atual.
+- **S20.4:** gzip nas respostas públicas de texto. O Título IV cai de 1.051 KB para 92 KB. Rotas privadas não são
+  comprimidas, porque trazem o token CSRF. "Mais procurado" saiu; o Radar só aparece na capa quando houver
+  serviço de envio configurado; Atualizações informa que ainda não há publicações.
+- **Validação:** `tests/test_uso_diario_s20.py` e `tests/validar_uso_diario.py`, este incluído no CI. O roteiro
+  usa Chromium com a compensação automática de rolagem desligada; não houve teste em Safari ou aparelho real.
 
 ## Próximo passo
 
-- **S19:** integrada em 25/12/2026, falta publicar. Depois, S20, quando autorizada.
+- **S20:** integrar e publicar. Depois, S21, quando autorizada.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

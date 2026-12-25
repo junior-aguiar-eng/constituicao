@@ -51,6 +51,7 @@ Abra `http://127.0.0.1:5000`. Para validação E2E em navegador real (`1440×920
 ```powershell
 uv run --locked --with playwright python -X utf8 tests/validar_navegador.py
 uv run --locked --with playwright python -X utf8 tests/validar_estudo.py
+uv run --locked --with playwright python -X utf8 tests/validar_uso_diario.py
 ```
 
 ## Estado atual

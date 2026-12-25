@@ -37,13 +37,8 @@
     <div class="topo-interno">
       <div class="barra">
         {% include '_marca.html' %}
-        <nav class="nav-principal" aria-label="Navegação principal">
-          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
-          <a href="{{ url_for('indice_sumulas_vinculantes') }}"{% if tipo_indice == 'sv' %} aria-current="page"{% endif %}>Súmulas Vinculantes</a>
-          <a href="{{ url_for('indice_repercussao_geral') }}"{% if tipo_indice == 'rg' %} aria-current="page"{% endif %}>Repercussão Geral</a>
-          <a href="{{ url_for('pagina_atualizacoes') }}"{% if tipo_indice == 'atualizacoes' %} aria-current="page"{% endif %}>Atualizações</a>
-          <a href="{{ url_for('pagina_planos') }}">Planos</a>
-        </nav>
+        {% set nav_ativa = tipo_indice %}
+        {% include '_nav.html' %}
       </div>
     </div>
   </header>
@@ -157,7 +152,7 @@
       {% elif tipo_indice == 'atualizacoes' %}
         {% if not itens %}
         <div class="indice-vazio">
-          <p><strong>Base sincronizada com o acervo oficial do STF.</strong> Novas decisões aprovadas pela revisão humana semanal aparecerão listadas aqui automaticamente com link direto para o dispositivo correspondente.</p>
+          <p><strong>Ainda não há atualizações publicadas aqui.</strong> Quando uma decisão nova do STF passar pela revisão humana e entrar na linha do tempo, ela aparece nesta página com o link para o dispositivo. As decisões que já estavam no acervo não são listadas.</p>
         </div>
         {% else %}
         <div class="indice-lista">

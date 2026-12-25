@@ -13,10 +13,8 @@
     <div class="topo-interno">
       <div class="barra">
         {% include '_marca.html' %}
-        <nav class="nav-principal" aria-label="Navegação principal">
-          <a href="{{ url_for('inicio') }}">CF/88</a>
-          <a href="{{ url_for('revisao_painel') }}" aria-current="page">Revisão editorial</a>
-        </nav>
+        {% set nav_ativa = 'revisao' %}{% set nav_itens = [('cf', 'CF/88', url_for('inicio')), ('revisao', 'Revisão editorial', url_for('revisao_painel'))] %}
+        {% include '_nav.html' %}
         <div class="revisao-sessao">
           <span class="revisao-usuario">Revisor: <strong>{{ revisor }}</strong></span>
           <form method="post" action="{{ url_for('revisao_sair') }}">

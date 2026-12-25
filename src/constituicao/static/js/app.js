@@ -692,7 +692,8 @@
       rodapeEl.hidden = true;
     }
 
-    if (cardDestacado) {
+    // Na abertura por link direto, quem posiciona é fixarPosicaoInicial().
+    if (cardDestacado && !estado.abrindoLinkDireto) {
       window.requestAnimationFrame(() =>
         cardDestacado.scrollIntoView({ behavior: 'smooth', block: 'center' }),
       );
@@ -764,6 +765,41 @@
         );
       }
     }
+  }
+
+  // Link direto: posiciona sem animação e corrige enquanto fontes e blocos tardios mudam a
+  // altura da página. Para no primeiro gesto da pessoa, ou 3 s depois do carregamento.
+  function fixarPosicaoInicial(obterAlvo) {
+    const gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const opcoes = { capture: true, passive: true };
+    let ativo = true;
+    const aplicar = () => {
+      if (!ativo) return;
+      const alvo = obterAlvo();
+      if (!alvo) return;
+      // Ficha de julgado fica no centro; se não couber na tela, começa pelo topo dela.
+      const centralizar =
+        alvo.classList.contains('tl-card') && alvo.offsetHeight < window.innerHeight * 0.6;
+      alvo.scrollIntoView({ behavior: 'instant', block: centralizar ? 'center' : 'start' });
+    };
+    const observador = new ResizeObserver(aplicar);
+    const parar = () => {
+      ativo = false;
+      observador.disconnect();
+      gestos.forEach((g) => window.removeEventListener(g, parar, opcoes));
+    };
+    const encerrar = () => {
+      aplicar();
+      window.setTimeout(parar, 3000);
+    };
+
+    gestos.forEach((g) => window.addEventListener(g, parar, opcoes));
+    aplicar();
+    observador.observe(document.body);
+    if (topo) observador.observe(topo);
+    document.fonts?.ready.then(aplicar);
+    if (document.readyState === 'complete') encerrar();
+    else window.addEventListener('load', encerrar, { once: true });
   }
 
   function abrirDispositivo(
@@ -1148,17 +1184,20 @@
       );
     }
     if (INICIAL.abertoId) {
+      estado.abrindoLinkDireto = true;
       abrirDispositivo(INICIAL.abertoId, {
-        rolar: true,
+        rolar: false,
         destaqueJulgado: INICIAL.destaqueJulgado || null,
         dadosIniciais: INICIAL.timelineInicial || null,
         atualizarUrl: false,
       });
-    } else if (INICIAL.rolarParaId) {
-      document.getElementById(INICIAL.rolarParaId)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
+      estado.abrindoLinkDireto = false;
+      fixarPosicaoInicial(() => {
+        const bloco = document.getElementById(INICIAL.abertoId);
+        return bloco?.querySelector('.tl-card.destaque-salto') || bloco;
       });
+    } else if (INICIAL.rolarParaId) {
+      fixarPosicaoInicial(() => document.getElementById(INICIAL.rolarParaId));
     }
   }
 

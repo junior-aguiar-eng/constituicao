@@ -8,16 +8,29 @@
   const btnReiniciar = document.getElementById('btn-lacunas-reiniciar');
   const btnSair = document.getElementById('btn-lacunas-sair');
   const leitor = document.getElementById('leitor-cf');
+  const elAnuncio = document.getElementById('lacunas-anuncio');
 
   if (!btnToggle || !barra || !leitor) return;
 
+  // Numerais por extenso até centenas, sempre inteiros: "vinte e um", "cento e oitenta".
+  const UNIDADE = '(?:uma?|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove)';
+  const DEZENA = '(?:vinte|trinta|quarenta|cinq[uü]enta|sessenta|setenta|oitenta|noventa)';
+  const ATE_NOVENTA_E_NOVE =
+    `(?:${DEZENA}(?:\\s+e\\s+${UNIDADE})?|dezesseis|dezessete|dezoito|dezenove|` +
+    `dez|onze|doze|treze|quatorze|catorze|quinze|${UNIDADE})`;
+  const CENTENA = '(?:cento|duzent[oa]s|trezent[oa]s|quatrocent[oa]s|quinhent[oa]s)';
+  const EXTENSO = `(?:cem|${CENTENA}(?:\\s+e\\s+${ATE_NOVENTA_E_NOVE})?|${ATE_NOVENTA_E_NOVE})`;
+  const NUMERO = `(?:\\d+(?:[.,]\\d+)*(?:\\s*\\(${EXTENSO}\\))?|${EXTENSO})`;
+  const FRACAO = '(?:décimos?|centésimos?|milésimos?)';
+  // "cinco décimos", "dois inteiros", "dois inteiros e cinco décimos"
+  const DECIMAL = `${NUMERO}\\s+(?:inteiros?(?:\\s+e\\s+${NUMERO}\\s+${FRACAO})?|${FRACAO})`;
+
   const RE_TERMOS_PROVA = new RegExp(
     '(?<![\\p{L}\\p{N}])(' +
-      '\\d+\\s+(?:dias?|meses|anos?|horas?)|' +
-      '(?:vinte\\s+e\\s+quatro|quarenta\\s+e\\s+oito)\\s+horas|' +
-      '(?:cinco|dez|quinze|vinte|trinta|quarenta\\s+e\\s+cinco|sessenta|noventa|cento\\s+e\\s+vinte|cento\\s+e\\s+oitenta)\\s+dias|' +
-      '(?:um|dois|três|quatro|cinco|seis|oito|dez)\\s+anos?|' +
-      'maioria\\s+(?:absoluta|simples|relativa)|dois\\s+terços|três\\s+quintos|um\\s+terço|um\\s+quinto|unanimidade|' +
+      `${NUMERO}\\s+(?:dias?|mês|meses|horas?|anos?(?:\\s+de\\s+idade)?)|` +
+      `(?:${DECIMAL}|${NUMERO})\\s+por\\s+cento|\\d+(?:,\\d+)?\\s?%|${DECIMAL}|` +
+      `(?:${NUMERO}\\s+)?${NUMERO}\\s+avos|${NUMERO}\\s+(?:terços?|quintos?)|` +
+      'maioria\\s+(?:absoluta|simples|relativa)|unanimidade|' +
       'lei\\s+complementar|lei\\s+ordinária|medida\\s+provisória|emenda\\s+constitucional|decreto\\s+legislativo|súmula\\s+vinculante|' +
       'salvo|exceto|ressalvad[oa]s?|vedad[oa]s?|proibid[oa]s?|privativamente|exclusivamente|concorrentemente|' +
       'somente|apenas|obrigat[oó]ri[oa]s?|facultativ[oa]s?|independentemente|' +
@@ -37,6 +50,17 @@
     elContador.textContent = totalLacunas
       ? `Reveladas ${reveladas} de ${totalLacunas}`
       : 'Nenhuma lacuna automática nesta seção';
+  }
+
+  function anunciar(texto) {
+    if (elAnuncio) elAnuncio.textContent = texto;
+  }
+
+  // Oculta: o leitor de tela ouve só o convite. Revelada: o nome do botão é o próprio termo.
+  function definirRevelada(btn, revelada) {
+    btn.dataset.revelada = revelada ? 'true' : 'false';
+    if (revelada) btn.removeAttribute('aria-label');
+    else btn.setAttribute('aria-label', `Lacuna ${btn.dataset.ordem}: revelar termo`);
   }
 
   function deveIgnorarNoTexto(noTexto) {
@@ -87,19 +111,18 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cf-lacuna';
-        btn.dataset.revelada = 'false';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.setAttribute('aria-label', 'Revelar termo oculto');
+        totalLacunas += 1;
+        btn.dataset.ordem = String(totalLacunas);
         btn.textContent = termo;
+        definirRevelada(btn, false);
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const estaRevelada = btn.dataset.revelada === 'true';
-          btn.dataset.revelada = estaRevelada ? 'false' : 'true';
-          btn.setAttribute('aria-pressed', estaRevelada ? 'false' : 'true');
+          const revelar = btn.dataset.revelada !== 'true';
+          definirRevelada(btn, revelar);
           atualizarContador();
+          anunciar(revelar ? `Termo revelado: ${btn.textContent}` : 'Termo oculto novamente');
         });
         frag.append(btn);
-        totalLacunas += 1;
         ultimoIdx = inicio + termo.length;
         match = RE_TERMOS_PROVA.exec(texto);
       }
@@ -134,6 +157,7 @@
     leitor.classList.remove('modo-lacunas-ativo');
     btnToggle.setAttribute('aria-pressed', 'false');
     barra.hidden = true;
+    anunciar('');
   }
 
   btnToggle.addEventListener('click', () => {
@@ -144,20 +168,20 @@
   if (btnRevelarTodas) {
     btnRevelarTodas.addEventListener('click', () => {
       leitor.querySelectorAll('button.cf-lacuna').forEach((btn) => {
-        btn.dataset.revelada = 'true';
-        btn.setAttribute('aria-pressed', 'true');
+        definirRevelada(btn, true);
       });
       atualizarContador();
+      anunciar(`${totalLacunas} termos revelados`);
     });
   }
 
   if (btnReiniciar) {
     btnReiniciar.addEventListener('click', () => {
       leitor.querySelectorAll('button.cf-lacuna').forEach((btn) => {
-        btn.dataset.revelada = 'false';
-        btn.setAttribute('aria-pressed', 'false');
+        definirRevelada(btn, false);
       });
       atualizarContador();
+      anunciar('Todos os termos foram ocultados');
     });
   }
 
