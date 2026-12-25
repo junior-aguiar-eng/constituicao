@@ -128,6 +128,7 @@ body {
 }
 a { color: var(--verde-escuro); text-underline-offset: .22em; }
 button, input, select { font: inherit; }
+::placeholder { color: var(--sutil); opacity: 1; }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 2.5px solid var(--foco); outline-offset: 2px; }
 summary { list-style: none; }
@@ -644,6 +645,7 @@ h1, h2, h3, h4, p { margin: 0; }
   .cf-bloco.tipo-alinea > .cf-no, .cf-bloco.tipo-item_num > .cf-no { padding-left: 1.5rem; }
   .btn-timeline { justify-self: start; }
   .pg-leitor .busca-topo { display: none; }
+  .pg-leitor .barra:has(.busca-topo) .nav-principal { margin-left: auto; }
   .pg-leitor .topo.busca-aberta .busca-topo { display: block; max-width: none; }
   .pg-leitor .topo.busca-aberta :is(.marca, .nav-principal) { display: none; }
   .pg-leitor .barra .busca-painel { left: 0; right: auto; }
