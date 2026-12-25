@@ -72,6 +72,7 @@ from .ia.rotas_ia import GerenciadorIAExplicacao, registrar_rotas_ia
 from .ia.schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
 from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 from .ingestao import CATEGORIAS_MAPA
+from .leis import leis_do_dispositivo, obter_lei
 from .numeracao import localizar_por_endereco
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
 from .sumulas_vinculantes import SUMULAS_SEM_EFEITO
@@ -1313,7 +1314,16 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             return jsonify(
                 {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
             ), 404
+        dados['leis'] = leis_do_dispositivo(dados['dispositivo']['slug'])
+        dados['total'] += len(dados['leis'])
         return jsonify(dados)
+
+    @app.get('/api/leis/<id_lei>')
+    def api_lei(id_lei: str) -> tuple[Response, int] | Response:
+        lei = obter_lei(id_lei)
+        if lei is None:
+            return jsonify({'erro': 'Lei não encontrada.', 'codigo': 404}), 404
+        return jsonify(lei)
 
     @app.get('/api/dispositivos/<identificador>/timeline')
     def api_timeline(identificador: str) -> tuple[Response, int] | Response:

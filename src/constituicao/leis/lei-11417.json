@@ -1,0 +1,319 @@
+{
+ "id": "lei-11417",
+ "titulo": "Lei nº 11.417/2006",
+ "nome": "Súmula vinculante",
+ "data": "2006-12-19",
+ "ementa": "Regulamenta o art. 103-A da Constituição Federal e altera a Lei nº 9.784, de 29 de janeiro de 1999, disciplinando a edição, a revisão e o cancelamento de enunciado de súmula vinculante pelo Supremo Tribunal Federal, e dá outras providências.",
+ "publicacao": "DOU de 20/12/2006",
+ "vigencia": "Entrou em vigor três meses após a publicação (art. 11).",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11417.htm",
+ "segunda_fonte": "https://normas.leg.br/?urn=urn:lex:br:federal:lei:2006-12-19;11417",
+ "conferido_em": "2026-12-25",
+ "vinculos": [
+  {
+   "dispositivo": "art-103-a",
+   "rotulo": "art. 103-A",
+   "artigos": [
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+   ]
+  },
+  {
+   "dispositivo": "art-103-a-par-1",
+   "rotulo": "art. 103-A, § 1º",
+   "artigos": [
+    "2"
+   ]
+  },
+  {
+   "dispositivo": "art-103-a-par-2",
+   "rotulo": "art. 103-A, § 2º",
+   "artigos": [
+    "3"
+   ]
+  },
+  {
+   "dispositivo": "art-103-a-par-3",
+   "rotulo": "art. 103-A, § 3º",
+   "artigos": [
+    "7"
+   ]
+  },
+  {
+   "dispositivo": "art-102-al-l",
+   "rotulo": "art. 102, I, l",
+   "artigos": [
+    "7"
+   ]
+  }
+ ],
+ "artigos": [
+  {
+   "numero": "1",
+   "rotulo": "Art. 1º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 1º",
+     "texto": "Esta Lei disciplina a edição, a revisão e o cancelamento de enunciado de súmula vinculante pelo Supremo Tribunal Federal e dá outras providências."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "2",
+   "rotulo": "Art. 2º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 2º",
+     "texto": "O Supremo Tribunal Federal poderá, de ofício ou por provocação, após reiteradas decisões sobre matéria constitucional, editar enunciado de súmula que, a partir de sua publicação na imprensa oficial, terá efeito vinculante em relação aos demais órgãos do Poder Judiciário e à administração pública direta e indireta, nas esferas federal, estadual e municipal, bem como proceder à sua revisão ou cancelamento, na forma prevista nesta Lei."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O enunciado da súmula terá por objeto a validade, a interpretação e a eficácia de normas determinadas, acerca das quais haja, entre órgãos judiciários ou entre esses e a administração pública, controvérsia atual que acarrete grave insegurança jurídica e relevante multiplicação de processos sobre idêntica questão."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "O Procurador-Geral da República, nas propostas que não houver formulado, manifestar-se-á previamente à edição, revisão ou cancelamento de enunciado de súmula vinculante."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 3º",
+     "texto": "A edição, a revisão e o cancelamento de enunciado de súmula com efeito vinculante dependerão de decisão tomada por 2/3 (dois terços) dos membros do Supremo Tribunal Federal, em sessão plenária."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 4º",
+     "texto": "No prazo de 10 (dez) dias após a sessão em que editar, rever ou cancelar enunciado de súmula com efeito vinculante, o Supremo Tribunal Federal fará publicar, em seção especial do Diário da Justiça e do Diário Oficial da União, o enunciado respectivo."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "3",
+   "rotulo": "Art. 3º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 3º",
+     "texto": "São legitimados a propor a edição, a revisão ou o cancelamento de enunciado de súmula vinculante:"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "I",
+     "texto": "o Presidente da República;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "II",
+     "texto": "a Mesa do Senado Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "III",
+     "texto": "a Mesa da Câmara dos Deputados;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IV",
+     "texto": "o Procurador-Geral da República;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "V",
+     "texto": "o Conselho Federal da Ordem dos Advogados do Brasil;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VI",
+     "texto": "o Defensor Público-Geral da União;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VII",
+     "texto": "partido político com representação no Congresso Nacional;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "VIII",
+     "texto": "confederação sindical ou entidade de classe de âmbito nacional;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "IX",
+     "texto": "a Mesa de Assembléia Legislativa ou da Câmara Legislativa do Distrito Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "X",
+     "texto": "o Governador de Estado ou do Distrito Federal;"
+    },
+    {
+     "tipo": "inciso",
+     "rotulo": "XI",
+     "texto": "os Tribunais Superiores, os Tribunais de Justiça de Estados ou do Distrito Federal e Territórios, os Tribunais Regionais Federais, os Tribunais Regionais do Trabalho, os Tribunais Regionais Eleitorais e os Tribunais Militares."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "O Município poderá propor, incidentalmente ao curso de processo em que seja parte, a edição, a revisão ou o cancelamento de enunciado de súmula vinculante, o que não autoriza a suspensão do processo."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "No procedimento de edição, revisão ou cancelamento de enunciado da súmula vinculante, o relator poderá admitir, por decisão irrecorrível, a manifestação de terceiros na questão, nos termos do Regimento Interno do Supremo Tribunal Federal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "4",
+   "rotulo": "Art. 4º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 4º",
+     "texto": "A súmula com efeito vinculante tem eficácia imediata, mas o Supremo Tribunal Federal, por decisão de 2/3 (dois terços) dos seus membros, poderá restringir os efeitos vinculantes ou decidir que só tenha eficácia a partir de outro momento, tendo em vista razões de segurança jurídica ou de excepcional interesse público."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "5",
+   "rotulo": "Art. 5º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 5º",
+     "texto": "Revogada ou modificada a lei em que se fundou a edição de enunciado de súmula vinculante, o Supremo Tribunal Federal, de ofício ou por provocação, procederá à sua revisão ou cancelamento, conforme o caso."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "6",
+   "rotulo": "Art. 6º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 6º",
+     "texto": "A proposta de edição, revisão ou cancelamento de enunciado de súmula vinculante não autoriza a suspensão dos processos em que se discuta a mesma questão."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "7",
+   "rotulo": "Art. 7º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 7º",
+     "texto": "Da decisão judicial ou do ato administrativo que contrariar enunciado de súmula vinculante, negar-lhe vigência ou aplicá-lo indevidamente caberá reclamação ao Supremo Tribunal Federal, sem prejuízo dos recursos ou outros meios admissíveis de impugnação."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 1º",
+     "texto": "Contra omissão ou ato da administração pública, o uso da reclamação só será admitido após esgotamento das vias administrativas."
+    },
+    {
+     "tipo": "paragrafo",
+     "rotulo": "§ 2º",
+     "texto": "Ao julgar procedente a reclamação, o Supremo Tribunal Federal anulará o ato administrativo ou cassará a decisão judicial impugnada, determinando que outra seja proferida com ou sem aplicação da súmula, conforme o caso."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "8",
+   "rotulo": "Art. 8º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 8º",
+     "texto": "O art. 56 da Lei nº 9.784, de 29 de janeiro de 1999, passa a vigorar acrescido do seguinte § 3º:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "“Art. 56. […]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "[…]"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "§ 3º Se o recorrente alegar que a decisão administrativa contraria enunciado da súmula vinculante, caberá à autoridade prolatora da decisão impugnada, se não a reconsiderar, explicitar, antes de encaminhar o recurso à autoridade superior, as razões da aplicabilidade ou inaplicabilidade da súmula, conforme o caso.” (NR)"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "9",
+   "rotulo": "Art. 9º",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 9º",
+     "texto": "A Lei nº 9.784, de 29 de janeiro de 1999, passa a vigorar acrescida dos seguintes arts. 64-A e 64-B:"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "“ Art. 64-A. Se o recorrente alegar violação de enunciado da súmula vinculante, o órgão competente para decidir o recurso explicitará as razões da aplicabilidade ou inaplicabilidade da súmula, conforme o caso.”"
+    },
+    {
+     "tipo": "citacao",
+     "rotulo": "",
+     "texto": "“ Art. 64-B. Acolhida pelo Supremo Tribunal Federal a reclamação fundada em violação de enunciado da súmula vinculante, dar-se-á ciência à autoridade prolatora e ao órgão competente para o julgamento do recurso, que deverão adequar as futuras decisões administrativas em casos semelhantes, sob pena de responsabilização pessoal nas esferas cível, administrativa e penal.”"
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "10",
+   "rotulo": "Art. 10",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 10",
+     "texto": "O procedimento de edição, revisão ou cancelamento de enunciado de súmula com efeito vinculante obedecerá, subsidiariamente, ao disposto no Regimento Interno do Supremo Tribunal Federal."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  },
+  {
+   "numero": "11",
+   "rotulo": "Art. 11",
+   "secao": [],
+   "partes": [
+    {
+     "tipo": "caput",
+     "rotulo": "Art. 11",
+     "texto": "Esta Lei entra em vigor 3 (três) meses após a sua publicação."
+    }
+   ],
+   "conferido_em": "2026-12-25"
+  }
+ ]
+}

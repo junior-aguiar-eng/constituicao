@@ -2,7 +2,7 @@
 
 Aplicação independente para estudar a **Constituição Federal de 1988** por **Título**, com **linhas do tempo jurisprudenciais inline do STF** para cada artigo, parágrafo, inciso e alínea que possua julgados vinculados.
 
-> **Transparência editorial:** Projeto independente de organização e estudo construído exclusivamente sobre dados públicos oficiais do Supremo Tribunal Federal. Não possui vínculo institucional com o STF.
+> **Transparência editorial:** Projeto independente de organização e estudo construído sobre dados públicos oficiais do Supremo Tribunal Federal e, nas leis regulamentadoras, do Planalto. Não possui vínculo institucional com o STF.
 
 ## Princípios do produto
 

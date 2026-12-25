@@ -454,10 +454,24 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Validação:** `tests/test_mesa_s21.py` e `tests/validar_mesa.py`, este no CI. O roteiro percorre a mesa só com o
   teclado e mede o contraste nos dois temas em 1440, 768 e 360 px. Safari, iPhone e leitor de tela reais não
   foram testados.
+- **Publicação:** integrada pelo PR 54 e publicada em 25/12/2026 (execução 51857118501).
+
+## S22 e S24 — Leis que regulamentam a Constituição (25/12/2026)
+
+- **Junção:** as duas etapas viraram uma entrega, por decisão do responsável do projeto.
+- **Escopo:** oito leis em lista fechada ([ADR-0012](adr/0012-leis-que-regulamentam-a-constituicao.md)), com texto
+  integral em `src/constituicao/leis/`. Sem mudança de schema e sem reingestão.
+- **Mesa:** a aba Relações abre com as leis ligadas ao dispositivo, os artigos pertinentes primeiro e a lei inteira sob
+  demanda (`static/js/leis.js`, `/api/leis/<id>`). Vetos, alterações, redação anterior e decisões do STF aparecem no
+  próprio dispositivo da lei.
+- **Conferência:** Planalto comparado com a base do Congresso; diferenças em
+  [CONFERENCIA_LEIS.md](s22/CONFERENCIA_LEIS.md). Vínculos e avisos aguardam revisão humana.
+- **Validação:** `tests/test_leis_s22.py` e `tests/validar_leis.py`, este no CI.
 
 ## Próximo passo
 
-- **S21:** integrar e publicar. Testar em iPhone real. Depois, S22, quando autorizada.
+- **S22 e S24:** revisar vínculos e avisos, integrar e publicar. Depois, S23, quando autorizada.
+- **S21:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
