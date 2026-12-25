@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import hmac
 import mimetypes
@@ -130,6 +131,22 @@ def _origem_https_segura(url: str) -> str | None:
     parsed = urlparse(limpa)
     return f'https://{parsed.netloc}'
 
+
+MIMES_COMPRIMIVEIS: frozenset[str] = frozenset(
+    {
+        'text/html',
+        'text/css',
+        'text/plain',
+        'text/xml',
+        'text/javascript',
+        'application/javascript',
+        'application/json',
+        'application/manifest+json',
+        'application/xml',
+        'image/svg+xml',
+    }
+)
+TAMANHO_MINIMO_COMPRESSAO = 1024
 
 ROTAS_AUTH_FIREBASE: frozenset[str] = frozenset({'/entrar', '/criar-conta', '/recuperar-senha'})
 
@@ -545,6 +562,34 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             resp.headers['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
         elif request.method == 'GET' and resp.status_code == 200:
             resp.headers.setdefault('Cache-Control', 'public, max-age=300, s-maxage=3600')
+        return comprimir_resposta(resp)
+
+    def comprimir_resposta(resp: Response) -> Response:
+        """Comprime respostas públicas de texto com gzip.
+
+        Rotas privadas ficam de fora: elas trazem o token CSRF, e comprimir segredo junto com
+        texto controlado por terceiros permite inferi-lo pelo tamanho da resposta (BREACH).
+        """
+        if (
+            request.method != 'GET'
+            or resp.status_code != 200
+            or resp.mimetype not in MIMES_COMPRIMIVEIS
+            or resp.headers.get('Content-Encoding')
+            or _eh_rota_privada()
+        ):
+            return resp
+        resp.vary.add('Accept-Encoding')
+        if not request.accept_encodings.quality('gzip'):
+            return resp
+        resp.direct_passthrough = False
+        corpo = resp.get_data()
+        if len(corpo) < TAMANHO_MINIMO_COMPRESSAO:
+            return resp
+        etag, _ = resp.get_etag()
+        resp.set_data(gzip.compress(corpo, compresslevel=6, mtime=0))
+        resp.headers['Content-Encoding'] = 'gzip'
+        if etag:
+            resp.set_etag(etag, weak=True)
         return resp
 
     @app.errorhandler(400)
@@ -1002,8 +1047,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 kicker='Vigilância Jurisprudencial · Trilha Pública',
                 titulo_pagina='Atualizações editoriais',
                 subtitulo=(
-                    'Registro transparente das decisões recentes do STF incorporadas após '
-                    'coleta determinística e validação humana auditável.'
+                    'Decisões do STF acrescentadas às linhas do tempo depois da revisão humana, '
+                    'da mais recente para a mais antiga.'
                 ),
                 placeholder_busca='',
                 termo_busca='',

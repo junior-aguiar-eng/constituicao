@@ -15,11 +15,8 @@
     <div class="topo-interno">
       <div class="barra">
         {% include '_marca.html' %}
-        <nav class="nav-principal" aria-label="Navegação principal">
-          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
-          <a href="{{ url_for('revisao_painel') }}">Revisão STF</a>
-          <a href="{{ url_for('pagina_admin_dashboard') }}" aria-current="page">Admin</a>
-        </nav>
+        {% set nav_ativa = 'admin' %}{% set nav_conta = true %}{% set nav_itens = [('cf', 'CF/88', url_for('ver_titulo', slug='titulo-1')), ('revisao', 'Revisão STF', url_for('revisao_painel')), ('admin', 'Admin', url_for('pagina_admin_dashboard'))] %}
+        {% include '_nav.html' %}
         <a href="{{ url_for('pagina_conta_visao_geral') }}" class="nav-conta-link">Minha conta</a>
       </div>
     </div>

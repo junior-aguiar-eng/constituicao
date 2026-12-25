@@ -384,7 +384,7 @@ class WebAppSinteticoTest(unittest.TestCase):
         css = (RAIZ / 'src/constituicao/static/css/app.css').read_text(encoding='utf-8')
         self.assertIn('.btn-titulo-anterior[hidden]', css)
         # Faixa de três colunas: mapa com barras sem style inline (CSP), novidades e atalhos.
-        painel = html[html.index('class="capa-painel"') : html.index('class="capa-radar"')]
+        painel = html[html.index('class="capa-painel"') : html.index('class="rodape-editorial"')]
         self.assertIn('id="sec-novidades"', painel)
         self.assertIn('id="sec-destaques"', painel)
         self.assertIn('data-nivel="10"', painel)

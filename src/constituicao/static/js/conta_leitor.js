@@ -123,6 +123,18 @@
     if (!barra) return;
     const href = autenticado ? '/conta' : '/entrar';
     const texto = autenticado ? 'Minha conta' : 'Entrar';
+    const lista = barra.querySelector('.nav-lista');
+    if (lista) {
+      let noMenu = lista.querySelector('.nav-conta-item a');
+      if (!noMenu) {
+        noMenu = el('a', { href });
+        const item = el('li', { class: 'nav-conta-item' });
+        item.append(noMenu);
+        lista.append(item);
+      }
+      noMenu.setAttribute('href', href);
+      noMenu.textContent = texto;
+    }
     const existente = barra.querySelector('.nav-conta-link');
     if (existente) {
       existente.setAttribute('href', href);
@@ -138,6 +150,7 @@
       const barra = document.querySelector('.topo .barra');
       const existente = barra && barra.querySelector('.nav-conta-link');
       if (existente) existente.remove();
+      barra?.querySelector('.nav-conta-item')?.remove();
       return;
     }
     salvarEstadoNavCache(estadoConta.autenticado ? 'autenticado' : 'anonimo');

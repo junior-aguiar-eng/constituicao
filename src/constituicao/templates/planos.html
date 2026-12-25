@@ -37,13 +37,8 @@
     <div class="topo-interno">
       <div class="barra">
         {% include '_marca.html' %}
-        <nav class="nav-principal" aria-label="Navegação principal">
-          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
-          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
-          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
-          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
-          <a href="{{ url_for('pagina_planos') }}" aria-current="page">Planos</a>
-        </nav>
+        {% set nav_ativa = 'planos' %}
+        {% include '_nav.html' %}
       </div>
     </div>
   </header>
@@ -84,7 +79,7 @@
 
         <article class="plano-card destaque" id="card-plano-pro">
           <div class="plano-card-topo">
-            <p class="leitor-kicker">Mais procurado · Estudo completo</p>
+            <p class="leitor-kicker">Estudo completo</p>
             <div class="plano-ciclo-toggle" role="group" aria-label="Escolher período de cobrança do Plano Pro">
               <button type="button" class="btn-ciclo-plano" data-ciclo="anual" aria-pressed="{{ 'true' if ciclo_inicial == 'anual' else 'false' }}">Pro Anual <span class="plano-badge-off">-30%</span></button>
               <button type="button" class="btn-ciclo-plano" data-ciclo="mensal" aria-pressed="{{ 'true' if ciclo_inicial == 'mensal' else 'false' }}">Pro Mensal</button>

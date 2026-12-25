@@ -1,0 +1,23 @@
+{#- Navegação do site: em linha no desktop; abaixo de 980 px, lista aberta pelo botão Menu.
+   Opcionais, definidos antes do include: nav_ativa, nav_itens, nav_cf_url e nav_conta. -#}
+{%- set itens_nav = nav_itens or [
+  ('cf', 'CF/88', nav_cf_url or url_for('ver_titulo', slug='titulo-1')),
+  ('sv', 'Súmulas Vinculantes', url_for('indice_sumulas_vinculantes')),
+  ('rg', 'Repercussão Geral', url_for('indice_repercussao_geral')),
+  ('atualizacoes', 'Atualizações', url_for('pagina_atualizacoes')),
+  ('planos', 'Planos', url_for('pagina_planos')),
+] %}
+        <nav class="nav-principal" aria-label="Navegação principal">
+          <button type="button" class="btn-menu" popovertarget="menu-site" aria-controls="menu-site">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+            <span>Menu</span>
+          </button>
+          <ul class="nav-lista" id="menu-site" popover="auto">
+            {%- for chave, rotulo, destino in itens_nav %}
+            <li><a href="{{ destino }}"{% if chave == nav_ativa %} aria-current="page"{% endif %}>{{ rotulo }}</a></li>
+            {%- endfor %}
+            {%- if nav_conta %}
+            <li class="nav-conta-item"><a href="{{ url_for('pagina_conta_visao_geral') }}"{% if nav_ativa == 'conta' %} aria-current="page"{% endif %}>Minha conta</a></li>
+            {%- endif %}
+          </ul>
+        </nav>

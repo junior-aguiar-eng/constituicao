@@ -10,6 +10,17 @@
   if (!root) return;
 
   const csrfToken = root.dataset.csrf || '';
+
+  // Celular: as seções da conta ficam recolhidas atrás do nome da seção atual.
+  const btnSecoes = document.getElementById('btn-secoes-conta');
+  const navSecoes = document.getElementById('secoes-conta');
+  if (btnSecoes && navSecoes) {
+    btnSecoes.addEventListener('click', () => {
+      const abrir = btnSecoes.getAttribute('aria-expanded') !== 'true';
+      btnSecoes.setAttribute('aria-expanded', String(abrir));
+      navSecoes.classList.toggle('aberto', abrir);
+    });
+  }
   const elErro = document.getElementById('conta-erro');
   const elOk = document.getElementById('conta-ok');
 

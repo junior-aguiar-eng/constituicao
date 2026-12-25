@@ -17,13 +17,8 @@
     <div class="topo-interno">
       <div class="barra">
         {% include '_marca.html' %}
-        <nav class="nav-principal" aria-label="Navegação principal">
-          <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">CF/88</a>
-          <a href="{{ url_for('indice_sumulas_vinculantes') }}">Súmulas Vinculantes</a>
-          <a href="{{ url_for('indice_repercussao_geral') }}">Repercussão Geral</a>
-          <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações</a>
-          <a href="{{ url_for('pagina_planos') }}">Planos</a>
-        </nav>
+        {% set nav_ativa = 'conta' %}{% set nav_conta = true %}
+        {% include '_nav.html' %}
         <a href="{{ url_for('pagina_conta_visao_geral') }}" class="nav-conta-link ativo" aria-current="page">Minha conta</a>
       </div>
     </div>
@@ -48,7 +43,17 @@
         </div>
       </header>
 
-      <nav class="conta-abas-grupos" aria-label="Seções da conta">
+      {% set nomes_abas = {
+        'geral': 'Visão geral', 'estudados': 'Estudados', 'cadernos': 'Cadernos', 'grifos': 'Grifos',
+        'notas': 'Anotações', 'erros': 'Caderno de Erros', 'flashcards': 'Flashcards',
+        'discursivas': 'Discursivas', 'favoritos': 'Favoritos', 'alertas': 'Alertas',
+        'privacidade': 'Privacidade e LGPD',
+      } %}
+      <button type="button" class="btn-secoes-conta" id="btn-secoes-conta" aria-expanded="false" aria-controls="secoes-conta">
+        <span><span class="btn-secoes-conta-rotulo">Seção:</span> {{ nomes_abas.get(aba_ativa, 'Minha conta') }}</span>
+        <span class="btn-secoes-conta-acao" aria-hidden="true">Trocar ▾</span>
+      </button>
+      <nav class="conta-abas-grupos" id="secoes-conta" aria-label="Seções da conta">
         <div class="conta-abas-grupo">
           <span class="conta-abas-rotulo">Meu estudo</span>
           <div class="conta-abas">
@@ -859,7 +864,7 @@
           </label>
           <label class="auth-check">
             <input type="checkbox" name="lgpd_radar_optin"{% if usuario.lgpd_radar_optin %} checked{% endif %}>
-            <span>Quero receber o <strong>Radar Semanal do Supremo</strong> por e-mail (opt-in revogável a qualquer momento).</span>
+            <span>Quero receber o <strong>Radar do Supremo</strong> por e-mail quando ele for lançado (posso desmarcar a qualquer momento).</span>
           </label>
           <button type="submit" class="btn-proximo-titulo">Salvar preferências</button>
         </form>

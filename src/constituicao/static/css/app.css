@@ -103,7 +103,25 @@ h1, h2, h3, h4, p { margin: 0; }
 .marca:hover { opacity: .88; }
 .marca-icone { display: block; flex-shrink: 0; box-shadow: 0 2px 6px rgba(15, 76, 58, 0.16); border-radius: 7px; }
 .marca-nome { font: 600 clamp(1rem, 1.3vw, 1.2rem)/1.1 var(--serif); letter-spacing: -.015em; color: var(--verde-escuro); }
-.nav-principal { display: flex; align-items: center; gap: .12rem; flex-shrink: 0; }
+.nav-principal { display: flex; align-items: center; flex-shrink: 0; }
+/* Em linha no desktop: anula a apresentação de popover, usada só no celular */
+.nav-lista, .nav-lista[popover] {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: .12rem;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  list-style: none;
+}
+.nav-conta-item { display: none; }
+.btn-menu { anchor-name: --btn-menu; display: none; align-items: center; gap: .38rem; min-height: 2.2rem; border: 1px solid var(--linha-forte); border-radius: .45rem; background: var(--papel); color: var(--texto); padding: .4rem .68rem; font-size: .83rem; font-weight: 600; }
 .nav-principal a {
   position: relative;
   padding: .4rem .46rem;
@@ -307,6 +325,8 @@ h1, h2, h3, h4, p { margin: 0; }
 
 /* Nós da Constituição + Bloco Inline */
 .cf-arvore { display: grid; gap: .2rem; }
+/* Folga para o cabeçalho do site e o da linha do tempo, ambos fixos no topo */
+.tl-card { scroll-margin-top: calc(var(--topo-h) + 5rem); }
 .cf-bloco { scroll-margin-top: calc(var(--topo-h) + 1rem); border-radius: .65rem; transition: background-color .15s ease; }
 .cf-bloco.oculto-filtro { display: none; }
 .cf-bloco.aberto {
@@ -560,7 +580,6 @@ h1, h2, h3, h4, p { margin: 0; }
 
 @media (max-width: 680px) {
   .barra { flex-wrap: wrap; padding-block: .55rem; gap: .55rem .75rem; }
-  .nav-principal { display: none; }
   .busca-topo { order: 3; flex: 1 0 100%; width: 100%; min-width: 0; margin-left: 0; }
   .busca-topo .atalho { display: none; }
   .workspace { padding-top: .9rem; }
@@ -579,8 +598,8 @@ h1, h2, h3, h4, p { margin: 0; }
   }
   .barra:has(#btn-toc-mobile) .marca { gap: .35rem; }
   .barra:has(#btn-toc-mobile) .marca-nome { font-size: .92rem; }
-  #btn-toc-mobile { justify-self: end; padding-inline: .55rem; }
-  .barra:has(#btn-toc-mobile) .nav-conta-link { grid-area: 2 / 2; padding-inline: .5rem; }
+  .barra:has(#btn-toc-mobile) .nav-principal { grid-area: 1 / 2; justify-self: end; }
+  #btn-toc-mobile { grid-area: 2 / 2; justify-self: end; padding-inline: .55rem; }
   .barra:has(#btn-toc-mobile) .busca-topo { grid-area: 2 / 1; max-width: none; }
   .barra:has(#btn-toc-mobile) .busca-painel { left: 0; right: auto; }
   .inline-tl-controles, .inline-tl-corpo, .inline-tl-rodape { padding-inline: .8rem; }
@@ -775,25 +794,44 @@ h1, h2, h3, h4, p { margin: 0; }
   gap: .65rem;
 }
 @media (max-width: 1180px) {
-  .nav-principal { gap: .12rem; }
   .nav-principal a { font-size: .81rem; padding-inline: .45rem; }
 }
+/* Abaixo de 980 px a navegação abre pelo botão Menu, em todas as páginas */
 @media (max-width: 980px) {
-  .nav-principal { display: none; }
-}
-/* Capa: abaixo de 980 px a navegação vira faixa rolável, em vez de sumir */
-@media (max-width: 980px) {
-  .pg-capa .barra { flex-wrap: wrap; row-gap: .2rem; }
-  .pg-capa .nav-principal {
-    display: flex;
-    order: 5;
-    flex: 1 0 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: -.3rem;
-    padding-bottom: .15rem;
+  .nav-principal { order: 9; margin-left: auto; }
+  .barra:has(.busca-topo) .nav-principal { margin-left: 0; }
+  .btn-menu { display: inline-flex; }
+  /* A conta fica dentro do Menu, para o cabeçalho não quebrar em duas linhas */
+  .barra:has(.nav-conta-item) > .nav-conta-link { display: none; }
+  .nav-lista[popover] {
+    position: fixed;
+    inset: auto;
+    top: 4.2rem;
+    top: anchor(--btn-menu bottom);
+    right: .85rem;
+    width: min(18rem, calc(100vw - 1.7rem));
+    max-height: calc(100dvh - 6rem);
+    margin-top: .4rem;
+    padding: .45rem;
+    border: 1px solid var(--linha-forte);
+    border-radius: .6rem;
+    background: var(--papel);
+    box-shadow: 0 12px 32px rgba(20, 34, 29, .18);
+    overflow: auto;
   }
-  .pg-capa .nav-principal::-webkit-scrollbar { display: none; }
+  .nav-lista[popover]:not(:popover-open) { display: none; }
+  .nav-lista[popover]:popover-open { display: grid; align-items: stretch; }
+  .nav-principal a { display: block; padding: .68rem .75rem; font-size: .95rem; }
+  .nav-principal a[aria-current="page"]::after { left: 0; right: auto; top: .6rem; bottom: .6rem; width: 3px; height: auto; }
+  .nav-conta-item { display: block; margin-top: .3rem; padding-top: .3rem; border-top: 1px solid var(--linha); }
+}
+/* Navegador sem popover: a lista vira faixa rolável, sempre visível */
+@supports not selector(:popover-open) {
+  @media (max-width: 980px) {
+    .btn-menu { display: none; }
+    .nav-principal { order: 5; flex: 1 0 100%; overflow-x: auto; }
+    .nav-lista[popover] { position: static; display: flex; width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  }
 }
 
 /* Ações discretas de cópia forense/link e impressão PDF limpa (Frente C2) */
@@ -1020,7 +1058,6 @@ h1, h2, h3, h4, p { margin: 0; }
   .capa-hero:has(.capa-hoje:not([hidden])) .capa-hero-lateral { order: -1; }
 }
 @media (max-width: 400px) {
-  .pg-capa .barra > .nav-conta-link { height: 2rem; padding: 0 .55rem; font-size: .8rem; }
   .pg-capa .barra { column-gap: .5rem; }
   .pg-capa .marca-nome { font-size: .95rem; }
 }
@@ -1299,6 +1336,32 @@ h1, h2, h3, h4, p { margin: 0; }
   border-bottom: 1px solid var(--linha);
   padding-bottom: .85rem;
   margin-bottom: 1.5rem;
+}
+.btn-secoes-conta { display: none; }
+@media (max-width: 680px) {
+  .conta-topo-header { gap: .7rem; margin-bottom: .8rem; }
+  .conta-topo-header:has(.conta-topo-acoes > :only-child) { flex-wrap: nowrap; }
+  .conta-topo-header h1 { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .btn-secoes-conta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-bottom: 1rem;
+    padding: .5rem .85rem;
+    border: 1px solid var(--linha-forte);
+    border-radius: .55rem;
+    background: var(--menta);
+    color: var(--verde-escuro);
+    font-weight: 600;
+    text-align: left;
+  }
+  .btn-secoes-conta-rotulo { color: var(--suave); font-weight: 500; }
+  .btn-secoes-conta-acao { font-size: .82rem; }
+  .btn-secoes-conta[aria-expanded="true"] { margin-bottom: .6rem; }
+  .conta-abas-grupos:not(.aberto) { display: none; }
 }
 .conta-abas-grupo { display: grid; gap: .35rem; }
 .conta-abas-rotulo {
