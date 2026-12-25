@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="description" content="{{ seo_descricao }}">
   <link rel="canonical" href="{{ canonical_url }}">
@@ -23,6 +24,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
   {% if analytics_script_src %}
   <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
   {% endif %}
@@ -30,7 +32,8 @@
   <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
   {% endfor %}
 </head>
-<body>
+<body class="pg-leitor">
+  {% include '_icones.html' %}
   <a class="pular" href="#leitor-cf">Ir para o texto da Constituição</a>
 
   <header class="topo">
@@ -49,7 +52,6 @@
             <span>Leitura focada</span>
           </button>
         </div>
-        <button type="button" class="btn-toc-mobile" id="btn-toc-mobile" aria-expanded="false" aria-controls="sumario-cf">Sumário</button>
         <div class="busca-topo">
           <span class="lupa" aria-hidden="true">⌕</span>
           <input id="busca-global" type="search" placeholder="Buscar artigo, ADI, tema ou súmula…" autocomplete="off" aria-label="Buscar na Constituição e na jurisprudência">
@@ -120,6 +122,7 @@
         <div class="legenda-linha"><span class="dot-vinc" aria-hidden="true"></span><span>Há precedente vinculante (SV, ADI/ADPF ou RG)</span></div>
         <div class="legenda-linha"><span class="dot-corr" aria-hidden="true"></span><span>Súmula ou julgados correlatos</span></div>
       </div>
+      {% include '_tema.html' %}
     </aside>
 
     <main class="leitor" id="leitor-cf" tabindex="-1">
@@ -148,6 +151,7 @@
           {% endif %}
           <button type="button" class="btn-filtro-ec btn-modo-lacunas" id="btn-modo-lacunas" aria-pressed="false" title="Ocultar prazos, quóruns e exceções para revisão ativa (L)">Modo Lacunas (L)</button>
         </div>
+        <p class="leitor-dica">Toque ou clique no texto de um dispositivo para abrir a mesa de estudo.</p>
         <div class="barra-lacunas" id="barra-lacunas" role="region" aria-label="Controles do Modo Lacunas" hidden>
           <span class="barra-lacunas-titulo"><strong>Modo Lacunas</strong> · Lei Seca Ativa</span>
           <span class="barra-lacunas-contador" id="lacunas-contador">Reveladas 0 de 0</span>
@@ -167,11 +171,14 @@
         </div>
       </header>
 
-      <div class="cf-arvore" id="cf-arvore" data-secao-id="{{ secao.id }}">
+      <div class="cf-arvore" id="cf-arvore" data-secao-id="{{ secao.id }}" data-contas="{{ '1' if contas_ativas else '0' }}">
+        {% set titulos = namespace(nivel=1) %}
         {% for no in dispositivos %}
           {% if no.tipo_no not in ['titulo', 'adct'] %}
           {% set lead, resto = partir_texto_dispositivo(no.texto, no.tipo_no) %}
-          {% set eh_aberto_ssr = (dispositivo_alvo and dispositivo_alvo.id == no.id and timeline_inicial) %}
+          {% set eh_aberto_ssr = (alvo_abre_mesa and dispositivo_alvo.id == no.id) %}
+          {% set nivel_titulo = {'capitulo': 2, 'secao': 3, 'subsecao': 4}.get(no.tipo_no) %}
+          {% if nivel_titulo %}{% set titulos.nivel = nivel_titulo %}{% endif %}
           <div
             class="cf-bloco tipo-{{ no.tipo_no }}{{ ' aberto' if eh_aberto_ssr else '' }}"
             id="{{ no.id }}"
@@ -187,7 +194,7 @@
             data-tem-ec="{{ '1' if no.marcos_emenda else '0' }}"
           >
             <div class="cf-no{{ ' tem-julgados' if no.total_julgados > 0 else '' }}">
-              <p class="cf-texto">{% if lead %}<span class="lead">{{ lead }}</span>{{ resto }}{% else %}{{ no.texto }}{% endif %}{% if no.marcos_emenda %} <span class="cf-ec-badge" title="Alterado por {{ no.marcos_emenda | map(attribute='rotulo') | join(', ') }}">{{ no.marcos_emenda[-1].rotulo }}{% if no.marcos_emenda|length > 1 %} (+{{ no.marcos_emenda|length - 1 }}){% endif %}</span>{% endif %}</p>
+              <p class="cf-texto"{% if nivel_titulo %} role="heading" aria-level="{{ nivel_titulo }}"{% endif %}>{% if lead %}<span class="lead"{% if no.tipo_no == 'artigo' %} role="heading" aria-level="{{ titulos.nivel + 1 }}"{% endif %}>{{ lead }}</span>{{ resto }}{% else %}{{ no.texto }}{% endif %}{% if no.marcos_emenda %} <span class="cf-ec-badge" title="Alterado por {{ no.marcos_emenda | map(attribute='rotulo') | join(', ') }}">{{ no.marcos_emenda[-1].rotulo }}{% if no.marcos_emenda|length > 1 %} (+{{ no.marcos_emenda|length - 1 }}){% endif %}</span>{% endif %}</p>
               {% if no.total_julgados > 0 %}
               {% set periodo = (no.ano_min|string if no.ano_min == no.ano_max else (no.ano_min|string ~ '–' ~ no.ano_max|string)) if (no.ano_min and no.ano_max) else '' %}
               <button
@@ -196,16 +203,18 @@
                 data-acao="alternar-timeline"
                 data-id="{{ no.id }}"
                 aria-expanded="{{ 'true' if eh_aberto_ssr else 'false' }}"
-                aria-label="{{ 'Recolher' if eh_aberto_ssr else 'Abrir' }} linha do tempo de {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
+                aria-label="{{ 'Recolher' if eh_aberto_ssr else 'Estudar' }} {{ no.rotulo_completo }}: {{ no.total_julgados }} julgado{{ 's' if no.total_julgados > 1 else '' }}"
               >
                 <span>{{ no.total_julgados }}</span>
                 {% if periodo %}<span class="periodo">· {{ periodo }}</span>{% endif %}
                 <span class="seta" aria-hidden="true">{{ '▴' if eh_aberto_ssr else '▾' }}</span>
               </button>
+              {% elif no.tipo_no in tipos_com_mesa %}
+              <button type="button" class="btn-timeline btn-estudar" data-acao="alternar-timeline" data-id="{{ no.id }}" aria-expanded="{{ 'true' if eh_aberto_ssr else 'false' }}" aria-label="{{ 'Recolher' if eh_aberto_ssr else 'Estudar' }} {{ no.rotulo_completo }}"><span>Estudar</span><span class="seta" aria-hidden="true">{{ '▴' if eh_aberto_ssr else '▾' }}</span></button>
               {% endif %}
             </div>
             {% if eh_aberto_ssr %}
-            {% include '_timeline_ssr.html' %}
+            {% include '_mesa_ssr.html' %}
             {% endif %}
           </div>
           {% endif %}
@@ -247,7 +256,16 @@
     </main>
   </div>
 
+  <nav class="barra-inferior" aria-label="Atalhos do leitor">
+    <button type="button" id="btn-toc-mobile" aria-expanded="false" aria-controls="sumario-cf"><svg class="icone" aria-hidden="true"><use href="#i-sumario"/></svg>Sumário</button>
+    <button type="button" id="btn-busca-mobile" aria-expanded="false" aria-controls="busca-global"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>Buscar</button>
+    {% if contas_ativas %}
+    <a href="{{ url_for('pagina_conta_visao_geral') }}" id="link-conta-mobile"><svg class="icone" aria-hidden="true"><use href="#i-conta"/></svg><span>Conta</span></a>
+    {% endif %}
+  </nav>
+
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
+  <script src="{{ asset_url('js/mesa.js') }}" defer></script>
   <script src="{{ asset_url('js/app.js') }}" defer></script>
   <script src="{{ asset_url('js/grifos.js') }}" defer></script>
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>

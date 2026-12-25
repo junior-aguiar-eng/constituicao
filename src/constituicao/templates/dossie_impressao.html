@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <main class="capa-wrap dossie-wrap" id="dossie-conteudo">
@@ -70,6 +72,7 @@
 
       <footer class="rodape-editorial">
         <p><strong>Constituição e o Supremo</strong> — dossiê gerado exclusivamente sobre dados públicos oficiais do STF, sem vínculo institucional com o Tribunal.</p>
+        {% include '_tema.html' %}
       </footer>
     </article>
   </main>

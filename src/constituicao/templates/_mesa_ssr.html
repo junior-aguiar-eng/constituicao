@@ -1,17 +1,38 @@
+{#- Mesa de estudo no HTML inicial: mesma casca de static/js/mesa.js, que a substitui ao carregar. -#}
+{% set disp = dispositivo_alvo %}
 {% set tl = timeline_inicial %}
-{% set disp = tl.dispositivo %}
-{% set periodo_tl = (disp.ano_min|string if disp.ano_min == disp.ano_max else (disp.ano_min|string ~ ' a ' ~ disp.ano_max|string)) if (disp.ano_min and disp.ano_max) else 'sem data identificada' %}
-<div class="inline-tl" data-ssr="true" aria-label="Linha do tempo de {{ disp.rotulo_completo }}">
-  <div class="inline-tl-topo">
-    <div class="inline-tl-info">
-      <span class="inline-tl-kicker">Linha do tempo · STF · {{ disp.rotulo_completo }}</span>
-      <span class="inline-tl-stats">
-        <strong>{{ tl.total_dispositivo }}</strong> julgado{{ 's' if tl.total_dispositivo > 1 else '' }}{% if disp.total_vinculantes > 0 %} · {{ disp.total_vinculantes }} vinculante{{ 's' if disp.total_vinculantes > 1 else '' }}{% endif %} · {{ periodo_tl }}
-      </span>
+{% set aba_ssr = 'julgados' if (tl or alvo_tem_partes) else 'relacoes' %}
+<div class="inline-tl mesa" data-ssr="true" role="region" aria-label="Mesa de estudo: {{ disp.rotulo_completo }}">
+  <div class="mesa-cabeca">
+    <div class="mesa-acoes" role="group" aria-label="Ações rápidas">
+      {% for nome, icone in ([('Estudado', 'visto'), ('Salvar', 'marcador'), ('Grifar', 'grifo')] if contas_ativas else []) + [('Copiar', 'copiar')] %}
+      <button type="button" class="mesa-acao"><svg class="icone" aria-hidden="true"><use href="#i-{{ icone }}"/></svg><span>{{ nome }}</span></button>
+      {% endfor %}
     </div>
+    <p class="mesa-dica"></p>
+    <div class="mesa-gaveta"></div>
+    {% if alvo_tem_partes %}
+    <div class="mesa-escopo" role="group" aria-label="O que estudar">
+      <button type="button" class="mesa-escopo-opcao" aria-pressed="true">Só o caput</button>
+      <button type="button" class="mesa-escopo-opcao" aria-pressed="false">Estudar artigo completo</button>
+    </div>
+    {% endif %}
+  </div>
+  <div class="mesa-abas">
+    <div class="mesa-abas-lista" role="tablist" aria-label="Ferramentas de {{ disp.rotulo_completo }}">
+      {% for id, nome, icone in [('julgados', 'Julgados', 'balanca')] + ([('treinar', 'Treinar', 'alvo'), ('notas', 'Notas', 'nota')] if contas_ativas else []) + [('relacoes', 'Relações', 'rede')] %}
+      <button type="button" role="tab" class="mesa-aba" aria-selected="{{ 'true' if id == aba_ssr else 'false' }}"><svg class="icone" aria-hidden="true"><use href="#i-{{ icone }}"/></svg><span class="mesa-aba-nome">{{ nome }} <small class="mesa-aba-contagem">{% if id == 'julgados' and tl %}{{ tl.total_dispositivo }}{% endif %}</small></span></button>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn-recolher mesa-recolher" aria-label="Recolher {{ disp.rotulo_completo }}"><svg class="icone" aria-hidden="true"><use href="#i-recolher"/></svg></button>
+  </div>
+  <div class="mesa-painel" role="tabpanel" aria-label="{{ 'Julgados' if aba_ssr == 'julgados' else 'Relações' }}">
+  {% if tl %}
+  {% set periodo_tl = (disp.ano_min|string if disp.ano_min == disp.ano_max else (disp.ano_min|string ~ ' a ' ~ disp.ano_max|string)) if (disp.ano_min and disp.ano_max) else 'sem data identificada' %}
+  <div class="inline-tl-topo">
+    <p class="inline-tl-stats"><strong>{{ tl.total_dispositivo }}</strong> julgado{{ 's' if tl.total_dispositivo > 1 else '' }}{% if disp.total_vinculantes > 0 %} · {{ disp.total_vinculantes }} vinculante{{ 's' if disp.total_vinculantes > 1 else '' }}{% endif %} · {{ periodo_tl }}</p>
     <div class="inline-tl-topo-acoes">
       <button type="button" class="btn-acao-discreta btn-copiar-link">Copiar link</button>
-      <button type="button" class="btn-recolher">Recolher ↑</button>
     </div>
   </div>
 
@@ -57,10 +78,13 @@
                 {% endif %}
               </div>
               <span class="tl-card-titulo">{{ j.titulo }}</span>
-              <span class="tl-card-preview">{{ j.sintese }}</span>
+              <span class="tl-card-preview">{{ j.tese or j.sintese }}</span>
               <span class="tl-expandir" aria-hidden="true">+</span>
             </summary>
             <div class="tl-ficha">
+              {% if j.tese %}
+              <blockquote class="tl-tese"><strong>Tese</strong>{{ j.tese }}</blockquote>
+              {% endif %}
               <p class="tl-sintese">{{ j.sintese }}</p>
               <dl class="tl-meta-grid">
                 <div><dt>Julgamento</dt><dd>{{ j.julgamento or 'Não informada na captura' }}</dd></div>
@@ -119,8 +143,12 @@
       {% set prox = tl.restantes if tl.restantes < 10 else 10 %}
       <button type="button" class="btn-ver-mais">Mostrar mais {{ prox }} (restam {{ tl.restantes }})</button>
       {% endif %}
-      <button type="button" class="btn-recolher">Recolher ↑</button>
     </div>
   </div>
   {% endif %}
+  {% elif alvo_tem_partes %}
+  <p class="mesa-vazio">Nenhum julgado do STF organizado no caput.</p>
+  {% endif %}
+  </div>
+  <div class="mesa-rodape"><button type="button" class="btn-recolher mesa-recolher-fim"><svg class="icone" aria-hidden="true"><use href="#i-recolher"/></svg>Recolher</button></div>
 </div>

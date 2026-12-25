@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="description" content="{{ seo_descricao }}">
   <link rel="canonical" href="{{ canonical_url }}">
@@ -23,6 +24,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
   {% if analytics_script_src %}
   <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
   {% endif %}
@@ -245,6 +247,7 @@
         <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
         <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
       </nav>
+      {% include '_tema.html' %}
     </footer>
   </main>
 

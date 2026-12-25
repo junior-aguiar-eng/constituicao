@@ -336,6 +336,74 @@ def obter_dispositivo_por_slug(
     return _row_dispositivo(row) if row else None
 
 
+RE_TESE_FIXADA = re.compile(
+    r'(?:seguintes?\s+teses?|teses?\s+de\s+julgamento|\btese\s+fixada'
+    r'|\btese\b[^:“"”.;]{0,60}(?:seguinte\s+reda[çc][ãa]o|[ée]\s+a\s+seguinte))'
+    r'[^:“"”;]{0,90}:\s*(?P<tese>\S.+)$',
+    re.IGNORECASE | re.DOTALL,
+)
+RE_TESE_ALHEIA = re.compile(
+    r'propost|prop[õo]e|\bjulgamento\s+do\s+(?:RE|ARE)\b|\bDJe\b|\bcuja\s+tese\b', re.IGNORECASE
+)
+RE_CLASSE_SEM_TESE_PROPRIA = re.compile(r'\b(?:AgR|ED|EDv|REF|Rcl)\b')
+ASPAS_FECHAMENTO = {'"': '"', '“': '”', "'": "'", '\u2018': '\u2019'}
+
+
+def extrair_tese(titulo: str, sintese: str) -> str | None:
+    """Recorta a tese quando a própria fonte a transcreve; nunca resume nem completa.
+
+    Fica de fora a tese apenas proposta e a de outro processo citada no julgado (agravos,
+    embargos e reclamações), porque o cartão a apresentaria como tese deste precedente.
+    """
+    achado = RE_TESE_FIXADA.search(sintese)
+    if achado is None or RE_CLASSE_SEM_TESE_PROPRIA.search(titulo):
+        return None
+    if RE_TESE_ALHEIA.search(sintese[max(0, achado.start() - 160) : achado.start('tese')]):
+        return None
+    tese = achado['tese'].strip()
+    fecha = ASPAS_FECHAMENTO.get(tese[0])
+    if fecha:
+        fim = tese.rfind(fecha) if tese.rstrip(' .').endswith(fecha) else tese.find(fecha, 1)
+        if fim > 0:
+            tese = tese[1:fim].strip()
+    return tese or None
+
+
+def ids_do_artigo(db: sqlite3.Connection, artigo_id: str) -> list[str]:
+    """Ids do artigo e de todos os seus parágrafos, incisos, alíneas e itens."""
+    return [
+        linha['id']
+        for linha in db.execute(
+            """
+            WITH RECURSIVE ramo(id) AS (
+                SELECT ?
+                UNION
+                SELECT d.id FROM dispositivos d JOIN ramo ON d.pai_id = ramo.id
+            )
+            SELECT d.id FROM dispositivos d JOIN ramo ON ramo.id = d.id ORDER BY d.ordem
+            """,
+            (artigo_id,),
+        )
+    ]
+
+
+def slugs_do_artigo(identificador: str, *, caminho_banco: Path | None = None) -> set[str]:
+    """Slugs do dispositivo e de seus descendentes; vazio se ele não existir."""
+    with conectar(caminho_banco, somente_leitura=True) as db:
+        raiz = db.execute(
+            'SELECT id FROM dispositivos WHERE slug = ? OR id = ? LIMIT 1',
+            (identificador, identificador),
+        ).fetchone()
+        if raiz is None:
+            return set()
+        ids = ids_do_artigo(db, raiz['id'])
+        marcas = ','.join('?' for _ in ids)
+        return {
+            linha['slug']
+            for linha in db.execute(f'SELECT slug FROM dispositivos WHERE id IN ({marcas})', ids)
+        }
+
+
 def obter_timeline_dispositivo(
     identificador: str,
     *,
@@ -352,9 +420,16 @@ def obter_timeline_dispositivo(
     pos_ec: bool = False,
     foco_prova: bool = False,
     priorizar_vinculantes: bool = False,
+    escopo: str = 'dispositivo',
     caminho_banco: Path | None = None,
 ) -> dict[str, Any] | None:
-    """Retorna a linha do tempo paginada (janela progressiva 6+10) de um dispositivo."""
+    """Retorna a linha do tempo paginada (janela progressiva 6+10) de um dispositivo.
+
+    Com `escopo='artigo'`, reúne os julgados do caput e de todos os seus descendentes, cada
+    julgado uma só vez, no primeiro dispositivo do artigo em que ele incide.
+    """
+    if escopo not in {'dispositivo', 'artigo'}:
+        raise ValueError("Parâmetro 'escopo' deve ser 'dispositivo' ou 'artigo'.")
     if ordem not in {'desc', 'asc'}:
         raise ValueError("Parâmetro 'ordem' deve ser 'desc' ou 'asc'.")
     if offset < 0:
@@ -380,12 +455,17 @@ def obter_timeline_dispositivo(
 
         dispositivo = _row_dispositivo(disp_row)
         disp_id = dispositivo['id']
+        ids_escopo = ids_do_artigo(db, disp_id) if escopo == 'artigo' else [disp_id]
+        marcas_escopo = ','.join('?' for _ in ids_escopo)
 
         rows = db.execute(
-            """
+            f"""
             SELECT
                 v.id AS vinculo_id,
                 v.julgado_id,
+                v.dispositivo_id,
+                d.slug AS origem_slug,
+                d.rotulo_completo AS origem_rotulo,
                 v.ordem,
                 v.categoria_stf,
                 v.cat_curto,
@@ -407,11 +487,17 @@ def obter_timeline_dispositivo(
                 j.tipo_ato
             FROM vinculos v
             JOIN julgados j ON j.id_canonico = v.julgado_id
-            WHERE v.dispositivo_id = ?
-            ORDER BY v.ordem
+            JOIN dispositivos d ON d.id = v.dispositivo_id
+            WHERE v.dispositivo_id IN ({marcas_escopo})
+            ORDER BY d.ordem, v.ordem
             """,
-            (disp_id,),
+            ids_escopo,
         ).fetchall()
+        if escopo == 'artigo':
+            primeiros: dict[str, sqlite3.Row] = {}
+            for r in rows:
+                primeiros.setdefault(r['julgado_id'], r)
+            rows = list(primeiros.values())
 
         contagens_cat: Counter[str] = Counter()
         categorias_vinculantes: set[str] = set()
@@ -444,20 +530,19 @@ def obter_timeline_dispositivo(
                 )
 
         marcos_rows = db.execute(
-            """
-            SELECT numero, ano, rotulo, acao, texto_original
+            f"""
+            SELECT dispositivo_id, numero, ano, rotulo, acao, texto_original
             FROM marcos_emenda
-            WHERE dispositivo_id = ?
+            WHERE dispositivo_id IN ({marcas_escopo})
             ORDER BY ano, numero
             """,
-            (disp_id,),
+            ids_escopo,
         ).fetchall()
-        ultimo_marco_ec = (
-            max(marcos_rows, key=lambda mr: (int(mr['ano']), int(mr['numero'])))
-            if marcos_rows
-            else None
-        )
-        ultimo_ano_ec = int(ultimo_marco_ec['ano']) if ultimo_marco_ec is not None else None
+        # A ordem crescente deixa em cada dispositivo o seu marco mais recente.
+        ultimo_marco = {mr['dispositivo_id']: mr for mr in marcos_rows}
+        if escopo == 'artigo':
+            # Emenda de um inciso não divide os julgados dos demais.
+            marcos_rows = []
 
         termo_norm = _normalizar_busca(q)
         relator_norm = _normalizar_busca(relator)
@@ -480,10 +565,11 @@ def obter_timeline_dispositivo(
                 continue
             if ano_max is not None and (ano_item is None or ano_item > ano_max):
                 continue
+            marco_item = ultimo_marco.get(r['dispositivo_id'])
             if (
                 pos_ec
-                and ultimo_ano_ec is not None
-                and (ano_item is None or ano_item < ultimo_ano_ec)
+                and marco_item is not None
+                and (ano_item is None or ano_item < int(marco_item['ano']))
             ):
                 continue
             if termo_norm:
@@ -584,10 +670,9 @@ def obter_timeline_dispositivo(
                 JOIN dispositivos d ON d.id = v.dispositivo_id
                 JOIN secoes s ON s.id = d.secao_id
                 WHERE v.julgado_id IN ({placeholders})
-                  AND v.dispositivo_id != ?
                 ORDER BY d.ordem
                 """,
-                [*julgado_ids, disp_id],
+                julgado_ids,
             ).fetchall():
                 cruzados_por_julgado[cr['julgado_id']].append(
                     {
@@ -613,15 +698,22 @@ def obter_timeline_dispositivo(
     julgados_saida: list[dict[str, Any]] = []
     for r in pagina:
         divergencia = json.loads(r['divergencia_data']) if r['divergencia_data'] else None
+        marco_item = ultimo_marco.get(r['dispositivo_id'])
         julgados_saida.append(
             {
                 'vinculo_id': r['vinculo_id'],
                 'julgado_id': r['julgado_id'],
+                'origem': {
+                    'id': r['dispositivo_id'],
+                    'slug': r['origem_slug'],
+                    'rotulo': r['origem_rotulo'],
+                },
                 'categoria': r['categoria_stf'],
                 'cat_curto': r['cat_curto'],
                 'vinculante': bool(r['vinculante']),
                 'titulo': r['titulo'],
                 'sintese': r['sintese'],
+                'tese': extrair_tese(r['titulo'] or '', r['sintese'] or ''),
                 'citacao': r['citacao'],
                 'mesmo_sentido': r['mesmo_sentido'],
                 'divergencia_data': divergencia,
@@ -636,16 +728,20 @@ def obter_timeline_dispositivo(
                 'situacao_rg': _rotulo_situacao_rg(r),
                 'tipo_ato': r['tipo_ato'],
                 'anterior_ec': (
-                    f'Anterior à {ultimo_marco_ec["rotulo"]}'
+                    f'Anterior à {marco_item["rotulo"]}'
                     if (
-                        ultimo_marco_ec is not None
+                        marco_item is not None
                         and r['ano'] is not None
-                        and int(r['ano']) < int(ultimo_marco_ec['ano'])
+                        and int(r['ano']) < int(marco_item['ano'])
                     )
                     else None
                 ),
                 'links': fontes_por_julgado.get(r['julgado_id'], []),
-                'outros_dispositivos': cruzados_por_julgado.get(r['julgado_id'], []),
+                'outros_dispositivos': [
+                    c
+                    for c in cruzados_por_julgado.get(r['julgado_id'], [])
+                    if c['id'] != r['dispositivo_id']
+                ],
             }
         )
 
@@ -661,6 +757,7 @@ def obter_timeline_dispositivo(
         'restantes': restantes,
         'ordem': ordem,
         'foco_prova': foco_prova,
+        'escopo': escopo,
         'marcos_emenda': marcos_emenda,
         'julgados': julgados_saida,
     }

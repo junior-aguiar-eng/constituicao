@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="description" content="{{ seo_descricao }}">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <header class="topo">
@@ -38,6 +40,7 @@
       <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior">Continuar lendo a CF/88</a>
     </div>
     {% endif %}
+    {% include '_tema.html' %}
   </main>
 </body>
 </html>

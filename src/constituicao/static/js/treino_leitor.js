@@ -11,6 +11,9 @@
     { id: 'vunesp', rotulo: 'Vunesp' },
   ];
 
+  const CHAVE_BANCA = 'cf_banca_treino';
+  const Mesa = window.CFMesa;
+
   let sessaoCache = null;
 
   async function obterSessao() {
@@ -114,7 +117,7 @@
     const lista = el('ol', { class: 'treino-lista-questoes' });
     (bateria.questoes || []).forEach((q, idx) => {
       let escolhaAtual = '';
-      const feedbackEl = el('div', { class: 'treino-feedback', hidden: true });
+      const feedbackEl = el('div', { class: 'treino-feedback', tabindex: '-1', hidden: true });
       const opcoesWrap = el('div', { class: 'treino-opcoes' });
 
       const selecionar = (valor, btnClicado) => {
@@ -170,7 +173,7 @@
 
       const btnConfirmar = el('button', {
         type: 'button',
-        class: 'btn-acao-discreta btn-treino-confirmar',
+        class: 'btn-acao-discreta btn-principal btn-treino-confirmar',
         text: 'Confirmar resposta',
         onclick: async () => {
           if (!escolhaAtual) return;
@@ -193,28 +196,52 @@
               ? `Em branco · Gabarito: ${gabaritoTxt}`
               : `Erro (você marcou ${rotuloResposta(escolhaAtual, q.tipo)}) · Gabarito: ${gabaritoTxt}`;
 
+          const motivo = el('input', {
+            type: 'text',
+            maxlength: '400',
+            required: true,
+            'aria-label': 'O que está errado na questão?',
+            placeholder: 'O que está errado na questão?',
+          });
+          const enviarReporte = el('button', {
+            type: 'submit',
+            class: 'btn-acao-discreta',
+            text: 'Enviar',
+          });
+          const formReporte = el('form', { class: 'treino-reporte', hidden: true }, motivo, enviarReporte);
           const btnReportar = el('button', {
             type: 'button',
             class: 'btn-acao-discreta btn-reportar-questao',
+            'aria-expanded': 'false',
             text: 'Reportar erro na questão',
-            onclick: async () => {
-              const motivo = window.prompt('Descreva brevemente o possível erro jurídico ou de gabarito:');
-              if (!motivo || !motivo.trim()) return;
-              btnReportar.disabled = true;
-              try {
-                await postJson('/api/ia/treinar/reportar', {
-                  chave_cache: chaveCache,
-                  dispositivo_slug: dispositivoSlug,
-                  julgado_id: julgadoId,
-                  banca: bateria.banca,
-                  questao_indice: idx,
-                  motivo: motivo.trim(),
-                });
-                btnReportar.textContent = 'Reporte enviado ✓';
-              } catch {
-                btnReportar.disabled = false;
-              }
+            onclick: () => {
+              formReporte.hidden = !formReporte.hidden;
+              btnReportar.setAttribute('aria-expanded', String(!formReporte.hidden));
+              if (!formReporte.hidden) motivo.focus();
             },
+          });
+          formReporte.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            if (!motivo.value.trim()) return;
+            enviarReporte.disabled = true;
+            try {
+              await postJson('/api/ia/treinar/reportar', {
+                chave_cache: chaveCache,
+                dispositivo_slug: dispositivoSlug,
+                julgado_id: julgadoId,
+                banca: bateria.banca,
+                questao_indice: idx,
+                motivo: motivo.value.trim(),
+              });
+              formReporte.replaceWith(el('p', { role: 'status', text: 'Reporte enviado. Obrigado.' }));
+              btnReportar.hidden = true;
+            } catch (erro) {
+              enviarReporte.disabled = false;
+              enviarReporte.textContent = 'Tentar de novo';
+              motivo.setCustomValidity(erro.message);
+              motivo.reportValidity();
+              motivo.addEventListener('input', () => motivo.setCustomValidity(''), { once: true });
+            }
           });
 
           feedbackEl.replaceChildren(
@@ -226,10 +253,13 @@
             q.fundamento_oficial
               ? el('p', { class: 'treino-fb-meta' }, el('strong', { text: 'Fundamento: ' }), q.fundamento_oficial)
               : null,
-            el('div', { class: 'treino-fb-acoes' }, btnReportar),
+            el('div', { class: 'treino-fb-acoes' }, btnReportar, formReporte),
           );
 
           marcarCorrecao();
+          // Os botões da questão foram desligados: o foco segue para a correção, não para o topo.
+          feedbackEl.focus({ preventScroll: true });
+          feedbackEl.scrollIntoView({ behavior: 'instant', block: 'nearest' });
           const resposta = {
               tentativa_id: crypto.randomUUID(),
               dispositivo_slug: dispositivoSlug,
@@ -283,7 +313,7 @@
 
     const box = el(
       'section',
-      { class: 'treino-bloco-ia', 'aria-label': `Treino ${bateria.banca_rotulo}` },
+      { class: 'treino-bloco-ia', tabindex: '-1', 'aria-label': `Treino ${bateria.banca_rotulo}` },
       el(
         'header',
         { class: 'treino-bloco-topo' },
@@ -345,109 +375,242 @@
     );
   }
 
+  function avisarErro(container, err) {
+    if (err.requerLogin) {
+      renderizarAviso(container, err.message, {
+        linkHref: `/entrar?proximo=${encodeURIComponent(window.location.pathname + window.location.search)}`,
+        linkTexto: 'Entrar ou criar conta gratuita →',
+      });
+    } else {
+      renderizarAviso(container, err.message, {
+        linkHref: err.dados?.requer_pro ? '/planos' : null,
+        linkTexto: 'Conhecer o Plano Pro →',
+      });
+    }
+  }
+
+  function bancaPreferida() {
+    try {
+      return window.localStorage.getItem(CHAVE_BANCA);
+    } catch {
+      return null;
+    }
+  }
+
+  // --- Aba Treinar da mesa de estudo ---
+
+  function opcoesDeJulgado(bloco) {
+    return Array.from(bloco.querySelectorAll('.tl-card[data-julgado-id]'), (card) => ({
+      valor: card.dataset.julgadoId,
+      titulo: card.querySelector('.tl-card-titulo')?.textContent || card.dataset.julgadoId,
+      ano: card.closest('.tl-grupo-ano')?.querySelector('.tl-ano-label')?.textContent || '',
+      origem: Mesa.origemDoCartao(card),
+    }));
+  }
+
+  function atualizarSeletor(bloco, escolhido = null) {
+    const seletor = bloco.querySelector('.treino-julgado');
+    if (!seletor) return;
+    const opcoes = opcoesDeJulgado(bloco);
+    const atual = escolhido || seletor.value;
+    seletor.replaceChildren(
+      ...opcoes.map((o) =>
+        el('option', { value: o.valor, text: `${o.titulo}${o.ano ? ` · ${o.ano}` : ''}` }),
+      ),
+    );
+    if (opcoes.some((o) => o.valor === atual)) seletor.value = atual;
+    bloco.querySelector('.treino-escolha').hidden = !opcoes.length;
+    const vazio = bloco.querySelector('.treino-sem-julgado');
+    vazio.hidden = opcoes.length > 0;
+    vazio.textContent = bloco.querySelector('.tl-carregando')
+      ? 'Carregando os julgados…'
+      : 'As questões partem de um julgado, e não há nenhum na lista atual deste dispositivo.';
+  }
+
+  async function gerarBateria(bloco, banca) {
+    const seletor = bloco.querySelector('.treino-julgado');
+    const area = bloco.querySelector('.mesa-treino > .treino-area-inline');
+    const opcao = opcoesDeJulgado(bloco).find((o) => o.valor === seletor.value);
+    if (!opcao || area.getAttribute('aria-busy') === 'true') return;
+    try {
+      window.localStorage.setItem(CHAVE_BANCA, banca.id);
+    } catch { /* noop */ }
+    bloco.querySelectorAll('.btn-banca-opcao').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.banca === banca.id));
+    });
+    area.hidden = false;
+    area.setAttribute('aria-busy', 'true');
+    renderizarAviso(area, `Preparando questões no estilo ${banca.rotulo}…`);
+    try {
+      const dados = await postJson('/api/ia/treinar', {
+        dispositivo_id: opcao.origem.id,
+        julgado_id: opcao.valor,
+        banca: banca.id,
+      });
+      renderizarBateria(area, dados, {
+        dispositivoSlug: opcao.origem.slug,
+        julgadoId: opcao.valor,
+      });
+      if (bloco.querySelector('.btn-banca-opcao') && bloco.contains(document.activeElement)) {
+        area.querySelector('.treino-bloco-ia')?.focus({ preventScroll: true });
+      }
+    } catch (err) {
+      avisarErro(area, err);
+    } finally {
+      area.removeAttribute('aria-busy');
+    }
+  }
+
+  async function carregarErros(bloco) {
+    const secao = bloco.querySelector('.treino-erros');
+    const slug = bloco.dataset.dispositivoSlug || '';
+    const escopo = Mesa.mesaDe(bloco).dataset.escopo;
+    const sessao = await obterSessao();
+    if (!sessao.autenticado) return;
+    try {
+      const params = new URLSearchParams({ dispositivo_slug: slug, escopo });
+      const resp = await fetch(`/api/conta/treino/erros?${params}`, { credentials: 'same-origin' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const { erros } = await resp.json();
+      if (!secao.isConnected || Mesa.mesaDe(bloco)?.dataset.escopo !== escopo) return;
+      const titulo = escopo === 'artigo' ? 'Questões que você errou neste artigo' : 'Questões que você errou aqui';
+      const pendentes = erros.filter((e) => e.status === 'pendente');
+      secao.replaceChildren(
+        el('h3', { class: 'mesa-rotulo', text: titulo }),
+        pendentes.length
+          ? el(
+              'ul',
+              { class: 'treino-erros-lista' },
+              ...pendentes.map((e) =>
+                el(
+                  'li',
+                  {},
+                  el('p', { class: 'treino-erro-enunciado', text: e.enunciado }),
+                  el('p', {
+                    class: 'treino-erro-meta',
+                    text: [e.banca.toUpperCase(), escopo === 'artigo' ? e.dispositivo_rotulo : null, e.causa]
+                      .filter(Boolean)
+                      .join(' · '),
+                  }),
+                  el('a', {
+                    class: 'btn-acao-discreta',
+                    href: `/conta/erros#${encodeURIComponent(e.id)}`,
+                    text: 'Refazer',
+                    'aria-label': `Refazer: ${e.enunciado.slice(0, 80)}`,
+                  }),
+                ),
+              ),
+            )
+          : el('p', { class: 'mesa-vazio', text: 'Nenhuma questão pendente no Caderno de Erros.' }),
+      );
+      Mesa.contagem(bloco, 'treinar', pendentes.length);
+    } catch {
+      secao.replaceChildren(
+        el('p', { class: 'mesa-vazio', text: 'Não foi possível carregar os seus erros agora.' }),
+      );
+    }
+  }
+
+  function prepararTreinar(bloco) {
+    const painel = Mesa.painelDe(bloco, 'treinar');
+    if (!painel) return;
+    if (!painel.querySelector('.mesa-treino')) {
+      const preferida = bancaPreferida();
+      painel.replaceChildren(
+        el(
+          'div',
+          { class: 'mesa-treino' },
+          el('p', { class: 'mesa-vazio treino-sem-julgado', hidden: true }),
+          el(
+            'div',
+            { class: 'treino-escolha' },
+            el(
+              'label',
+              { class: 'treino-campo' },
+              el('span', { class: 'mesa-rotulo', text: 'Julgado' }),
+              el('select', { class: 'treino-julgado' }),
+            ),
+            el(
+              'div',
+              { class: 'treino-seletor-banca', role: 'group', 'aria-label': 'Gerar questões no estilo da banca' },
+              el('span', { class: 'mesa-rotulo', 'aria-hidden': 'true', text: 'Gerar questões no estilo' }),
+              ...BANCAS.map((b) =>
+                el('button', {
+                  type: 'button',
+                  class: 'btn-banca-opcao',
+                  'data-banca': b.id,
+                  'aria-pressed': String(b.id === preferida),
+                  text: b.rotulo,
+                  onclick: () => gerarBateria(bloco, b),
+                }),
+              ),
+            ),
+          ),
+          el('div', { class: 'treino-area-inline', hidden: true }),
+          el('section', { class: 'treino-erros' }),
+        ),
+      );
+    }
+    atualizarSeletor(bloco);
+    carregarErros(bloco);
+  }
+
+  function treinarJulgado(card) {
+    const bloco = card.closest('.cf-bloco');
+    Mesa.ativarAba(bloco, 'treinar');
+    atualizarSeletor(bloco, card.dataset.julgadoId);
+    // Questões de outro julgado não podem ficar sob o nome deste.
+    const area = bloco.querySelector('.mesa-treino > .treino-area-inline');
+    area.replaceChildren();
+    area.hidden = true;
+    Mesa.painelDe(bloco, 'treinar').scrollIntoView({ behavior: 'instant', block: 'nearest' });
+    const alvo = bloco.querySelector('.btn-banca-opcao[aria-pressed="true"], .btn-banca-opcao');
+    alvo?.focus({ preventScroll: true });
+  }
+
   function injetarTreinoNasFichas() {
     leitor.querySelectorAll('.tl-card .tl-ficha').forEach((ficha) => {
       const acoes = ficha.querySelector('.tl-acoes-ficha');
-      if (!acoes || acoes.querySelector('.btn-treinar-julgado')) return;
       const card = ficha.closest('.tl-card');
-      const dispBloco = ficha.closest('[data-dispositivo-id]');
-      if (!card || !dispBloco) return;
-
-      const dispId = dispBloco.dataset.dispositivoId || '';
-      const dispSlug = dispBloco.dataset.dispositivoSlug || dispId;
-      const julgId = card.dataset.julgadoId || '';
-      if (!dispId || !julgId) return;
-
-      const areaTreino = el('div', { class: 'treino-area-inline', hidden: true });
-      const seletorBanca = el(
-        'div',
-        { class: 'treino-seletor-banca', hidden: true },
-        el('span', { class: 'treino-seletor-rotulo', text: 'Escolha a banca:' }),
-        ...BANCAS.map((b) =>
-          el('button', {
-            type: 'button',
-            class: 'btn-acao-discreta btn-banca-opcao',
-            text: b.rotulo,
-            onclick: async () => {
-              areaTreino.hidden = false;
-              renderizarAviso(areaTreino, `Gerando bateria ${b.rotulo}…`);
-              try {
-                const dados = await postJson('/api/ia/treinar', {
-                  dispositivo_id: dispId,
-                  julgado_id: julgId,
-                  banca: b.id,
-                });
-                renderizarBateria(areaTreino, dados, {
-                  dispositivoSlug: dispSlug,
-                  julgadoId: julgId,
-                });
-              } catch (err) {
-                if (err.requerLogin) {
-                  renderizarAviso(areaTreino, err.message, {
-                    linkHref: `/entrar?proximo=${encodeURIComponent(window.location.pathname)}`,
-                    linkTexto: 'Entrar ou criar conta gratuita →',
-                  });
-                } else {
-                  renderizarAviso(areaTreino, err.message, {
-                    linkHref: err.dados?.requer_pro ? '/planos' : null,
-                    linkTexto: 'Conhecer o Plano Pro →',
-                  });
-                }
-              }
-            },
-          }),
-        ),
-      );
-
-      const btnTreinar = el('button', {
-        type: 'button',
-        class: 'btn-acao-discreta btn-treinar-julgado',
-        text: 'Treinar este julgado',
-        'aria-expanded': 'false',
-        onclick: () => {
-          const abrir = seletorBanca.hidden;
-          seletorBanca.hidden = !abrir;
-          btnTreinar.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-        },
-      });
+      const julgId = card?.dataset.julgadoId || '';
+      if (!acoes || !julgId || acoes.querySelector('.btn-treinar-julgado')) return;
+      const origem = Mesa.origemDoCartao(card);
+      const areaFlashcards = el('div', { class: 'treino-area-inline', hidden: true });
 
       const btnFlashcards = el('button', {
         type: 'button',
         class: 'btn-acao-discreta btn-gerar-flashcards',
-        text: 'Gerar Flashcards',
+        text: 'Gerar flashcards',
         onclick: async () => {
-          areaTreino.hidden = false;
-          renderizarAviso(areaTreino, 'Gerando flashcards a partir do julgado e dos seus grifos…');
+          areaFlashcards.hidden = false;
+          renderizarAviso(areaFlashcards, 'Gerando flashcards a partir do julgado e dos seus grifos…');
           try {
             const dados = await postJson('/api/ia/flashcards', {
-              dispositivo_id: dispId,
+              dispositivo_id: origem.id,
               julgado_id: julgId,
               usar_grifos: true,
             });
             const qtd = (dados.cards || []).length;
             renderizarAviso(
-              areaTreino,
-              `${qtd} flashcard${qtd === 1 ? '' : 's'} salvo${qtd === 1 ? '' : 's'} na sua fila de revisão espaçada (SM-2).`,
-              { linkHref: '/conta/revisao-flashcards', linkTexto: 'Abrir fila de Flashcards →' },
+              areaFlashcards,
+              `${qtd} flashcard${qtd === 1 ? '' : 's'} salvo${qtd === 1 ? '' : 's'} na sua fila de revisão espaçada.`,
+              { linkHref: '/conta/revisao-flashcards', linkTexto: 'Abrir fila de flashcards →' },
             );
           } catch (err) {
-            if (err.requerLogin) {
-              renderizarAviso(areaTreino, err.message, {
-                linkHref: `/entrar?proximo=${encodeURIComponent(window.location.pathname)}`,
-                linkTexto: 'Entrar ou criar conta gratuita →',
-              });
-            } else {
-              renderizarAviso(areaTreino, err.message, {
-                linkHref: err.dados?.requer_pro ? '/planos' : null,
-                linkTexto: 'Conhecer o Plano Pro →',
-              });
-            }
+            avisarErro(areaFlashcards, err);
           }
         },
       });
-
-      acoes.append(btnTreinar, btnFlashcards);
-      ficha.append(seletorBanca, areaTreino);
+      acoes.prepend(
+        el('button', {
+          type: 'button',
+          class: 'btn-acao-discreta btn-principal btn-treinar-julgado',
+          text: 'Treinar',
+          onclick: () => treinarJulgado(card),
+        }),
+      );
+      acoes.append(btnFlashcards);
+      ficha.append(areaFlashcards);
     });
   }
 
@@ -458,7 +621,8 @@
       const dispBloco = tl.closest('[data-dispositivo-id]');
       if (!dispBloco) return;
       const total = Number(dispBloco.dataset.totalJulgados || '0');
-      if (total < 2) return;
+      // O panorama é gerado por dispositivo; no artigo completo ele não corresponderia à lista.
+      if (total < 2 || tl.dataset.escopo === 'artigo') return;
 
       const dispId = dispBloco.dataset.dispositivoId || '';
       const areaPanorama = el('div', { class: 'panorama-area-inline', hidden: true });
@@ -481,17 +645,7 @@
             renderizarPanorama(areaPanorama, dados);
             areaPanorama.dataset.carregado = '1';
           } catch (err) {
-            if (err.requerLogin) {
-              renderizarAviso(areaPanorama, err.message, {
-                linkHref: `/entrar?proximo=${encodeURIComponent(window.location.pathname)}`,
-                linkTexto: 'Entrar ou criar conta gratuita →',
-              });
-            } else {
-              renderizarAviso(areaPanorama, err.message, {
-                linkHref: err.dados?.requer_pro ? '/planos' : null,
-                linkTexto: 'Conhecer o Plano Pro →',
-              });
-            }
+            avisarErro(areaPanorama, err);
           }
         },
       });
@@ -500,9 +654,18 @@
   }
 
   function hidratar() {
+    if (!Mesa?.CONTAS_ATIVAS) return;
     injetarTreinoNasFichas();
     injetarPanoramaNasTimelines();
   }
+
+  document.addEventListener('cf:mesa-aba', (ev) => {
+    if (ev.detail.aba === 'treinar') prepararTreinar(ev.detail.bloco);
+  });
+  document.addEventListener('cf:mesa-escopo', (ev) => {
+    Mesa.painelDe(ev.detail.bloco, 'treinar')?.replaceChildren();
+  });
+  document.addEventListener('cf:timeline-carregada', (ev) => atualizarSeletor(ev.detail.bloco));
 
   const obs = new MutationObserver(() => hidratar());
   obs.observe(leitor, { childList: true, subtree: true });

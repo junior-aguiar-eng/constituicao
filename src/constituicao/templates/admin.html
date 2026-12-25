@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <a class="pular" href="#conteudo-admin">Ir para o painel administrativo</a>
@@ -384,6 +386,7 @@
       </section>
       {% endif %}
     </section>
+    {% include '_tema.html' %}
   </main>
 
   <script src="{{ asset_url('js/admin.js') }}" defer></script>

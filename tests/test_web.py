@@ -288,7 +288,7 @@ class WebAppSinteticoTest(unittest.TestCase):
         html_sem_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html_bruto, flags=re.DOTALL)
 
         self.assertIn('class="cf-bloco tipo-inciso aberto"', html_sem_script)
-        self.assertIn('class="inline-tl" data-ssr="true"', html_sem_script)
+        self.assertIn('class="inline-tl mesa" data-ssr="true"', html_sem_script)
         self.assertIn('Súmula Vinculante 11', html_sem_script)
         self.assertIn('class="tl-card destaque-salto" open', html_sem_script)
         self.assertNotIn('tl-ano-no', html_sem_script)

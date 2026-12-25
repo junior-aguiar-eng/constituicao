@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="description" content="{{ seo_descricao }}">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <a class="pular" href="#conteudo-conta">Ir para minha conta</a>
@@ -635,7 +637,7 @@
         <ul class="conta-lista-cards" id="lista-erros-treino">
           {% for err in erros_treino %}
           {% set eh_ce = err.banca == 'cebraspe' %}
-          <li class="conta-item-card coluna conta-erro-card" data-banca="{{ err.banca }}" data-status="{{ err.status }}" data-devido="{{ 'sim' if err.devido_em(hoje_iso) else 'nao' }}" data-gabarito="{{ err.gabarito }}" data-erro-card="{{ err.id }}">
+          <li class="conta-item-card coluna conta-erro-card" id="{{ err.id }}" data-banca="{{ err.banca }}" data-status="{{ err.status }}" data-devido="{{ 'sim' if err.devido_em(hoje_iso) else 'nao' }}" data-gabarito="{{ err.gabarito }}" data-erro-card="{{ err.id }}">
             <div class="conta-item-cabecalho">
               <div>
                 <a href="{{ url_for('ver_dispositivo', slug_dispositivo=err.dispositivo_slug) }}{% if err.julgado_id %}?julgado={{ err.julgado_id }}{% endif %}" class="conta-item-titulo">
@@ -895,6 +897,7 @@
 
       <footer class="rodape-editorial" aria-label="Nota editorial de transparência">
         <p><strong>Constituição e o Supremo</strong> — dados pessoais isolados do banco constitucional read-only, em conformidade com a LGPD.</p>
+        {% include '_tema.html' %}
       </footer>
     </section>
   </main>

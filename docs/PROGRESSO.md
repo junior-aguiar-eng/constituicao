@@ -437,9 +437,27 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Validação:** `tests/test_uso_diario_s20.py` e `tests/validar_uso_diario.py`, este incluído no CI. O roteiro
   usa Chromium com a compensação automática de rolagem desligada; não houve teste em Safari ou aparelho real.
 
+- **Publicação:** integrada pelo PR 53 e publicada em 25/12/2026 (execução 51853065848).
+
+## S21 — Mesa de estudo (25/12/2026)
+
+- **Mesa:** `static/js/mesa.js` monta uma casca única por dispositivo, com quatro ações e quatro abas, no lugar da
+  barra "Estudo" e dos botões soltos da linha do tempo ([ADR-0011](adr/0011-mesa-de-estudo-e-padrao-visual.md)).
+  Notas, grifos, favoritos e cadernos usam as mesmas rotas e os mesmos slugs; nada foi migrado.
+- **Notas:** salvamento automático, com aviso de falha e nova tentativa.
+- **Artigo completo:** `?escopo=artigo` na API da linha do tempo reúne caput, parágrafos, incisos e alíneas, sem
+  repetir julgado e com a origem de cada um.
+- **Tese no cartão:** só quando a fonte a transcreve. São 27 julgados na base completa. Teses propostas e teses de
+  outros processos ficam de fora.
+- **Visual:** 7 tamanhos de letra e 3 arredondamentos, cores em variáveis e tema claro, escuro ou do sistema.
+- **Celular:** cabeçalho em uma linha e barra inferior com Sumário, Buscar e Conta, até 980 px.
+- **Validação:** `tests/test_mesa_s21.py` e `tests/validar_mesa.py`, este no CI. O roteiro percorre a mesa só com o
+  teclado e mede o contraste nos dois temas em 1440, 768 e 360 px. Safari, iPhone e leitor de tela reais não
+  foram testados.
+
 ## Próximo passo
 
-- **S20:** integrar e publicar. Depois, S21, quando autorizada.
+- **S21:** integrar e publicar. Testar em iPhone real. Depois, S22, quando autorizada.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

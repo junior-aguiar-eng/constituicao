@@ -6,6 +6,8 @@
   const STORAGE_SUMARIO = 'cf_sumario_aberto';
   const STORAGE_ULTIMO_TITULO = 'cf_ultimo_titulo';
 
+  const Mesa = window.CFMesa;
+
   const elEstado = document.getElementById('estado-inicial');
   const INICIAL = elEstado ? JSON.parse(elEstado.textContent || '{}') : {};
 
@@ -29,6 +31,7 @@
   const btnToggleSumario = document.getElementById('btn-toggle-sumario');
   const btnLeituraFocada = document.getElementById('btn-leitura-focada');
   const btnTocMobile = document.getElementById('btn-toc-mobile');
+  const btnBuscaMobile = document.getElementById('btn-busca-mobile');
   const btnRetrairToc = document.getElementById('btn-retrair-toc');
   const btnFecharToc = document.getElementById('btn-fechar-toc');
   const toggleSoJulgados = document.getElementById('toggle-so-julgados');
@@ -43,6 +46,7 @@
     buscaLocal: '',
     ordem: 'desc',
     destaqueJulgado: INICIAL.destaqueJulgado || null,
+    escopo: 'dispositivo',
     julgadosCarregados: [],
     marcosEmendaAtuais: [],
     categoriasAtuais: [],
@@ -94,6 +98,11 @@
     return el;
   }
 
+  const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function rolarAte(alvo, block) {
+    alvo?.scrollIntoView({ behavior: menosMovimento.matches ? 'instant' : 'smooth', block });
+  }
+
   function atualizarLayoutSumario() {
     if (!elWorkspace) return;
     elWorkspace.classList.toggle('sem-sumario', !estado.sumarioAberto);
@@ -106,7 +115,15 @@
     if (!elSumario) return;
     elSumario.classList.remove('aberto');
     if (elBackdrop) elBackdrop.classList.remove('visivel');
-    if (btnTocMobile) btnTocMobile.setAttribute('aria-expanded', 'false');
+    if (btnTocMobile?.getAttribute('aria-expanded') !== 'true') return;
+    btnTocMobile.setAttribute('aria-expanded', 'false');
+    if (elSumario.contains(document.activeElement)) btnTocMobile.focus({ preventScroll: true });
+  }
+
+  function mostrarBuscaMobile(aberta) {
+    topo.classList.toggle('busca-aberta', aberta);
+    btnBuscaMobile?.setAttribute('aria-expanded', String(aberta));
+    if (aberta) elBuscaGlobal.focus();
   }
 
   function marcarArtigoAtivoNoSumario(dispositivoId) {
@@ -135,7 +152,7 @@
     btn.setAttribute('aria-expanded', String(aberto));
     btn.setAttribute(
       'aria-label',
-      `${aberto ? 'Recolher' : 'Abrir'} linha do tempo de ${rotulo}: ${total} julgado${total > 1 ? 's' : ''}`,
+      `${aberto ? 'Recolher' : 'Estudar'} ${rotulo}${total ? `: ${total} julgado${total > 1 ? 's' : ''}` : ''}`,
     );
     const seta = btn.querySelector('.seta');
     if (seta) seta.textContent = aberto ? '▴' : '▾';
@@ -145,6 +162,7 @@
     if (!estado.abertoId) return;
     const anterior = document.getElementById(estado.abertoId);
     if (anterior) {
+      Mesa.emitir('cf:mesa-fechada', { bloco: anterior });
       anterior.classList.remove('aberto');
       anterior.querySelector('.inline-tl')?.remove();
       atualizarBotaoDispositivo(anterior, false);
@@ -174,7 +192,9 @@
       }
     }
     if (rolar && id) {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const bloco = document.getElementById(id);
+      bloco?.querySelector('[data-acao="alternar-timeline"]')?.focus({ preventScroll: true });
+      rolarAte(bloco, 'nearest');
     }
   }
 
@@ -217,61 +237,69 @@
     return `${ref} Disponível em: ${urlPermanente}`;
   }
 
-  function construirEstruturaInline(bloco) {
+  function temPartesComJulgados(bloco) {
+    return Array.from(
+      elArvore.querySelectorAll(`[data-dispositivo-pai="${CSS.escape(bloco.id)}"]`),
+    ).some((parte) => Number(parte.dataset.totalJulgados || '0') > 0 || temPartesComJulgados(parte));
+  }
+
+  function construirMesa(bloco) {
+    const total = Number(bloco.dataset.totalJulgados || '0');
+    return Mesa.montar(bloco, {
+      painelJulgados: construirPainelJulgados(bloco),
+      abaInicial: total > 0 || temPartesComJulgados(bloco) ? 'julgados' : 'relacoes',
+      aoRecolher: () => recolherTimeline(bloco.id),
+      aoMudarEscopo: (escopo) => trocarEscopo(bloco, escopo),
+    });
+  }
+
+  function trocarEscopo(bloco, escopo) {
+    estado.escopo = escopo;
+    estado.filtroCategoria = 'todas';
+    estado.focoProva = false;
+    estado.buscaLocal = '';
+    estado.destaqueJulgado = null;
+    estado.julgadosCarregados = [];
+    Mesa.painelDe(bloco, 'julgados').replaceChildren(...construirPainelJulgados(bloco));
+    carregarTimeline(bloco.id);
+  }
+
+  function construirPainelJulgados(bloco) {
     const id = bloco.dataset.dispositivoId;
     const slug = bloco.dataset.dispositivoSlug || id;
-    const rotulo = bloco.dataset.rotuloCompleto || '';
+    const artigo = estado.escopo === 'artigo';
     const total = Number(bloco.dataset.totalJulgados || '0');
-    const vinculantes = Number(bloco.dataset.totalVinculantes || '0');
-    const anoMin = bloco.dataset.anoMin;
-    const anoMax = bloco.dataset.anoMax;
-    const periodo = anoMin && anoMax ? (anoMin === anoMax ? anoMin : `${anoMin} a ${anoMax}`) : 'sem data identificada';
+    if (!artigo && total === 0) {
+      return [
+        criar('p', {
+          class: 'mesa-vazio',
+          text: temPartesComJulgados(bloco)
+            ? 'Nenhum julgado do STF organizado no caput. Use “Estudar artigo completo” para ver os dos incisos e parágrafos.'
+            : 'Nenhum julgado do STF organizado neste dispositivo.',
+        }),
+      ];
+    }
 
-    const container = criar('div', {
-      class: 'inline-tl',
-      'aria-label': `Linha do tempo de ${rotulo}`,
-    });
-
-    // 1. Cabeçalho sticky fino com Copiar link e Recolher sempre acessíveis
-    const btnCopiarDisp = criar('button', {
-      type: 'button',
-      class: 'btn-acao-discreta btn-copiar-link',
-      text: 'Copiar link',
-      onclick: (ev) => {
-        const url = `${window.location.origin}/cf/${encodeURIComponent(slug)}`;
-        copiarTextoComFeedback(url, ev.currentTarget, 'Copiar link');
-      },
-    });
     const topo = criar(
       'div',
       { class: 'inline-tl-topo' },
-      criar(
-        'div',
-        { class: 'inline-tl-info' },
-        criar('span', { class: 'inline-tl-kicker', text: `Linha do tempo · STF · ${rotulo}` }),
-        criar(
-          'span',
-          { class: 'inline-tl-stats' },
-          criar('strong', { text: String(total) }),
-          ` julgado${total > 1 ? 's' : ''}`,
-          vinculantes > 0 ? ` · ${vinculantes} vinculante${vinculantes > 1 ? 's' : ''}` : '',
-          ` · ${periodo}`,
-        ),
-      ),
+      criar('p', { class: 'inline-tl-stats', text: artigo ? 'Reunindo o artigo…' : resumoDoBloco(bloco) }),
       criar(
         'div',
         { class: 'inline-tl-topo-acoes' },
-        btnCopiarDisp,
         criar('button', {
           type: 'button',
-          class: 'btn-recolher',
-          text: 'Recolher ↑',
-          onclick: () => recolherTimeline(id),
+          class: 'btn-acao-discreta btn-copiar-link',
+          text: 'Copiar link',
+          onclick: (ev) => {
+            const url = `${window.location.origin}/cf/${encodeURIComponent(slug)}`;
+            copiarTextoComFeedback(url, ev.currentTarget, 'Copiar link');
+          },
         }),
       ),
     );
 
-    // 2. Controles (chips de categoria, busca local quando > 3 julgados, ordem)
+    // Chips de categoria, busca local quando há mais de 3 julgados e ordem.
     const controles = criar('div', { class: 'inline-tl-controles' });
     const filtrosEl = criar('div', {
       class: 'tl-filtros',
@@ -280,12 +308,12 @@
     });
     const barraBusca = criar('div', { class: 'tl-barra-busca' });
 
-    if (total > 3) {
+    if (artigo || total > 3) {
       const inputLocal = criar('input', {
         type: 'search',
         value: estado.buscaLocal,
-        placeholder: 'Filtrar neste dispositivo…',
-        'aria-label': 'Filtrar julgados deste dispositivo',
+        placeholder: artigo ? 'Filtrar neste artigo…' : 'Filtrar neste dispositivo…',
+        'aria-label': artigo ? 'Filtrar julgados deste artigo' : 'Filtrar julgados deste dispositivo',
         oninput: (e) => {
           estado.buscaLocal = e.target.value;
           estado.destaqueJulgado = null;
@@ -298,7 +326,7 @@
       barraBusca.append(inputLocal);
     }
 
-    if (total > 1) {
+    if (artigo || total > 1) {
       const btnOrdem = criar('button', {
         type: 'button',
         class: 'btn-ordem',
@@ -315,12 +343,25 @@
     controles.append(filtrosEl);
     if (barraBusca.hasChildNodes()) controles.append(barraBusca);
 
-    // 3. Corpo da espinha vertical + rodapé progressivo
     const corpoEl = criar('div', { class: 'inline-tl-corpo' });
     const rodapeEl = criar('div', { class: 'inline-tl-rodape', hidden: true });
 
-    container.append(topo, controles, corpoEl, rodapeEl);
-    return container;
+    return [topo, controles, corpoEl, rodapeEl];
+  }
+
+  function resumoDoBloco(bloco) {
+    const total = Number(bloco.dataset.totalJulgados || '0');
+    const vinculantes = Number(bloco.dataset.totalVinculantes || '0');
+    const { anoMin, anoMax } = bloco.dataset;
+    let periodo = 'sem data identificada';
+    if (anoMin && anoMax) periodo = anoMin === anoMax ? anoMin : `${anoMin} a ${anoMax}`;
+    return [
+      `${total} julgado${total > 1 ? 's' : ''}`,
+      vinculantes ? `${vinculantes} vinculante${vinculantes > 1 ? 's' : ''}` : null,
+      periodo,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   function renderChipsCategorias(bloco) {
@@ -329,8 +370,7 @@
     const id = bloco.dataset.dispositivoId;
     filtrosEl.replaceChildren();
 
-    const totalVinc = Number(bloco.dataset.totalVinculantes || '0');
-    if (totalVinc > 0) {
+    if (estado.categoriasAtuais.some((op) => op.vinculante)) {
       filtrosEl.append(
         criar('button', {
           type: 'button',
@@ -389,12 +429,16 @@
     return partes.length ? `Divergência registrada na fonte oficial — ${partes.join(' · ')}.` : null;
   }
 
-  function renderListaTimeline(bloco) {
+  function renderListaTimeline(bloco, { anexar = false } = {}) {
     const corpoEl = bloco.querySelector('.inline-tl-corpo');
     const rodapeEl = bloco.querySelector('.inline-tl-rodape');
     if (!corpoEl || !rodapeEl) return;
     const id = bloco.dataset.dispositivoId;
 
+    // Cartões já exibidos são reaproveitados: abertos, com treino ou explicação, assim ficam.
+    const exibidosAntes = new Map(
+      anexar ? Array.from(corpoEl.querySelectorAll('.tl-card'), (c) => [c.dataset.julgadoId, c]) : [],
+    );
     corpoEl.replaceChildren();
     rodapeEl.replaceChildren();
 
@@ -503,6 +547,10 @@
       const colCards = criar('div', { class: 'tl-cards-ano' });
 
       for (const j of grupo.itens) {
+        if (exibidosAntes.has(j.julgado_id)) {
+          colCards.append(exibidosAntes.get(j.julgado_id));
+          continue;
+        }
         const ehDestaque = Boolean(
           destaqueNorm &&
             (normalizar(j.julgado_id) === destaqueNorm || normalizar(j.titulo) === destaqueNorm),
@@ -510,6 +558,9 @@
         const details = criar('details', {
           class: `tl-card${ehDestaque ? ' destaque-salto' : ''}`,
           'data-julgado-id': j.julgado_id,
+          'data-origem-id': j.origem?.id,
+          'data-origem-slug': j.origem?.slug,
+          'data-origem-rotulo': j.origem?.rotulo,
           open: ehDestaque,
         });
         if (ehDestaque) cardDestacado = details;
@@ -529,14 +580,24 @@
               criar('span', { class: `badge-cat${j.vinculante ? ' vinc' : ''}`, text: rotuloBadge }),
               j.anterior_ec ? criar('span', { class: 'badge-cat anterior-ec', text: j.anterior_ec }) : null,
               metaTopo ? criar('span', { class: 'tl-card-data', text: metaTopo }) : null,
+              estado.escopo === 'artigo' && j.origem
+                ? criar('span', { class: 'badge-cat origem', text: j.origem.rotulo })
+                : null,
             ),
             criar('span', { class: 'tl-card-titulo', text: j.titulo }),
-            criar('span', { class: 'tl-card-preview', text: j.sintese }),
+            criar('span', { class: 'tl-card-preview', text: j.tese || j.sintese }),
             criar('span', { class: 'tl-expandir', 'aria-hidden': 'true', text: '+' }),
           ),
         );
 
-        const ficha = criar('div', { class: 'tl-ficha' }, criar('p', { class: 'tl-sintese', text: j.sintese }));
+        const ficha = criar(
+          'div',
+          { class: 'tl-ficha' },
+          j.tese
+            ? criar('blockquote', { class: 'tl-tese' }, criar('strong', { text: 'Tese' }), j.tese)
+            : null,
+          criar('p', { class: 'tl-sintese', text: j.sintese }),
+        );
 
         const metaItens = [
           ['Julgamento', j.julgamento || 'Não informada na captura'],
@@ -585,8 +646,8 @@
           ficha.append(fontes);
         }
 
-        const slugDisp = bloco.dataset.dispositivoSlug || id;
-        const rotuloDisp = bloco.dataset.rotuloCompleto || '';
+        const slugDisp = j.origem?.slug || bloco.dataset.dispositivoSlug || id;
+        const rotuloDisp = j.origem?.rotulo || bloco.dataset.rotuloCompleto || '';
         const urlJulgado = `${window.location.origin}/cf/${encodeURIComponent(slugDisp)}?julgado=${encodeURIComponent(j.julgado_id)}`;
         ficha.append(
           criar(
@@ -679,14 +740,6 @@
           }),
         );
       }
-      acoes.append(
-        criar('button', {
-          type: 'button',
-          class: 'btn-recolher',
-          text: 'Recolher ↑',
-          onclick: () => recolherTimeline(id),
-        }),
-      );
       rodapeEl.append(acoes);
     } else {
       rodapeEl.hidden = true;
@@ -694,9 +747,7 @@
 
     // Na abertura por link direto, quem posiciona é fixarPosicaoInicial().
     if (cardDestacado && !estado.abrindoLinkDireto) {
-      window.requestAnimationFrame(() =>
-        cardDestacado.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      );
+      window.requestAnimationFrame(() => rolarAte(cardDestacado, 'center'));
     }
   }
 
@@ -711,8 +762,17 @@
     } else {
       estado.julgadosCarregados = [...(dados.julgados || [])];
     }
+    if (estado.escopo === 'artigo') {
+      const n = estado.totalDispositivo;
+      const resumo = bloco.querySelector('.inline-tl-stats');
+      if (resumo) {
+        resumo.textContent = `${n} julgado${n === 1 ? '' : 's'} no artigo completo, sem repetição`;
+      }
+    }
+    Mesa.contagem(bloco, 'julgados', estado.totalDispositivo);
     renderChipsCategorias(bloco);
-    renderListaTimeline(bloco);
+    renderListaTimeline(bloco, { anexar });
+    Mesa.emitir('cf:timeline-carregada', { bloco });
   }
 
   async function carregarTimeline(dispositivoId, { anexar = false, limit = LOTE_INICIAL } = {}) {
@@ -720,6 +780,13 @@
     if (!bloco) return;
 
     const seq = ++estado.reqSeq;
+    if (estado.escopo === 'dispositivo' && !Number(bloco.dataset.totalJulgados || '0')) {
+      Mesa.contagem(bloco, 'julgados', 0);
+      return;
+    }
+    // Ao anexar, o botão "Mostrar mais" é recriado: o foco vai para o primeiro cartão novo.
+    const focarNovos = anexar && bloco.querySelector('.btn-ver-mais') === document.activeElement;
+    const jaExibidos = estado.julgadosCarregados.length;
     const offset = anexar ? estado.julgadosCarregados.length : 0;
     const corpoEl = bloco.querySelector('.inline-tl-corpo');
 
@@ -736,6 +803,7 @@
       offset: String(offset),
       limit: String(limit),
     });
+    if (estado.escopo === 'artigo') params.set('escopo', 'artigo');
     if (estado.focoProva) {
       params.set('foco_prova', '1');
     }
@@ -754,6 +822,10 @@
       }
       const dados = await resp.json();
       aplicarDadosTimeline(bloco, dados, { anexar });
+      if (focarNovos) {
+        const novo = bloco.querySelectorAll('.tl-card')[jaExibidos];
+        novo?.querySelector('summary').focus({ preventScroll: true });
+      }
     } catch {
       if (seq !== estado.reqSeq) return;
       if (corpoEl) {
@@ -808,9 +880,8 @@
   ) {
     const bloco = document.getElementById(dispositivoId);
     if (!bloco) return;
-    const total = Number(bloco.dataset.totalJulgados || '0');
-    if (total === 0) {
-      if (rolar) bloco.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!bloco.querySelector('[data-acao="alternar-timeline"]')) {
+      if (rolar) rolarAte(bloco, 'center');
       return;
     }
 
@@ -822,12 +893,13 @@
     estado.focoProva = false;
     estado.buscaLocal = '';
     estado.ordem = 'desc';
+    estado.escopo = 'dispositivo';
     estado.destaqueJulgado = destaqueJulgado;
     estado.julgadosCarregados = [];
 
     bloco.classList.add('aberto');
     atualizarBotaoDispositivo(bloco, true);
-    bloco.append(construirEstruturaInline(bloco));
+    bloco.append(construirMesa(bloco));
     marcarArtigoAtivoNoSumario(dispositivoId);
     atualizarTituloDocumento(bloco.dataset.rotuloCompleto || null);
 
@@ -847,10 +919,10 @@
     } else {
       carregarTimeline(dispositivoId, { anexar: false, limit: LOTE_INICIAL });
     }
+    Mesa.emitir('cf:mesa-aberta', { bloco });
+    Mesa.emitir('cf:mesa-aba', { bloco, aba: Mesa.mesaDe(bloco).dataset.aba });
 
-    if (rolar) {
-      bloco.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (rolar) rolarAte(bloco, 'start');
   }
 
   function alternarDispositivo(dispositivoId) {
@@ -1009,8 +1081,16 @@
   if (elArvore) {
     elArvore.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-acao="alternar-timeline"]');
-      if (!btn) return;
-      alternarDispositivo(btn.dataset.id);
+      if (btn) {
+        alternarDispositivo(btn.dataset.id);
+        return;
+      }
+      // Tocar no texto da norma também abre a mesa, mas nunca a fecha.
+      const texto = ev.target.closest('.cf-texto');
+      const bloco = texto?.closest('.cf-bloco');
+      if (!bloco || bloco.classList.contains('aberto') || ev.target.closest('button, a, mark')) return;
+      if (!window.getSelection()?.isCollapsed) return;
+      if (bloco.querySelector('[data-acao="alternar-timeline"]')) abrirDispositivo(bloco.id);
     });
   }
 
@@ -1058,6 +1138,12 @@
       const abriu = elSumario.classList.toggle('aberto');
       if (elBackdrop) elBackdrop.classList.toggle('visivel', abriu);
       btnTocMobile.setAttribute('aria-expanded', String(abriu));
+      if (abriu) btnFecharToc?.focus({ preventScroll: true });
+    });
+  }
+  if (btnBuscaMobile && elBuscaGlobal) {
+    btnBuscaMobile.addEventListener('click', () => {
+      mostrarBuscaMobile(!topo.classList.contains('busca-aberta'));
     });
   }
   if (btnFecharToc) btnFecharToc.addEventListener('click', fecharDrawerMobile);
@@ -1109,7 +1195,7 @@
     const emCampo = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
     if (e.key === '/' && !emCampo && elBuscaGlobal) {
       e.preventDefault();
-      elBuscaGlobal.focus();
+      mostrarBuscaMobile(true);
     } else if (
       !emCampo &&
       !e.ctrlKey &&
@@ -1124,6 +1210,11 @@
       estado.buscaSeq++;
       clearTimeout(estado.timerBuscaGlobal);
       if (elBuscaPainel) elBuscaPainel.hidden = true;
+      if (topo?.classList.contains('busca-aberta')) {
+        const focoNaBusca = document.activeElement === elBuscaGlobal;
+        mostrarBuscaMobile(false);
+        if (focoNaBusca) btnBuscaMobile?.focus({ preventScroll: true });
+      }
       fecharDrawerMobile();
     }
   });
@@ -1209,7 +1300,7 @@
   }
 })();
 
-// Ações secundárias da linha do tempo agrupadas em "Mais", sem esconder Recolher ↑.
+// Ações secundárias dos julgados agrupadas em "Mais".
 (() => {
   'use strict';
 
@@ -1219,14 +1310,13 @@
   const GRUPOS = [
     {
       barra: '.tl-acoes-ficha',
-      secundarias: ['.btn-copiar-citacao', '.btn-copiar-link', '.btn-gerar-flashcards'],
+      secundarias: ['.btn-abrir-tutor', '.btn-gerar-flashcards', '.btn-copiar-citacao', '.btn-copiar-link'],
       minimo: 2,
     },
     {
       barra: '.inline-tl-topo-acoes',
-      secundarias: ['a[href*="/api/conta/dossie/"]', '.btn-panorama-stf', '.btn-copiar-link'],
+      secundarias: ['a[href*="/api/conta/dossie/"]', '.btn-copiar-link'],
       minimo: 2,
-      antesDe: '.btn-recolher',
     },
   ];
 
@@ -1260,10 +1350,7 @@
     for (const sel of grupo.secundarias) {
       for (const item of barra.querySelectorAll(`:scope > ${sel}`)) menu.append(item);
     }
-    const ancora = grupo.antesDe ? barra.querySelector(`:scope > ${grupo.antesDe}`) : null;
-    if (ancora) {
-      if (det.nextElementSibling !== ancora) ancora.before(det);
-    } else if (barra.lastElementChild !== det) {
+    if (barra.lastElementChild !== det) {
       barra.append(det);
     }
   }

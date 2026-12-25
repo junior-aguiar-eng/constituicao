@@ -68,7 +68,7 @@
     if (!pai) return true;
     if (
       pai.closest(
-        'button, a, mark, .lead, .cf-lead, .cf-no-acoes, .cf-ec-badge, .badge-ec, .pilula-tl, .barra-estudo, .inline-tl, .leitor-cabecalho, .nav-rodape-titulo, .rodape-editorial',
+        'button, a, mark, .lead, .cf-lead, .cf-no-acoes, .cf-ec-badge, .badge-ec, .pilula-tl, .inline-tl, .leitor-cabecalho, .nav-rodape-titulo, .rodape-editorial',
       )
     ) {
       return true;

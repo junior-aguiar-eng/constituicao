@@ -210,7 +210,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     assert page.locator('button.cf-lacuna').count() == 0
 
                     # 2. Linha do tempo inline + trava de 1 dispositivo aberto por vez
-                    botoes = page.locator('[data-acao="alternar-timeline"]')
+                    botoes = page.locator('.btn-timeline:not(.btn-estudar)')
                     assert botoes.count() >= 2, 'Esperava ao menos 2 dispositivos com julgados.'
                     botoes.nth(0).click()
                     page.locator('.cf-bloco.aberto .inline-tl .tl-eixo').wait_for(state='visible')
@@ -223,7 +223,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     assert page.locator('.cf-bloco.aberto').count() == 1
 
                     # Recolher ↑ fecha a timeline
-                    page.locator('.inline-tl-topo .btn-recolher').click()
+                    page.locator('.mesa-recolher').click()
                     assert page.locator('.cf-bloco.aberto').count() == 0
 
                     # 3. Troca de título (saída de cena + scrollY = 0)
@@ -304,6 +304,9 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         assert page.locator('#sumario-cf.aberto').count() == 0
 
                     # 6. Busca global FTS5
+                    if nome_vp == 'mobile':
+                        page.locator('#btn-busca-mobile').click()
+                        expect(page.locator('#busca-global')).to_be_focused()
                     page.locator('#busca-global').fill('algemas')
                     page.locator('#busca-painel .busca-item').first.wait_for(state='visible')
                     assert 'Súmula Vinculante 11' in page.locator('#busca-painel').inner_text()
@@ -388,14 +391,14 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         selo.evaluate("el => el.scrollIntoView({block: 'center'})")
                         page.screenshot(path=str(salvar_screenshots / f'{nome_vp}-ia.png'))
 
-                    # 8c. Barra contextual de estudo (S6.1) e grifo E2E (S6.2) sem overflow
+                    # 8c. Mesa de estudo (S21) e grifo E2E (S6.2) sem overflow
                     bloco_estudo = page.locator('.cf-bloco[data-dispositivo-tipo="artigo"]').first
                     bloco_estudo.locator('.cf-texto').click()
-                    barra_estudo = bloco_estudo.locator('.barra-estudo-contextual')
-                    expect(barra_estudo).to_be_visible()
-                    _checar_sem_overflow(page, f'{nome_vp}/barra-estudo-contextual')
+                    mesa = bloco_estudo.locator('.mesa')
+                    expect(mesa).to_be_visible()
+                    _checar_sem_overflow(page, f'{nome_vp}/mesa')
 
-                    barra_estudo.locator('.btn-estudo-grifar').click()
+                    mesa.locator('[data-mesa-acao="grifar"]').click()
                     bloco_estudo.locator('.cf-texto').evaluate(
                         """el => {
                             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -421,10 +424,12 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     page.locator('.cf-grifo-popover .cf-grifo-remover').click()
                     expect(bloco_estudo.locator('mark.cf-grifo')).to_have_count(0)
 
-                    # 8d. Painel inline de Remissões (S6.3) + prévia inline (S7.1) sem overflow
-                    barra_estudo.locator('.btn-estudo-remissoes').click()
-                    expect(bloco_estudo.locator('.gaveta-remissoes')).to_be_visible()
-                    _checar_sem_overflow(page, f'{nome_vp}/gaveta-remissoes')
+                    # 8d. Aba Relações (S6.3) + prévia inline (S7.1) sem overflow
+                    mesa.get_by_role('tab', name='Relações').click()
+                    painel_relacoes = bloco_estudo.locator('#mesa-painel-relacoes')
+                    expect(painel_relacoes).to_be_visible()
+                    expect(painel_relacoes).not_to_contain_text('Carregando')
+                    _checar_sem_overflow(page, f'{nome_vp}/mesa-relacoes')
                     btn_prev = bloco_estudo.locator('.btn-previa-remissao').first
                     if btn_prev.count() > 0:
                         btn_prev.click()
@@ -433,8 +438,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                         ).to_be_visible()
                         _checar_sem_overflow(page, f'{nome_vp}/previa-remissao')
 
-                    barra_estudo.locator('.btn-estudo-fechar').click()
-                    expect(barra_estudo).to_be_hidden()
+                    mesa.locator('.mesa-recolher').click()
+                    expect(mesa).to_have_count(0)
 
                     # 9. Painel do proprietário (/admin* como owner)
                     resp_owner = page.request.post(
