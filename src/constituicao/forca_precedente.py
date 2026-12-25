@@ -40,12 +40,19 @@ _MERITO_CONFERIDO: dict[str, str] = {
     're-766304': 'Tema 683, tese fixada pelo Plenário em 02/05/2024, inteiro teor',
     're-610523-e-re-656558': 'Tema 309, tese fixada no RE 656.558, inteiro teor de 28/10/2024',
     'are-773765-rg': 'Tema 713, reafirmação de jurisprudência em 03/04/2014, espelho do STF',
+    're-610221-rg': 'Tema 272, mérito conferido pelo responsável do projeto em 25/12/2026',
     'are-639496-rg': 'Tema 430, reafirmação de jurisprudência em 16/06/2011, inteiro teor',
 }
 
-# Data errada na captura, conferida no inteiro teor. A citação original não é alterada.
-_DATA_CONFERIDA: dict[str, tuple[str, str]] = {
-    're-610523-e-re-656558': ('2025-10-28', '2024-10-28'),
+# Data impossível na captura: (julgamento errado, correto, publicação errada, correta, origem).
+# A citação original não é alterada. A origem aparece no aviso de divergência do card.
+_DATA_CONFERIDA: dict[str, tuple[str | None, str | None, str | None, str | None, str]] = {
+    're-610523-e-re-656558': ('2025-10-28', '2024-10-28', None, None, 'inteiro_teor'),
+    'adi-7261': ('2024-12-19', '2023-12-19', None, None, 'outra_citacao'),
+    're-592891': (None, None, 'DJE 20-4-2019', 'DJE 20-9-2019', 'outra_citacao'),
+    'adi-347': ('2006-10-20', '2006-09-20', 'DJ 20-9-2006', 'DJ 20-10-2006', 'indice_stf'),
+    'ms-24014': ('2005-04-22', '2002-04-22', None, None, 'indice_stf'),
+    'adi-1643': ('2003-12-05', '2002-12-05', None, None, 'indice_stf'),
 }
 
 # Ações sem processo objetivo. RE e ARE ficam de fora: podem vir de ação direta estadual.
@@ -124,14 +131,29 @@ def eh_vinculante(
 
 
 def _corrigir_datas_conferidas(db: sqlite3.Connection) -> None:
-    for julgado_id, (captura, conferida) in _DATA_CONFERIDA.items():
-        alterado = db.execute(
-            'UPDATE julgados SET data_julgamento = ?, ano = ? '
-            'WHERE id_canonico = ? AND data_julgamento = ?',
-            (conferida, int(conferida[:4]), julgado_id, captura),
-        ).rowcount
-        if alterado:
-            divergencia = {'julgamento': {'captura': captura, 'inteiro_teor': conferida}}
+    for julgado_id, (julg, julg_certo, publ, publ_certa, origem) in _DATA_CONFERIDA.items():
+        divergencia: dict[str, dict[str, str]] = {}
+        if (
+            julg
+            and julg_certo
+            and db.execute(
+                'UPDATE julgados SET data_julgamento = ?, ano = ? '
+                'WHERE id_canonico = ? AND data_julgamento = ?',
+                (julg_certo, int(julg_certo[:4]), julgado_id, julg),
+            ).rowcount
+        ):
+            divergencia['julgamento'] = {'captura': julg, origem: julg_certo}
+        if (
+            publ
+            and publ_certa
+            and db.execute(
+                'UPDATE julgados SET data_publicacao = ? '
+                'WHERE id_canonico = ? AND data_publicacao = ?',
+                (publ_certa, julgado_id, publ),
+            ).rowcount
+        ):
+            divergencia['publicacao'] = {'captura': publ, origem: publ_certa}
+        if divergencia:
             db.execute(
                 'UPDATE vinculos SET divergencia_data = ? WHERE julgado_id = ?',
                 (json.dumps(divergencia, ensure_ascii=False, sort_keys=True), julgado_id),

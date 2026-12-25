@@ -73,6 +73,7 @@ from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 from .ingestao import CATEGORIAS_MAPA
 from .numeracao import localizar_por_endereco
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
+from .sumulas_vinculantes import SUMULAS_SEM_EFEITO
 from .vigilancia.editorial import (
     CandidatoNaoEncontradoError,
     ConflitoEditorialError,
@@ -193,26 +194,26 @@ def _normalizar_ssr(texto: str) -> str:
     )
 
 
+def _data_conferida(divergencia: dict[str, Any]) -> str:
+    if divergencia.get('inteiro_teor'):
+        return f'inteiro teor {divergencia["inteiro_teor"]}'
+    if divergencia.get('outra_citacao'):
+        return f'outra citação do STF {divergencia["outra_citacao"]}'
+    return f'índice STF {divergencia.get("indice_stf") or "—"}'
+
+
 def _formatar_divergencia_ssr(div: Any) -> str | None:
     if not isinstance(div, dict):
         return None
     partes: list[str] = []
     if isinstance(div.get('julgamento'), dict):
         j = div['julgamento']
-        origem, conferida = (
-            ('inteiro teor', j['inteiro_teor'])
-            if j.get('inteiro_teor')
-            else ('índice STF', j.get('indice_stf') or '—')
-        )
         partes.append(
-            f'Data de julgamento: captura {j.get("captura") or "—"} vs. {origem} {conferida}'
+            f'Data de julgamento: captura {j.get("captura") or "—"} vs. {_data_conferida(j)}'
         )
     if isinstance(div.get('publicacao'), dict):
         p = div['publicacao']
-        partes.append(
-            f'Publicação: captura {p.get("captura") or "—"} '
-            f'vs. índice STF {p.get("indice_stf") or "—"}'
-        )
+        partes.append(f'Publicação: captura {p.get("captura") or "—"} vs. {_data_conferida(p)}')
     if not partes:
         return None
     return f'Divergência registrada na fonte oficial — {" · ".join(partes)}.'
@@ -907,6 +908,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def indice_sumulas_vinculantes() -> Response:
         q = (request.args.get('q') or '').strip()[:200]
         itens = listar_sumulas_vinculantes(q=q, caminho_banco=db_path())
+        numero_sumula = numero_sumula_consultado(q)
         seo = _seo_pagina_simples(
             '/sumulas-vinculantes',
             'Súmulas Vinculantes do STF na CF/88',
@@ -917,7 +919,8 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             render_template(
                 'indices.html',
                 tipo_indice='sv',
-                numero_sumula=numero_sumula_consultado(q),
+                numero_sumula=numero_sumula,
+                sumula_sem_efeito=SUMULAS_SEM_EFEITO.get(numero_sumula or 0),
                 kicker='Precedentes Vinculantes · STF',
                 titulo_pagina='Súmulas Vinculantes na Constituição de 1988',
                 subtitulo=(

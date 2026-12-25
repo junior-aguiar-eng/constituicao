@@ -205,8 +205,8 @@ class TestRigorNaBase(unittest.TestCase):
     def test_paginas_publicas_mostram_situacao_e_aviso(self) -> None:
         app = criar_app({'TESTING': True, 'DB_PATH': str(self.banco)})
         cliente = app.test_client()
-        html = cliente.get('/sumulas-vinculantes?q=SV+9').get_data(as_text=True)
-        self.assertIn('A Súmula Vinculante 9 não está neste índice', html)
+        html = cliente.get('/sumulas-vinculantes?q=SV+99').get_data(as_text=True)
+        self.assertIn('A Súmula Vinculante 99 não está neste índice', html)
         html = cliente.get('/repercussao-geral').get_data(as_text=True)
         self.assertIn('<span class="badge-cat">Tema 1.375 (com mérito pendente)</span>', html)
 

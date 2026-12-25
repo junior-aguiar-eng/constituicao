@@ -404,16 +404,20 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   No arquivo completo do STF, 25 marcadores corrigidos e 1.011 rótulos completados, com nenhum slug alterado.
   Resta uma quebra de sequência: o inciso II do § 2º do art. 149, repetido na fonte.
 - **Mérito conferido em documento enviado por Boni:** RE 766.304, RE 610.523 e RE 656.558, ARE 773.765 RG
-  (pelo resumo do STF) e ARE 639.496 RG recuperam o selo. RE 610.221 RG segue sem selo, porque o acórdão
-  enviado só reconhece a repercussão geral. Falta conferir o Tema 272 no site do STF.
-- **Data corrigida:** RE 610.523 e RE 656.558 foram julgados em 28/10/2024. O arquivo traz 2025.
-- **Conferência humana pendente:** [21 citações](s19/DATAS_A_CONFERIR.md) com julgamento posterior à publicação e
-  46 vínculos de `python -m constituicao.forca_precedente --listar`.
-- **S19.4 segue parcial:** o arquivo do STF também não contém as SV ausentes.
+  (pelo resumo do STF) e ARE 639.496 RG recuperam o selo. O RE 610.221 RG (Tema 272) também, com base na
+  conferência do responsável do projeto. O acórdão disponível só registra o reconhecimento da repercussão geral
+  e a ratificação da jurisprudência.
+- **Datas impossíveis:** das 22 citações com julgamento posterior à publicação, 9 estão resolvidas e
+  [13 aguardam a data correta](s19/DATAS_A_CONFERIR.md).
+- **S19.4 concluída:** 11 súmulas vinculantes incluídas a partir da exportação oficial do STF de 25/12/2026
+  ([ADR-0009](adr/0009-sumulas-vinculantes-ausentes-da-captura.md)). A SV 9 foi cancelada e a SV 30 não foi publicada. As duas
+  ficam fora do índice, com aviso na busca. Os demais 50 enunciados conferem com a exportação, salvo abreviações.
+- **Conferência posterior:** `python -m constituicao.forca_precedente --listar` ainda lista vínculos sem fase
+  informada ou com classe atípica.
 
 ## Próximo passo
 
-- **S19:** concluir S19.4 (enunciados das SV ausentes, a partir do documento oficial do STF).
+- **S19:** revisar e integrar a PR 51. Depois, S20, quando autorizada.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

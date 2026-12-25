@@ -366,19 +366,23 @@
     }
   }
 
+  function dataConferida(d) {
+    if (d.inteiro_teor) return `inteiro teor ${d.inteiro_teor}`;
+    if (d.outra_citacao) return `outra citação do STF ${d.outra_citacao}`;
+    return `índice STF ${d.indice_stf || '—'}`;
+  }
+
   function formatarDivergencia(div) {
     if (!div || typeof div !== 'object') return null;
     const partes = [];
     if (div.julgamento) {
-      const { captura, inteiro_teor: inteiroTeor, indice_stf: indiceStf } = div.julgamento;
-      const conferida = inteiroTeor ? `inteiro teor ${inteiroTeor}` : `índice STF ${indiceStf || '—'}`;
       partes.push(
-        `Data de julgamento: captura ${captura || '—'} vs. ${conferida}`,
+        `Data de julgamento: captura ${div.julgamento.captura || '—'} vs. ${dataConferida(div.julgamento)}`,
       );
     }
     if (div.publicacao) {
       partes.push(
-        `Publicação: captura ${div.publicacao.captura || '—'} vs. índice STF ${div.publicacao.indice_stf || '—'}`,
+        `Publicação: captura ${div.publicacao.captura || '—'} vs. ${dataConferida(div.publicacao)}`,
       );
     }
     return partes.length ? `Divergência registrada na fonte oficial — ${partes.join(' · ')}.` : null;

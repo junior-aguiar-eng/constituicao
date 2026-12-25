@@ -24,6 +24,7 @@ from .db import (
 )
 from .forca_precedente import requalificar_vinculos
 from .numeracao import corrigir_numeracao, verificar_sequencia
+from .sumulas_vinculantes import completar_sumulas
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -606,7 +607,7 @@ def _mesclar_julgado(atual: dict[str, Any], novo: dict[str, Any]) -> dict[str, A
     return mesclado
 
 
-def _recalcular_contadores_e_fts(db: sqlite3.Connection) -> None:
+def recalcular_contadores_e_fts(db: sqlite3.Connection) -> None:
     """Recalcula contadores agregados e reconstrói os índices FTS5."""
     db.execute(
         """
@@ -1059,6 +1060,7 @@ def ingerir_dados(
             remissoes_int,
         )
 
+        completar_sumulas(db)
         requalificar_vinculos(db)
         corrigir_numeracao(db)
         for item_id, endereco in verificar_sequencia(db):
@@ -1072,7 +1074,7 @@ def ingerir_dados(
                 (item_id, endereco, por_id[item_id]['texto'][:220]),
             )
             anomalias_por_tipo['sequencia_numeracao'] += 1
-        _recalcular_contadores_e_fts(db)
+        recalcular_contadores_e_fts(db)
 
         dispositivos_com_julgados = int(
             db.execute('SELECT COUNT(*) FROM dispositivos WHERE total_julgados > 0').fetchone()[0]

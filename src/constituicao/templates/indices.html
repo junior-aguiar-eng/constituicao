@@ -72,7 +72,10 @@
       {% if tipo_indice == 'sv' %}
         {% if not itens %}
         <p class="indice-vazio">
-          {% if numero_sumula %}
+          {% if sumula_sem_efeito %}
+          A Súmula Vinculante {{ numero_sumula }} {{ sumula_sem_efeito[0] }}. Veja o
+          <a href="{{ sumula_sem_efeito[1] }}" target="_blank" rel="noopener noreferrer">registro oficial do STF ↗</a>.
+          {% elif numero_sumula %}
           A Súmula Vinculante {{ numero_sumula }} não está neste índice. Isso não significa que ela não exista: consulte a
           <a href="https://portal.stf.jus.br/jurisprudencia/sumariosumulas.asp?base=26" target="_blank" rel="noopener noreferrer">lista oficial do STF ↗</a>.
           {% else %}
