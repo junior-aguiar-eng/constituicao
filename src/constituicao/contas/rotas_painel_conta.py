@@ -30,6 +30,7 @@ from ..consultas import (
     obter_dispositivo_por_slug,
     obter_timeline_dispositivo,
     resolver_chaves_julgados_ia,
+    slugs_do_artigo,
 )
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .modelos import (
@@ -1510,6 +1511,33 @@ def registrar_rotas_painel_conta(
             erro_salvo = repo.salvar_erro_treino(usuario.uid, erro_obj).to_dict()
 
         return jsonify({'ok': True, 'acertou': acertou, 'erro_registrado': erro_salvo}), 200
+
+    @app.get('/api/conta/treino/erros')
+    def api_conta_treino_erros() -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, _, repo = ctx
+        slug = (request.args.get('dispositivo_slug') or '').strip()
+        if not slug:
+            return jsonify({'erro': 'Informe o dispositivo.', 'codigo': 400}), 400
+        slugs = {slug}
+        if (request.args.get('escopo') or '').strip().lower() == 'artigo':
+            slugs |= slugs_do_artigo(slug, caminho_banco=db_path())
+        erros = [
+            {
+                'id': e.id,
+                'dispositivo_slug': e.dispositivo_slug,
+                'dispositivo_rotulo': e.dispositivo_rotulo,
+                'banca': e.banca,
+                'enunciado': e.enunciado,
+                'status': e.status,
+                'causa': e.rotulo_causa,
+            }
+            for e in repo.listar_erros_treino(usuario.uid)
+            if e.dispositivo_slug in slugs
+        ]
+        return jsonify({'erros': erros, 'total': len(erros)}), 200
 
     @app.patch('/api/conta/erros/<erro_id>')
     def api_conta_atualizar_erro(erro_id: str) -> tuple[Response, int]:
