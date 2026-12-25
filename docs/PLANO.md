@@ -211,3 +211,10 @@ distintos e controles de súmulas. S14 a S18 permanecem propostas.
 Manter a referência bruta, qualificar os precedentes para estudo e validar cada
 resposta preservada antes de qualquer geração adicional. A [reavaliação](s13/REAVALIACAO.md)
 documenta os critérios, os efeitos dos novos filtros e os limites da comparação.
+
+## S19 a S25 — Rigor jurídico, mesa de estudo e trilhas por edital
+
+O [plano de execução](PLANO_S19_S25.md) reúne os achados da avaliação de 24/12/2026 e os
+ajustes definidos em seguida. A ordem é rigor jurídico, uso diário, mesa de estudo, remissões
+legais em piloto, trilhas por edital, demais leis e avanço didático. S19 e S20 antecedem o beta e
+a abertura comercial (S17 e S18). Nenhuma etapa foi iniciada.

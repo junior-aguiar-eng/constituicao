@@ -380,8 +380,18 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   `resumir_fila_revisao`, já coberto por dublês.
 - CI do PR #49 falhou no Ruff (RUF001, travessão literal em `tests/test_web.py`); corrigido.
 
+## Avaliação do site e novo plano em 24/12/2026
+
+- Avaliação de UI/UX, ergonomia, acessibilidade, didática e rigor jurídico sobre o site publicado e
+  cópia local da área logada, sem alteração de código. Resultado em 17 reparos e 10 incrementos.
+- Plano [S19 a S25](PLANO_S19_S25.md) criado, com a mesa de estudo por dispositivo, as remissões a
+  leis que regulamentam a CF e as trilhas por edital. Mudança apenas documental.
+- Não verificados: Safari, leitor de tela real, IA de produção e origem dos erros de numeração da CF,
+  que depende do arquivo bruto do STF.
+
 ## Próximo passo
 
+- **S19:** iniciar pelo rigor jurídico. As partes S19.3 e S19.4 dependem de `constituicao-stf.json`.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
