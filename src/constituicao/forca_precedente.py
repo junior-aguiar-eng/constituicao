@@ -8,6 +8,7 @@ A categoria e a citação da captura não são alteradas.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sqlite3
 import sys
@@ -32,8 +33,20 @@ ROTULOS_SITUACAO: dict[str, str] = {
     NAO_INFORMADA: 'mérito não confirmado',
 }
 
-# Fases conferidas na auditoria da S13 (docs/s13/REAVALIACAO.md), posteriores ao extrato.
-_MERITO_CONFERIDO = frozenset({'re-855178-ed', 're-1347526-rg'})
+# Mérito conferido em documento oficial quando a citação não informa a fase.
+_MERITO_CONFERIDO: dict[str, str] = {
+    're-855178-ed': 'Tema 793, docs/s13/REAVALIACAO.md',
+    're-1347526-rg': 'Tema 1.196, docs/s13/REAVALIACAO.md',
+    're-766304': 'Tema 683, tese fixada pelo Plenário em 02/05/2024, inteiro teor',
+    're-610523-e-re-656558': 'Tema 309, tese fixada no RE 656.558, inteiro teor de 28/10/2024',
+    'are-773765-rg': 'Tema 713, reafirmação de jurisprudência em 03/04/2014, espelho do STF',
+    'are-639496-rg': 'Tema 430, reafirmação de jurisprudência em 16/06/2011, inteiro teor',
+}
+
+# Data errada na captura, conferida no inteiro teor. A citação original não é alterada.
+_DATA_CONFERIDA: dict[str, tuple[str, str]] = {
+    're-610523-e-re-656558': ('2025-10-28', '2024-10-28'),
+}
 
 # Ações sem processo objetivo. RE e ARE ficam de fora: podem vir de ação direta estadual.
 _CLASSES_SEM_CONTROLE_ABSTRATO = frozenset({'MS', 'RMS', 'HC', 'RHC', 'MI', 'AP', 'ACO'})
@@ -110,6 +123,34 @@ def eh_vinculante(
     )
 
 
+def _corrigir_datas_conferidas(db: sqlite3.Connection) -> None:
+    for julgado_id, (captura, conferida) in _DATA_CONFERIDA.items():
+        alterado = db.execute(
+            'UPDATE julgados SET data_julgamento = ?, ano = ? '
+            'WHERE id_canonico = ? AND data_julgamento = ?',
+            (conferida, int(conferida[:4]), julgado_id, captura),
+        ).rowcount
+        if alterado:
+            divergencia = {'julgamento': {'captura': captura, 'inteiro_teor': conferida}}
+            db.execute(
+                'UPDATE vinculos SET divergencia_data = ? WHERE julgado_id = ?',
+                (json.dumps(divergencia, ensure_ascii=False, sort_keys=True), julgado_id),
+            )
+            db.execute(
+                """
+                UPDATE dispositivos
+                SET (ano_min, ano_max) = (
+                    SELECT MIN(j.ano), MAX(j.ano)
+                    FROM vinculos v
+                    JOIN julgados j ON j.id_canonico = v.julgado_id
+                    WHERE v.dispositivo_id = dispositivos.id AND j.ano IS NOT NULL
+                )
+                WHERE id IN (SELECT dispositivo_id FROM vinculos WHERE julgado_id = ?)
+                """,
+                (julgado_id,),
+            )
+
+
 def requalificar_vinculos(db: sqlite3.Connection) -> int:
     """Reaplica a regra aos vínculos gravados e atualiza os contadores. Retorna as mudanças."""
     mudancas: list[tuple[int, int]] = []
@@ -134,6 +175,7 @@ def requalificar_vinculos(db: sqlite3.Connection) -> int:
         )
         if novo != r['vinculante']:
             mudancas.append((novo, r['id']))
+    _corrigir_datas_conferidas(db)
     if not mudancas:
         return 0
     db.executemany('UPDATE vinculos SET vinculante = ? WHERE id = ?', mudancas)

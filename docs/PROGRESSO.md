@@ -397,14 +397,23 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   base. Faltam os enunciados das 12 SV ausentes. O STF publica a SV 1 a 29 e 31 a 58 em documento
   oficial, o que confirma a ausência da SV 30.
 - **S19.5:** Foco Prova deixa de excluir por data e mostra as súmulas vinculantes primeiro.
-- **Conferência humana pendente:** 52 vínculos listados por `python -m constituicao.forca_precedente --listar`.
-  Prioridade para RE 766.304, RE 610.523 e RE 656.558, ARE 773.765 RG, ARE 639.496 RG e RE 610.221 RG,
-  que podem ter mérito julgado sem que a citação informe.
-- **S19.3 não iniciada:** depende de `constituicao-stf.json`.
+
+## S19 — Rigor jurídico, segunda parte (25/12/2026, mesma branch)
+
+- **S19.3:** numeração oficial e endereço completo ([ADR-0008](adr/0008-numeracao-oficial-sem-mudar-enderecos.md)).
+  No arquivo completo do STF, 25 marcadores corrigidos e 1.011 rótulos completados, com nenhum slug alterado.
+  Resta uma quebra de sequência: o inciso II do § 2º do art. 149, repetido na fonte.
+- **Mérito conferido em documento enviado por Boni:** RE 766.304, RE 610.523 e RE 656.558, ARE 773.765 RG
+  (pelo resumo do STF) e ARE 639.496 RG recuperam o selo. RE 610.221 RG segue sem selo, porque o acórdão
+  enviado só reconhece a repercussão geral. Falta conferir o Tema 272 no site do STF.
+- **Data corrigida:** RE 610.523 e RE 656.558 foram julgados em 28/10/2024. O arquivo traz 2025.
+- **Conferência humana pendente:** [21 citações](s19/DATAS_A_CONFERIR.md) com julgamento posterior à publicação e
+  46 vínculos de `python -m constituicao.forca_precedente --listar`.
+- **S19.4 segue parcial:** o arquivo do STF também não contém as SV ausentes.
 
 ## Próximo passo
 
-- **S19:** concluir S19.3 (numeração da CF, depende de `constituicao-stf.json`) e S19.4 (enunciados das SV ausentes).
+- **S19:** concluir S19.4 (enunciados das SV ausentes, a partir do documento oficial do STF).
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

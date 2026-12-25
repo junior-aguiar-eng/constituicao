@@ -370,8 +370,10 @@
     if (!div || typeof div !== 'object') return null;
     const partes = [];
     if (div.julgamento) {
+      const { captura, inteiro_teor: inteiroTeor, indice_stf: indiceStf } = div.julgamento;
+      const conferida = inteiroTeor ? `inteiro teor ${inteiroTeor}` : `índice STF ${indiceStf || '—'}`;
       partes.push(
-        `Data de julgamento: captura ${div.julgamento.captura || '—'} vs. índice STF ${div.julgamento.indice_stf || '—'}`,
+        `Data de julgamento: captura ${captura || '—'} vs. ${conferida}`,
       );
     }
     if (div.publicacao) {

@@ -61,7 +61,7 @@ from .contas.servicos_conta import (
     avaliar_alertas_pos_revisao,
     obter_notificador_alertas_env,
 )
-from .db import SchemaIncompativelError, caminho_banco_padrao
+from .db import SchemaIncompativelError, caminho_banco_padrao, conectar
 from .embeddings import (
     IndiceVetorialReadOnly,
     ProvedorEmbeddingVertex,
@@ -71,6 +71,7 @@ from .ia.rotas_ia import GerenciadorIAExplicacao, registrar_rotas_ia
 from .ia.schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
 from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 from .ingestao import CATEGORIAS_MAPA
+from .numeracao import localizar_por_endereco
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
 from .vigilancia.editorial import (
     CandidatoNaoEncontradoError,
@@ -98,7 +99,7 @@ RE_LEAD_DISPOSITIVO = re.compile(
     r'^(Art\.\s*[0-9A-Z]+[º°]?(?:-[A-Z]+)?\s*[—\u2013-]|'
     r'Parágrafo\s+único\.?\s*[—\u2013-]?|'
     r'(?:\d+\)\s*)?§\s*(?:[0-9]+[º°]?(?:-[A-Z]+)?|[IVX]+)\s*[—\u2013-]?|'
-    r'(?:[IVXLCDM]+|ii|iii|iv|vi|vii|viii|ix|xi|xii)\s*[—\u2013\-\)]|'
+    r'(?:[IVXLCDM]+(?:-[A-Z])?|ii|iii|iv|vi|vii|viii|ix|xi|xii)\s*[—\u2013\-\)]|'
     r'[a-z]\s*[—\u2013\-\)]|'
     r'PREÂMBULO)\s*',
     re.IGNORECASE,
@@ -198,9 +199,13 @@ def _formatar_divergencia_ssr(div: Any) -> str | None:
     partes: list[str] = []
     if isinstance(div.get('julgamento'), dict):
         j = div['julgamento']
+        origem, conferida = (
+            ('inteiro teor', j['inteiro_teor'])
+            if j.get('inteiro_teor')
+            else ('índice STF', j.get('indice_stf') or '—')
+        )
         partes.append(
-            f'Data de julgamento: captura {j.get("captura") or "—"} '
-            f'vs. índice STF {j.get("indice_stf") or "—"}'
+            f'Data de julgamento: captura {j.get("captura") or "—"} vs. {origem} {conferida}'
         )
     if isinstance(div.get('publicacao'), dict):
         p = div['publicacao']
@@ -1206,7 +1211,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def ver_dispositivo(slug_dispositivo: str) -> Response:
         dispositivo = obter_dispositivo_por_slug(slug_dispositivo, caminho_banco=db_path())
         if dispositivo is None:
-            abort(404)
+            with conectar(db_path(), somente_leitura=True) as db:
+                slug = localizar_por_endereco(db, slug_dispositivo)
+            if slug is None:
+                abort(404)
+            julgado = (request.args.get('julgado') or '').strip() or None
+            return redirect(url_for('ver_dispositivo', slug_dispositivo=slug, julgado=julgado))
         julgado_destaque = (request.args.get('julgado') or '').strip() or None
         return _renderizar_leitor(
             dispositivo['secao_id'],

@@ -276,8 +276,12 @@ class IngestaoSinteticaTest(unittest.TestCase):
             self.assertEqual(rel1.sumulas_desdobradas, 1)
             self.assertEqual(rel1.vinculos_deduplicados_mesmo_dispositivo, 1)
             self.assertEqual(rel1.julgados_cruzados, 1)
-            self.assertEqual(rel1.anomalias, 2)
-            self.assertEqual(rel1.anomalias_por_tipo, {'data_futura': 1, 'data_invalida': 1})
+            self.assertEqual(rel1.anomalias, 3)
+            # A amostra tem o inciso III sem os anteriores, o que é quebra de sequência.
+            self.assertEqual(
+                rel1.anomalias_por_tipo,
+                {'data_futura': 1, 'data_invalida': 1, 'sequencia_numeracao': 1},
+            )
             self.assertEqual(rel1.hashes_gravados, 6)
 
             with conectar(banco, somente_leitura=True) as db:

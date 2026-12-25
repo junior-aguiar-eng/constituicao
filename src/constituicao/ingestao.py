@@ -23,6 +23,7 @@ from .db import (
     inicializar_banco,
 )
 from .forca_precedente import requalificar_vinculos
+from .numeracao import corrigir_numeracao, verificar_sequencia
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -1059,6 +1060,18 @@ def ingerir_dados(
         )
 
         requalificar_vinculos(db)
+        corrigir_numeracao(db)
+        for item_id, endereco in verificar_sequencia(db):
+            db.execute(
+                """
+                INSERT INTO anomalias_ingestao (
+                    dispositivo_id, categoria_stf, tipo, valor_bruto, trecho
+                )
+                VALUES (?, 'Texto constitucional', 'sequencia_numeracao', ?, ?)
+                """,
+                (item_id, endereco, por_id[item_id]['texto'][:220]),
+            )
+            anomalias_por_tipo['sequencia_numeracao'] += 1
         _recalcular_contadores_e_fts(db)
 
         dispositivos_com_julgados = int(
@@ -1091,7 +1104,7 @@ def ingerir_dados(
         vinculos_deduplicados_mesmo_dispositivo=vinculos_dedup,
         julgados_cruzados=julgados_cruzados,
         fontes=total_fontes,
-        anomalias=len(anomalias),
+        anomalias=anomalias_por_tipo.total(),
         anomalias_por_tipo=dict(anomalias_por_tipo),
         hashes_gravados=len(hashes),
     )
