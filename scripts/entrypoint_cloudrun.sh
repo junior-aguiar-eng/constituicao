@@ -14,6 +14,15 @@ if [ ! -f "${DB_PATH}" ]; then
   exit 1
 fi
 
+# Reaplica a regra de efeito vinculante, a numeração da CF e as súmulas vinculantes
+# ausentes da captura (ADR-0007 a ADR-0009). É idempotente e não impede a subida do site.
+python -X utf8 -m constituicao.forca_precedente --db "${DB_PATH}" \
+  || echo "AVISO: selos de vinculante não foram requalificados." >&2
+python -X utf8 -m constituicao.numeracao --db "${DB_PATH}" \
+  || echo "AVISO: numeração da CF não foi corrigida." >&2
+python -X utf8 -m constituicao.sumulas_vinculantes --db "${DB_PATH}" \
+  || echo "AVISO: súmulas vinculantes ausentes não foram incluídas." >&2
+
 exec gunicorn \
   --bind "0.0.0.0:${PORT:-8080}" \
   --workers "${GUNICORN_WORKERS:-2}" \

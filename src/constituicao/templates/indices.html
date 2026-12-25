@@ -71,7 +71,17 @@
 
       {% if tipo_indice == 'sv' %}
         {% if not itens %}
-        <p class="indice-vazio">Nenhuma Súmula Vinculante encontrada para este filtro.</p>
+        <p class="indice-vazio">
+          {% if sumula_sem_efeito %}
+          A Súmula Vinculante {{ numero_sumula }} {{ sumula_sem_efeito[0] }}. Veja o
+          <a href="{{ sumula_sem_efeito[1] }}" target="_blank" rel="noopener noreferrer">registro oficial do STF ↗</a>.
+          {% elif numero_sumula %}
+          A Súmula Vinculante {{ numero_sumula }} não está neste índice. Isso não significa que ela não exista: consulte a
+          <a href="https://portal.stf.jus.br/jurisprudencia/sumariosumulas.asp?base=26" target="_blank" rel="noopener noreferrer">lista oficial do STF ↗</a>.
+          {% else %}
+          Nenhuma Súmula Vinculante encontrada para este filtro.
+          {% endif %}
+        </p>
         {% else %}
         <div class="indice-lista">
           {% for sv in itens %}
@@ -113,7 +123,7 @@
           {% for t in itens %}
           <article class="indice-card">
             <header class="indice-card-topo">
-              <span class="badge-cat vinc">{{ t.tema_rg }}</span>
+              <span class="badge-cat{{ ' vinc' if t.vinculante else '' }}">{{ t.tema_rg }}{% if t.situacao_rg and '(' not in t.tema_rg %} · {{ t.situacao_rg }}{% endif %}</span>
               <span class="tl-card-data">{{ [t.titulo, t.julgamento, t.relator] | select | join(' · ') }}</span>
             </header>
             <p class="tl-sintese">{{ t.sintese }}</p>
@@ -154,7 +164,7 @@
           {% for at in itens %}
           <article class="indice-card">
             <header class="indice-card-topo">
-              <span class="badge-cat vinc">{{ at.categoria }}</span>
+              <span class="badge-cat{{ ' vinc' if at.vinculante else '' }}">{{ at.categoria }}</span>
               <span class="tl-card-data">Aprovado em {{ at.data_br }}</span>
             </header>
             <h2 class="indice-card-titulo">{{ at.titulo }}</h2>

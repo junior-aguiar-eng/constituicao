@@ -389,9 +389,35 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - Não verificados: Safari, leitor de tela real, IA de produção e origem dos erros de numeração da CF,
   que depende do arquivo bruto do STF.
 
+## S19 — Rigor jurídico, primeira parte (branch `claude/s19-rigor-juridico`)
+
+- **S19.1 e S19.2:** selo de vinculante pela situação do precedente ([ADR-0007](adr/0007-selo-de-vinculante-por-situacao-do-precedente.md)).
+  Aplicada aos 9.584 vínculos lidos do site publicado, a regra retira o selo de 208.
+- **S19.4, parcial:** busca por "SV 11" no índice e na busca global, e aviso quando a súmula não está na
+  base. Faltam os enunciados das 12 SV ausentes. O STF publica a SV 1 a 29 e 31 a 58 em documento
+  oficial, o que confirma a ausência da SV 30.
+- **S19.5:** Foco Prova deixa de excluir por data e mostra as súmulas vinculantes primeiro.
+
+## S19 — Rigor jurídico, segunda parte (25/12/2026, mesma branch)
+
+- **S19.3:** numeração oficial e endereço completo ([ADR-0008](adr/0008-numeracao-oficial-sem-mudar-enderecos.md)).
+  No arquivo completo do STF, 25 marcadores corrigidos e 1.011 rótulos completados, com nenhum slug alterado.
+  Resta uma quebra de sequência: o inciso II do § 2º do art. 149, repetido na fonte.
+- **Mérito conferido em documento enviado por Boni:** RE 766.304, RE 610.523 e RE 656.558, ARE 773.765 RG
+  (pelo resumo do STF) e ARE 639.496 RG recuperam o selo. O RE 610.221 RG (Tema 272) também, com base na
+  conferência do responsável do projeto. O acórdão disponível só registra o reconhecimento da repercussão geral
+  e a ratificação da jurisprudência.
+- **Datas impossíveis:** das 22 citações com julgamento posterior à publicação, todas estão
+  resolvidas, 13 delas por [conferência do responsável do projeto no STF](s19/DATAS_A_CONFERIR.md).
+- **S19.4 concluída:** 11 súmulas vinculantes incluídas a partir da exportação oficial do STF de 25/12/2026
+  ([ADR-0009](adr/0009-sumulas-vinculantes-ausentes-da-captura.md)). A SV 9 foi cancelada e a SV 30 não foi publicada. As duas
+  ficam fora do índice, com aviso na busca. Os demais 50 enunciados conferem com a exportação, salvo abreviações.
+- **Conferência posterior:** `python -m constituicao.forca_precedente --listar` ainda lista vínculos sem fase
+  informada ou com classe atípica.
+
 ## Próximo passo
 
-- **S19:** iniciar pelo rigor jurídico. As partes S19.3 e S19.4 dependem de `constituicao-stf.json`.
+- **S19:** revisar e integrar a PR 51. Depois, S20, quando autorizada.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

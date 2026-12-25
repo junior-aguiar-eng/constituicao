@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import re
 import sqlite3
@@ -12,6 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from .db import conectar
+from .forca_precedente import (
+    MERITO_JULGADO,
+    ROTULOS_SITUACAO,
+    SUMULA_VINCULANTE,
+    situacao_repercussao_geral,
+)
 
 ORDEM_CATEGORIAS: tuple[str, ...] = (
     'Súmula vinculante',
@@ -22,12 +27,12 @@ ORDEM_CATEGORIAS: tuple[str, ...] = (
     'Outros',
 )
 
-CATEGORIAS_VINCULANTES: frozenset[str] = frozenset(
-    {'Súmula vinculante', 'Controle concentrado', 'Repercussão geral'}
-)
-
 RE_TOKENS_FTS = re.compile(r'[0-9A-Za-zÀ-ÖØ-öø-ÿ]+')
 RE_NUM_INTEIRO = re.compile(r'(\d+(?:\.\d+)*)')
+RE_SIGLA_SV = re.compile(r'\bSV\s*(?:n\s*[.º°]*\s*)?(?=\d)', re.IGNORECASE)
+RE_CONSULTA_SV = re.compile(
+    r'^(?:(?:SV|s[úu]mula(?:\s+vinculante)?)\s*)?(?:n\s*[.º°]*\s*)?(\d{1,3})$', re.IGNORECASE
+)
 
 
 def _normalizar_busca(texto: str) -> str:
@@ -44,7 +49,23 @@ def _formatar_data_br(data_iso: str | None) -> str | None:
     return f'{partes[2]}/{partes[1]}/{partes[0]}'
 
 
+def _rotulo_situacao_rg(row: sqlite3.Row) -> str | None:
+    """Rótulo da fase quando o tema de repercussão geral não tem mérito julgado."""
+    situacao = situacao_repercussao_geral(
+        categoria=row['cat_curto'],
+        titulo=row['titulo'],
+        tema=row['tema_rg'],
+        citacao=row['citacao'],
+        orgao=row['orgao'],
+        julgado_id=row['julgado_id'],
+    )
+    if situacao is None or situacao == MERITO_JULGADO:
+        return None
+    return ROTULOS_SITUACAO[situacao]
+
+
 def _montar_query_fts(termo: str) -> str:
+    termo = RE_SIGLA_SV.sub('súmula vinculante ', termo)
     termo_norm = re.sub(r'(?<=\d)\.(?=\d{3}\b)', '', termo.replace('º', '').replace('°', ''))
     tokens = RE_TOKENS_FTS.findall(termo_norm)
     if not tokens:
@@ -393,11 +414,13 @@ def obter_timeline_dispositivo(
         ).fetchall()
 
         contagens_cat: Counter[str] = Counter()
+        categorias_vinculantes: set[str] = set()
         total_vinculantes = 0
         for r in rows:
             contagens_cat[r['cat_curto']] += 1
             if r['vinculante']:
                 total_vinculantes += 1
+                categorias_vinculantes.add(r['cat_curto'])
 
         categorias: list[dict[str, Any]] = [
             {'chave': 'todas', 'rotulo': f'Todos ({len(rows)})', 'vinculante': False}
@@ -416,7 +439,7 @@ def obter_timeline_dispositivo(
                     {
                         'chave': cat_nome,
                         'rotulo': f'{cat_nome} ({contagens_cat[cat_nome]})',
-                        'vinculante': cat_nome in CATEGORIAS_VINCULANTES,
+                        'vinculante': cat_nome in categorias_vinculantes,
                     }
                 )
 
@@ -439,7 +462,6 @@ def obter_timeline_dispositivo(
         termo_norm = _normalizar_busca(q)
         relator_norm = _normalizar_busca(relator)
         orgao_norm = _normalizar_busca(orgao)
-        ano_corte_foco = max(ultimo_ano_ec or 0, dt.date.today().year - 5)
         filtrados: list[sqlite3.Row] = []
         for r in rows:
             if (categoria == 'vinculantes' or foco_prova) and not r['vinculante']:
@@ -482,15 +504,6 @@ def obter_timeline_dispositivo(
                     continue
             filtrados.append(r)
 
-        foco_prova_aplicado = False
-        if foco_prova and filtrados:
-            recentes_foco = [
-                r for r in filtrados if r['ano'] is not None and int(r['ano']) >= ano_corte_foco
-            ]
-            if recentes_foco:
-                filtrados = recentes_foco
-                foco_prova_aplicado = True
-
         com_data = [r for r in filtrados if r['data_julgamento']]
         sem_data = [r for r in filtrados if not r['data_julgamento']]
         com_data.sort(
@@ -501,6 +514,9 @@ def obter_timeline_dispositivo(
         ordenados = [*com_data, *sem_data]
         if priorizar_vinculantes:
             ordenados.sort(key=lambda r: not r['vinculante'])
+        if foco_prova:
+            # Súmulas vinculantes não trazem data na captura e ficariam no fim da janela.
+            ordenados.sort(key=lambda r: r['cat_curto'] != SUMULA_VINCULANTE)
 
         destaque_norm = _normalizar_busca(destaque) if destaque else ''
         fim_fatia = offset + limit
@@ -617,6 +633,7 @@ def obter_timeline_dispositivo(
                 'relator_acordao': r['relator_acordao'],
                 'orgao': r['orgao'],
                 'tema': r['tema_rg'],
+                'situacao_rg': _rotulo_situacao_rg(r),
                 'tipo_ato': r['tipo_ato'],
                 'anterior_ec': (
                     f'Anterior à {ultimo_marco_ec["rotulo"]}'
@@ -644,7 +661,6 @@ def obter_timeline_dispositivo(
         'restantes': restantes,
         'ordem': ordem,
         'foco_prova': foco_prova,
-        'foco_prova_janela_ano': ano_corte_foco if foco_prova_aplicado else None,
         'marcos_emenda': marcos_emenda,
         'julgados': julgados_saida,
     }
@@ -829,6 +845,12 @@ def _buscar_fontes_por_julgados(
     return fontes
 
 
+def numero_sumula_consultado(q: str) -> int | None:
+    """Número pedido em buscas como `SV 11`, `Súmula Vinculante nº 11` ou `11`."""
+    m = RE_CONSULTA_SV.match(q.strip())
+    return int(m[1]) if m else None
+
+
 def listar_sumulas_vinculantes(
     q: str = '',
     caminho_banco: Path | None = None,
@@ -891,7 +913,10 @@ def listar_sumulas_vinculantes(
                 )
 
         lista = list(agrupados.values())
-        if termo_norm:
+        numero = numero_sumula_consultado(q)
+        if numero is not None:
+            lista = [item for item in lista if item['numero_sv'] == numero]
+        elif termo_norm:
             filtrada: list[dict[str, Any]] = []
             for item in lista:
                 corpus = _normalizar_busca(
@@ -933,6 +958,10 @@ def listar_temas_repercussao_geral(
             """
             SELECT
                 j.id_canonico,
+                v.julgado_id,
+                v.cat_curto,
+                v.vinculante,
+                v.citacao,
                 j.titulo,
                 j.tema_rg,
                 j.orgao,
@@ -972,9 +1001,18 @@ def listar_temas_repercussao_geral(
                     'julgamento': _formatar_data_br(r['data_julgamento']),
                     'publicacao': r['data_publicacao'],
                     'ano': r['ano'],
+                    'vinculante': False,
+                    'situacao_rg': None,
                     'dispositivos': [],
                     'links': [],
                 }
+            item_tema = agrupados[jid]
+            item_tema['vinculante'] = item_tema['vinculante'] or bool(r['vinculante'])
+            item_tema['situacao_rg'] = (
+                None
+                if item_tema['vinculante']
+                else item_tema['situacao_rg'] or _rotulo_situacao_rg(r)
+            )
             slug_d = str(r['dispositivo_slug'])
             if slug_d not in disps_vistos[jid]:
                 disps_vistos[jid].add(slug_d)
@@ -1063,11 +1101,12 @@ def listar_atualizacoes_editoriais(
             titulo = ''
             sintese = ''
             categoria = str(snap.get('categoria_stf') or '').strip()
+            vinculante = False
 
             if vinculo_id is not None:
                 vrow = db.execute(
                     """
-                    SELECT j.titulo, v.sintese, v.categoria_stf, v.julgado_id
+                    SELECT j.titulo, v.sintese, v.categoria_stf, v.julgado_id, v.vinculante
                     FROM vinculos v
                     JOIN julgados j ON j.id_canonico = v.julgado_id
                     WHERE v.id = ?
@@ -1075,6 +1114,7 @@ def listar_atualizacoes_editoriais(
                     (vinculo_id,),
                 ).fetchone()
                 if vrow:
+                    vinculante = bool(vrow['vinculante'])
                     titulo = str(vrow['titulo'] or '').strip()
                     sintese = str(vrow['sintese'] or '').strip()
                     categoria = categoria or str(vrow['categoria_stf'] or '').strip()
@@ -1114,6 +1154,7 @@ def listar_atualizacoes_editoriais(
                     'titulo': titulo or 'Decisão oficial do STF',
                     'sintese': sintese,
                     'categoria': categoria or 'Atualização STF',
+                    'vinculante': vinculante,
                     'julgado_id': julgado_id,
                     'motivo': r['motivo'],
                     'realizada_em': r['realizada_em'],

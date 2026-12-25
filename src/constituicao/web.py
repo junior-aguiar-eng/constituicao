@@ -45,6 +45,7 @@ from .consultas import (
     listar_slugs_para_sitemap,
     listar_sumulas_vinculantes,
     listar_temas_repercussao_geral,
+    numero_sumula_consultado,
     obter_dispositivo_por_slug,
     obter_estatisticas_gerais,
     obter_previa_dispositivo,
@@ -60,7 +61,7 @@ from .contas.servicos_conta import (
     avaliar_alertas_pos_revisao,
     obter_notificador_alertas_env,
 )
-from .db import SchemaIncompativelError, caminho_banco_padrao
+from .db import SchemaIncompativelError, caminho_banco_padrao, conectar
 from .embeddings import (
     IndiceVetorialReadOnly,
     ProvedorEmbeddingVertex,
@@ -70,7 +71,9 @@ from .ia.rotas_ia import GerenciadorIAExplicacao, registrar_rotas_ia
 from .ia.schema_explicacao import LOCATION_VERTEX_PADRAO, MODELO_GEMINI_PADRAO
 from .ia.servico_explicacao import LIMITE_GLOBAL_IA_PADRAO
 from .ingestao import CATEGORIAS_MAPA
+from .numeracao import localizar_por_endereco
 from .persistencia_gcs import PersistenciaGCSError, sincronizar_se_configurado
+from .sumulas_vinculantes import SUMULAS_SEM_EFEITO
 from .vigilancia.editorial import (
     CandidatoNaoEncontradoError,
     ConflitoEditorialError,
@@ -97,7 +100,7 @@ RE_LEAD_DISPOSITIVO = re.compile(
     r'^(Art\.\s*[0-9A-Z]+[º°]?(?:-[A-Z]+)?\s*[—\u2013-]|'
     r'Parágrafo\s+único\.?\s*[—\u2013-]?|'
     r'(?:\d+\)\s*)?§\s*(?:[0-9]+[º°]?(?:-[A-Z]+)?|[IVX]+)\s*[—\u2013-]?|'
-    r'(?:[IVXLCDM]+|ii|iii|iv|vi|vii|viii|ix|xi|xii)\s*[—\u2013\-\)]|'
+    r'(?:[IVXLCDM]+(?:-[A-Z])?|ii|iii|iv|vi|vii|viii|ix|xi|xii)\s*[—\u2013\-\)]|'
     r'[a-z]\s*[—\u2013\-\)]|'
     r'PREÂMBULO)\s*',
     re.IGNORECASE,
@@ -191,6 +194,16 @@ def _normalizar_ssr(texto: str) -> str:
     )
 
 
+def _data_conferida(divergencia: dict[str, Any]) -> str:
+    if divergencia.get('inteiro_teor'):
+        return f'inteiro teor {divergencia["inteiro_teor"]}'
+    if divergencia.get('outra_citacao'):
+        return f'outra citação do STF {divergencia["outra_citacao"]}'
+    if divergencia.get('conferencia'):
+        return f'conferência no STF {divergencia["conferencia"]}'
+    return f'índice STF {divergencia.get("indice_stf") or "—"}'
+
+
 def _formatar_divergencia_ssr(div: Any) -> str | None:
     if not isinstance(div, dict):
         return None
@@ -198,15 +211,11 @@ def _formatar_divergencia_ssr(div: Any) -> str | None:
     if isinstance(div.get('julgamento'), dict):
         j = div['julgamento']
         partes.append(
-            f'Data de julgamento: captura {j.get("captura") or "—"} '
-            f'vs. índice STF {j.get("indice_stf") or "—"}'
+            f'Data de julgamento: captura {j.get("captura") or "—"} vs. {_data_conferida(j)}'
         )
     if isinstance(div.get('publicacao'), dict):
         p = div['publicacao']
-        partes.append(
-            f'Publicação: captura {p.get("captura") or "—"} '
-            f'vs. índice STF {p.get("indice_stf") or "—"}'
-        )
+        partes.append(f'Publicação: captura {p.get("captura") or "—"} vs. {_data_conferida(p)}')
     if not partes:
         return None
     return f'Divergência registrada na fonte oficial — {" · ".join(partes)}.'
@@ -901,20 +910,23 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def indice_sumulas_vinculantes() -> Response:
         q = (request.args.get('q') or '').strip()[:200]
         itens = listar_sumulas_vinculantes(q=q, caminho_banco=db_path())
+        numero_sumula = numero_sumula_consultado(q)
         seo = _seo_pagina_simples(
             '/sumulas-vinculantes',
             'Súmulas Vinculantes do STF na CF/88',
-            'Índice completo das Súmulas Vinculantes do STF vinculadas aos artigos, '
+            'Índice das Súmulas Vinculantes do STF vinculadas aos artigos, '
             'parágrafos, incisos e alíneas da Constituição Federal de 1988.',
         )
         return make_response(
             render_template(
                 'indices.html',
                 tipo_indice='sv',
+                numero_sumula=numero_sumula,
+                sumula_sem_efeito=SUMULAS_SEM_EFEITO.get(numero_sumula or 0),
                 kicker='Precedentes Vinculantes · STF',
                 titulo_pagina='Súmulas Vinculantes na Constituição de 1988',
                 subtitulo=(
-                    'Consulte todas as Súmulas Vinculantes catalogadas e salte diretamente '
+                    'Consulte as Súmulas Vinculantes catalogadas nesta base e salte diretamente '
                     'para os dispositivos da CF/88 em que cada enunciado incide.'
                 ),
                 placeholder_busca='Filtrar por número, tema ou artigo (ex.: algemas, Art. 5º)…',
@@ -1204,7 +1216,12 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
     def ver_dispositivo(slug_dispositivo: str) -> Response:
         dispositivo = obter_dispositivo_por_slug(slug_dispositivo, caminho_banco=db_path())
         if dispositivo is None:
-            abort(404)
+            with conectar(db_path(), somente_leitura=True) as db:
+                slug = localizar_por_endereco(db, slug_dispositivo)
+            if slug is None:
+                abort(404)
+            julgado = (request.args.get('julgado') or '').strip() or None
+            return redirect(url_for('ver_dispositivo', slug_dispositivo=slug, julgado=julgado))
         julgado_destaque = (request.args.get('julgado') or '').strip() or None
         return _renderizar_leitor(
             dispositivo['secao_id'],

@@ -22,6 +22,9 @@ from .db import (
     extrair_remissoes_internas,
     inicializar_banco,
 )
+from .forca_precedente import requalificar_vinculos
+from .numeracao import corrigir_numeracao, verificar_sequencia
+from .sumulas_vinculantes import completar_sumulas
 
 CATEGORIAS_MAPA: dict[str, tuple[str, int, str]] = {
     'Súmula vinculante': ('Súmula vinculante', 1, 'sumula_vinculante'),
@@ -604,7 +607,7 @@ def _mesclar_julgado(atual: dict[str, Any], novo: dict[str, Any]) -> dict[str, A
     return mesclado
 
 
-def _recalcular_contadores_e_fts(db: sqlite3.Connection) -> None:
+def recalcular_contadores_e_fts(db: sqlite3.Connection) -> None:
     """Recalcula contadores agregados e reconstrói os índices FTS5."""
     db.execute(
         """
@@ -1057,7 +1060,21 @@ def ingerir_dados(
             remissoes_int,
         )
 
-        _recalcular_contadores_e_fts(db)
+        completar_sumulas(db)
+        requalificar_vinculos(db)
+        corrigir_numeracao(db)
+        for item_id, endereco in verificar_sequencia(db):
+            db.execute(
+                """
+                INSERT INTO anomalias_ingestao (
+                    dispositivo_id, categoria_stf, tipo, valor_bruto, trecho
+                )
+                VALUES (?, 'Texto constitucional', 'sequencia_numeracao', ?, ?)
+                """,
+                (item_id, endereco, por_id[item_id]['texto'][:220]),
+            )
+            anomalias_por_tipo['sequencia_numeracao'] += 1
+        recalcular_contadores_e_fts(db)
 
         dispositivos_com_julgados = int(
             db.execute('SELECT COUNT(*) FROM dispositivos WHERE total_julgados > 0').fetchone()[0]
@@ -1089,7 +1106,7 @@ def ingerir_dados(
         vinculos_deduplicados_mesmo_dispositivo=vinculos_dedup,
         julgados_cruzados=julgados_cruzados,
         fontes=total_fontes,
-        anomalias=len(anomalias),
+        anomalias=anomalias_por_tipo.total(),
         anomalias_por_tipo=dict(anomalias_por_tipo),
         hashes_gravados=len(hashes),
     )
