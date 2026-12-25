@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{{ seo_titulo }}</title>
   <meta name="description" content="{{ seo_descricao }}">
   <meta name="robots" content="noindex, nofollow">
@@ -10,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <header class="topo">
@@ -157,6 +159,7 @@
         <a href="{{ url_for('pagina_entrar') }}">← Voltar para entrar</a>
         {% endif %}
       </div>
+      {% include '_tema.html' %}
     </section>
     </div>
   </main>

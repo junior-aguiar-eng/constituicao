@@ -6,11 +6,11 @@
   const COR_PADRAO = 'palha';
 
   const CORES = [
-    { id: 'palha', rotulo: 'Ocre palha', hex: '#f6edc2' },
-    { id: 'salvia', rotulo: 'Sálvia', hex: '#d9efe5' },
-    { id: 'nevoa', rotulo: 'Azul névoa', hex: '#dcebf7' },
-    { id: 'terracota', rotulo: 'Terracota claro', hex: '#f7dfd9' },
-    { id: 'lavanda', rotulo: 'Lavanda suave', hex: '#ebe5f5' },
+    { id: 'palha', rotulo: 'Ocre palha' },
+    { id: 'salvia', rotulo: 'Sálvia' },
+    { id: 'nevoa', rotulo: 'Azul névoa' },
+    { id: 'terracota', rotulo: 'Terracota claro' },
+    { id: 'lavanda', rotulo: 'Lavanda suave' },
   ];
 
   const segmentador =
@@ -207,6 +207,71 @@
     const container = bloco.querySelector('.cf-texto');
     if (!slug || !container) return;
     aplicarMarcacoesNoContainer(container, obterLista(slug));
+    if (estado.blocoModoAtivo === bloco) {
+      container.querySelectorAll('mark.cf-grifo').forEach((mark) => {
+        mark.tabIndex = 0;
+        mark.setAttribute('role', 'button');
+      });
+    }
+  }
+
+  // Trechos entre pontuação: alternativa à seleção com o mouse, por toque ou teclado.
+  function trechos(bloco) {
+    const container = bloco?.querySelector('.cf-texto');
+    if (!container) return [];
+    const inteiro = container.textContent || '';
+    const lead = container.querySelector('.lead');
+    const selo = container.querySelector('.cf-ec-badge');
+    let inicio = lead ? lead.textContent.length : 0;
+    let limite = inteiro.length;
+    if (selo) {
+      const r = document.createRange();
+      r.setStart(container, 0);
+      r.setEndBefore(selo);
+      limite = r.toString().length;
+    }
+    const lista = obterLista(bloco.dataset.dispositivoSlug || '');
+    const saida = [];
+    const incluir = (fim) => {
+      const bruto = inteiro.slice(inicio, fim);
+      const texto = bruto.trim();
+      const ini = inicio + bruto.indexOf(texto);
+      if (texto) {
+        const ids = lista
+          .filter((m) => m.posicao_inicio < ini + texto.length && m.posicao_fim > ini)
+          .map((m) => m.id);
+        saida.push({
+          inicio: ini,
+          fim: ini + texto.length,
+          texto,
+          palavras: contarPalavras(texto),
+          grifado: ids.length > 0,
+          ids,
+        });
+      }
+      inicio = fim;
+    };
+    for (const corte of inteiro.slice(0, limite).matchAll(/[;:]|[,.](?=\s)/g)) {
+      const fim = corte.index + 1;
+      if (fim > inicio && contarPalavras(inteiro.slice(inicio, fim)) >= 3) incluir(fim);
+    }
+    if (limite > inicio) incluir(limite);
+    return saida;
+  }
+
+  async function alternarTrecho(bloco, trecho) {
+    const slug = bloco.dataset.dispositivoSlug || '';
+    if (trecho.grifado) {
+      for (const id of trecho.ids) {
+        if (!String(id).startsWith('tmp-')) await removerGrifo(bloco, slug, id);
+      }
+      return;
+    }
+    if (trecho.palavras > LIMITE_PALAVRAS) {
+      mostrarAvisoFlutuante(`O grifo aceita até ${LIMITE_PALAVRAS} palavras.`);
+      return;
+    }
+    await criarGrifo(bloco, { ...trecho, sobrepostos: [] });
   }
 
   function reaplicarTodos() {
@@ -366,7 +431,7 @@
 
     const btnConfirmar = el('button', {
       type: 'button',
-      class: 'btn-estudo ativo',
+      class: 'btn-acao-discreta btn-principal',
       disabled: acimaLimite,
       text: acimaLimite
         ? `Limite: ${LIMITE_PALAVRAS} palavras`
@@ -374,7 +439,7 @@
     });
     const btnCancelar = el('button', {
       type: 'button',
-      class: 'btn-estudo',
+      class: 'btn-acao-discreta',
       'aria-label': 'Descartar seleção',
       text: '×',
     });
@@ -431,9 +496,9 @@
         class: `cf-grifo-cor-btn${ativa ? ' ativa' : ''}${permitida ? '' : ' bloqueada'}`,
         'aria-label': permitida ? `Cor ${c.rotulo}` : `Cor ${c.rotulo} (Plano Pro)`,
         'aria-pressed': String(ativa),
+        'data-cor': c.id,
         title: permitida ? c.rotulo : `${c.rotulo} · disponível no Plano Pro`,
       });
-      btn.style.backgroundColor = c.hex;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (!permitida) {
@@ -450,7 +515,7 @@
 
     const btnRemover = el('button', {
       type: 'button',
-      class: 'btn-estudo cf-grifo-remover',
+      class: 'btn-acao-discreta cf-grifo-remover',
       text: 'Remover',
     });
     btnRemover.addEventListener('click', (ev) => {
@@ -463,6 +528,7 @@
       {
         class: 'cf-grifo-popover',
         role: 'dialog',
+        'data-grifo': gid,
         'aria-label': 'Ações do grifo',
       },
       grupoCores,
@@ -497,11 +563,17 @@
   }
 
   function desativarModo() {
-    if (estado.blocoModoAtivo) {
-      estado.blocoModoAtivo.classList.remove('modo-grifar-ativo');
-      estado.blocoModoAtivo = null;
-    }
     fecharPopover();
+    const bloco = estado.blocoModoAtivo;
+    if (!bloco) return;
+    bloco.classList.remove('modo-grifar-ativo');
+    estado.blocoModoAtivo = null;
+    reaplicarBloco(bloco);
+    avisarModo(bloco);
+  }
+
+  function avisarModo(bloco) {
+    document.dispatchEvent(new CustomEvent('cf:grifo-modo', { detail: { bloco } }));
   }
 
   function ativarModo(bloco) {
@@ -513,6 +585,8 @@
     desativarModo();
     estado.blocoModoAtivo = bloco;
     bloco.classList.add('modo-grifar-ativo');
+    reaplicarBloco(bloco);
+    avisarModo(bloco);
     return true;
   }
 
@@ -543,6 +617,25 @@
         }
       });
 
+      // No toque, a seleção termina sem mouseup: espera a pessoa parar de ajustar as alças.
+      let ultimoPonteiro = 'mouse';
+      let espera = null;
+      document.addEventListener('pointerdown', (ev) => { ultimoPonteiro = ev.pointerType; }, true);
+      document.addEventListener('selectionchange', () => {
+        clearTimeout(espera);
+        if (!estado.blocoModoAtivo || ultimoPonteiro === 'mouse') return;
+        espera = setTimeout(capturarSelecaoNoBlocoAtivo, 450);
+      });
+
+      arvore.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        const mark = ev.target.closest('mark.cf-grifo[role="button"]');
+        if (!mark) return;
+        ev.preventDefault();
+        abrirPopoverAcoes(mark.closest('.cf-bloco'), mark);
+        estado.popoverAtivo?.querySelector('button')?.focus();
+      });
+
       arvore.addEventListener('click', (ev) => {
         const mark = ev.target.closest('mark.cf-grifo[data-grifo-id]');
         if (!mark) return;
@@ -561,7 +654,10 @@
       document.addEventListener('keydown', (ev) => {
         if (ev.key === 'Escape') {
           if (estado.popoverAtivo) {
+            const comFoco = estado.popoverAtivo.contains(document.activeElement);
+            const id = estado.popoverAtivo.dataset.grifo;
             fecharPopover();
+            if (comFoco) arvore.querySelector(`mark[data-grifo-id="${CSS.escape(id || '')}"]`)?.focus();
           } else if (estado.blocoModoAtivo) {
             desativarModo();
           }
@@ -579,5 +675,7 @@
     contarNoSlug: (slug) => obterLista(slug).length,
     reaplicarBloco,
     reaplicarTodos,
+    trechos,
+    alternarTrecho,
   };
 })();

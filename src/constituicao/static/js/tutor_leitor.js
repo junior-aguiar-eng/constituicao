@@ -14,15 +14,27 @@
   let drawerEl = null;
 
   let versao = 0;
+  let origemFoco = null;
+
+  function foraDoPainel(painel, ev) {
+    const caixa = painel.getBoundingClientRect();
+    return ev.clientX < caixa.left || ev.clientX > caixa.right;
+  }
 
   function criarDrawer() {
     if (drawerEl) return drawerEl;
-    const aside = document.createElement('aside');
-    aside.id = 'tutor-drawer';
-    aside.className = 'tutor-drawer';
-    aside.setAttribute('role', 'dialog');
-    aside.setAttribute('aria-label', 'Tutor Tira-Dúvidas (Pro+)');
-    aside.hidden = true;
+    const painel = document.createElement('dialog');
+    painel.id = 'tutor-drawer';
+    painel.className = 'tutor-drawer';
+    painel.setAttribute('aria-labelledby', 'tutor-drawer-titulo');
+    painel.addEventListener('click', (ev) => {
+      if (ev.target === painel && foraDoPainel(painel, ev)) painel.close();
+    });
+    // O botão que abriu o Tutor fica em um menu já fechado: o foco volta para o menu.
+    painel.addEventListener('close', () => {
+      const menu = origemFoco?.closest('.acoes-mais')?.querySelector('summary');
+      (menu || origemFoco)?.focus({ preventScroll: true });
+    });
 
     const topo = document.createElement('div');
     topo.className = 'tutor-drawer-topo';
@@ -30,17 +42,17 @@
     const kicker = document.createElement('p');
     kicker.className = 'leitor-kicker';
     kicker.textContent = 'Tutor Tira-Dúvidas · Pro+';
-    const h3 = document.createElement('h3');
-    h3.id = 'tutor-drawer-titulo';
-    h3.textContent = 'Dispositivo constitucional';
-    tituloWrap.append(kicker, h3);
+    const titulo = document.createElement('h2');
+    titulo.id = 'tutor-drawer-titulo';
+    titulo.textContent = 'Dispositivo constitucional';
+    tituloWrap.append(kicker, titulo);
 
     const btnFechar = document.createElement('button');
     btnFechar.type = 'button';
     btnFechar.className = 'btn-acao-discreta';
     btnFechar.textContent = 'Fechar';
     btnFechar.addEventListener('click', () => {
-      aside.hidden = true;
+      painel.close();
     });
     const novo = document.createElement('button');
     novo.type = 'button';
@@ -57,7 +69,7 @@
       b.className = 'tutor-chip';
       b.textContent = texto;
       b.addEventListener('click', () => {
-        const inp = aside.querySelector('#tutor-input');
+        const inp = painel.querySelector('#tutor-input');
         if (inp) {
           inp.value = texto;
           inp.focus();
@@ -84,6 +96,7 @@
     inp.rows = 2;
     inp.maxLength = 800;
     inp.required = true;
+    inp.setAttribute('aria-label', 'Sua pergunta ao Tutor');
     inp.placeholder = 'Pergunte sobre este dispositivo ou seus precedentes do STF (máx. 800 caracteres)...';
 
     const rodapeForm = document.createElement('div');
@@ -154,10 +167,10 @@
       }
     });
 
-    aside.append(topo, chips, hist, alerta, form);
-    document.body.appendChild(aside);
-    drawerEl = aside;
-    return aside;
+    painel.append(topo, chips, hist, alerta, form);
+    document.body.appendChild(painel);
+    drawerEl = painel;
+    return painel;
   }
 
   function renderizarMensagens(mensagens) {
@@ -205,7 +218,7 @@
     if (tit) tit.textContent = rotuloAtual;
     const alerta = document.getElementById('tutor-alerta');
     if (alerta) alerta.hidden = true;
-    drawer.hidden = false;
+    if (!drawer.open) drawer.showModal();
     const inp = document.getElementById('tutor-input');
     if (inp) inp.focus();
   }
@@ -213,24 +226,22 @@
   function injetarBotoesTutor() {
     document.querySelectorAll('.tl-acoes-ficha').forEach((barra) => {
       if (barra.querySelector('.btn-abrir-tutor')) return;
-      const card = barra.closest('[data-dispositivo-id]') || barra.closest('.dispositivo');
-      const dispId =
-        barra.dataset.dispositivoId ||
-        (card && (card.dataset.dispositivoId || card.dataset.slug || card.id)) ||
-        '';
-      if (!dispId) return;
-      const rotulo = (card && card.dataset.rotuloCompleto) || dispId;
+      const origem = window.CFMesa.origemDoCartao(barra);
+      if (!origem.id) return;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn-acao-discreta btn-abrir-tutor';
       btn.textContent = 'Tutor IA (Pro+)';
-      btn.addEventListener('click', () => abrirTutorPara(dispId, rotulo));
+      btn.addEventListener('click', () => {
+        origemFoco = btn;
+        abrirTutorPara(origem.id, origem.rotulo);
+      });
       barra.appendChild(btn);
     });
   }
 
   const obs = new MutationObserver(() => injetarBotoesTutor());
-  if (document.body) {
+  if (window.CFMesa?.CONTAS_ATIVAS) {
     obs.observe(document.body, { childList: true, subtree: true });
     injetarBotoesTutor();
   }

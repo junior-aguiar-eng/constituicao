@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Erro {{ codigo }} · Constituição e o Supremo</title>
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  <script src="{{ asset_url('js/tema.js') }}"></script>
 </head>
 <body>
   <header class="topo">
@@ -22,6 +24,7 @@
     <h1>{{ mensagem }}</h1>
     <p class="erro-sub">Verifique o endereço acessado ou retorne à leitura da Constituição Federal de 1988.</p>
     <p><a href="{{ url_for('inicio') }}" class="btn-proximo-titulo">Ir para a Constituição →</a></p>
+    {% include '_tema.html' %}
   </main>
 </body>
 </html>

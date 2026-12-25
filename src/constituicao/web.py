@@ -238,6 +238,11 @@ def _formatar_divergencia_ssr(div: Any) -> str | None:
     return f'Divergência registrada na fonte oficial — {" · ".join(partes)}.'
 
 
+TIPOS_COM_MESA_DE_ESTUDO = frozenset(
+    {'preambulo', 'artigo', 'paragrafo', 'inciso', 'alinea', 'item_num'}
+)
+
+
 def _agrupar_timeline_ssr(
     timeline: dict[str, Any] | None,
     julgado_destaque: str | None,
@@ -648,6 +653,15 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         if dados_titulo is None:
             abort(404)
 
+        # Todo dispositivo com texto próprio abre a mesa de estudo, com ou sem julgados.
+        alvo_abre_mesa = bool(
+            dispositivo_alvo and dispositivo_alvo['tipo_no'] in TIPOS_COM_MESA_DE_ESTUDO
+        )
+        alvo_tem_partes = bool(
+            alvo_abre_mesa
+            and dispositivo_alvo['tipo_no'] == 'artigo'
+            and any(d['pai_id'] == dispositivo_alvo['id'] for d in dados_titulo['dispositivos'])
+        )
         timeline_inicial: dict[str, Any] | None = None
         if dispositivo_alvo and dispositivo_alvo['total_julgados'] > 0:
             timeline_inicial = obter_timeline_dispositivo(
@@ -663,11 +677,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             'secaoId': dados_titulo['secao']['id'],
             'secaoRotulo': dados_titulo['secao']['rotulo'],
             'secaoRotuloCurto': dados_titulo['secao']['rotulo_curto'],
-            'abertoId': (
-                dispositivo_alvo['id']
-                if (dispositivo_alvo and dispositivo_alvo['total_julgados'] > 0)
-                else None
-            ),
+            'abertoId': dispositivo_alvo['id'] if alvo_abre_mesa else None,
             'abertoSlug': dispositivo_alvo['slug'] if dispositivo_alvo else None,
             'rolarParaId': dispositivo_alvo['id'] if dispositivo_alvo else None,
             'destaqueJulgado': julgado_destaque,
@@ -773,6 +783,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             dispositivo_alvo=dispositivo_alvo,
             timeline_inicial=timeline_inicial,
             timeline_grupos_ssr=timeline_grupos_ssr,
+            alvo_abre_mesa=alvo_abre_mesa,
+            alvo_tem_partes=alvo_tem_partes,
+            tipos_com_mesa=TIPOS_COM_MESA_DE_ESTUDO,
+            contas_ativas=gerenciador_auth.auth_habilitado(),
             estado_inicial=estado_inicial,
             canonical_url=canonical_url,
             seo_titulo=seo_titulo,
@@ -1377,6 +1391,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
                 ano_max=ano_max,
                 pos_ec=pos_ec,
                 foco_prova=foco_prova,
+                escopo=(request.args.get('escopo') or 'dispositivo').strip().lower(),
                 caminho_banco=db_path(),
             )
         except ValueError as exc:
