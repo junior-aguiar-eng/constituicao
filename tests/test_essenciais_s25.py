@@ -74,7 +74,7 @@ class ListasEditoriaisTest(unittest.TestCase):
         for lista in (carregar_essenciais(), carregar_situacoes()):
             self.assertTrue(lista['responsavel'])
             self.assertRegex(lista['proposto_em'], r'^\d{4}-\d{2}-\d{2}$')
-            self.assertIn('aprovado_em', lista)
+            self.assertRegex(lista['aprovado_em'], r'^\d{4}-\d{2}-\d{2}$')
 
     def test_cinco_a_dez_essenciais_por_dispositivo_sem_repetir(self) -> None:
         for slug, itens in carregar_essenciais()['dispositivos'].items():

@@ -3,7 +3,7 @@
 Gerado por `python -m constituicao.editorial.conferir`. Para mudar a lista, edite os JSON
 de `src/constituicao/editorial/` e gere de novo.
 
-**Proposta em:** 2026-12-26. **Responsável:** responsável do projeto. **Aprovação:** pendente.
+**Proposta em:** 2026-12-26. **Responsável:** responsável do projeto. **Aprovação:** 2026-12-26.
 
 São 179 essenciais em 23 dispositivos e 69 registros de situação. Os links abrem o texto oficial no site.
 

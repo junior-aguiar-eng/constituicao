@@ -493,14 +493,14 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Situação do precedente:** 69 registros, cada um com trecho literal de acórdão da base. Seis superações vêm do
   contraste entre textos, e o aviso diz isso ao aluno.
 - **Dados:** JSON em `src/constituicao/editorial/`, sem mudança de schema
-  ([ADR-0014](adr/0014-essenciais-e-situacao-do-precedente.md)). Aguarda aprovação humana em
-  [CONFERENCIA_ESSENCIAIS.md](s25/CONFERENCIA_ESSENCIAIS.md); a data entra em `aprovado_em`.
+  ([ADR-0014](adr/0014-essenciais-e-situacao-do-precedente.md)). Listas aprovadas pelo
+  responsável do projeto em 26/12/2026 ([CONFERENCIA_ESSENCIAIS.md](s25/CONFERENCIA_ESSENCIAIS.md)).
 - **Validação:** `tests/test_essenciais_s25.py` e `tests/validar_essenciais.py`, este no CI. Os trechos foram conferidos
   contra a base completa, que não vai para o Git.
 
 ## Próximo passo
 
-- **S25:** aprovar as listas, integrar e publicar. Depois, lacunas com revisão, simulado e redação anterior. O simulado
+- **S25:** integrar e publicar a primeira parte. Depois, lacunas com revisão, simulado e redação anterior. O simulado
   não pode usar precedente superado como resposta certa.
 - **S21, S23 e S25:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
