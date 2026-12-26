@@ -1,7 +1,7 @@
 # ADR-0007 — Selo de vinculante pela situação do precedente
 
 **Data:** 24/12/2026
-**Status:** Proposto (S19)
+**Status:** Aprovado (S19)
 
 ## Contexto
 

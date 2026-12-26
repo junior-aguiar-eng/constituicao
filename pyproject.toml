@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "constituicao-e-o-supremo"
-version = "0.1.0"
+version = "0.2.0"
 description = "Constituição Federal de 1988 comentada com linhas do tempo jurisprudenciais do STF por dispositivo"
 readme = "README.md"
 requires-python = ">=3.12"

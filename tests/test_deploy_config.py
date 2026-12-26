@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import tomllib
 import unittest
 from pathlib import Path
+
+import constituicao
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -17,6 +20,8 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('USER appuser', texto)
         self.assertIn('ENTRYPOINT ["/app/entrypoint_cloudrun.sh"]', texto)
         self.assertNotIn('COPY instance/', texto)
+        self.assertIn('uv export --locked --no-dev', texto)
+        self.assertIn('--require-hashes', texto)
 
     def test_entrypoint_cloudrun_tem_lf_e_fail_fast(self):
         bruto = (RAIZ / 'scripts/entrypoint_cloudrun.sh').read_bytes()
@@ -125,6 +130,24 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('match /stripe_eventos/{eventId}', rules)
         self.assertIn('match /explicacoes_ia/{cacheId}', rules)
         self.assertIn('match /{document=**}', rules)
+        for subcolecao in (
+            'favoritos',
+            'notas',
+            'alertas',
+            'uso_ia',
+            'marcacoes',
+            'estudados',
+            'cadernos',
+            'trilhas_edital',
+            'lacunas',
+            'estudo_diario',
+            'erros_treino',
+            'tentativas_questoes',
+            'flashcards',
+            'sessoes_tutor',
+            'discursivas',
+        ):
+            self.assertIn(f'match /{subcolecao}/{{', rules)
 
         indexes = json.loads((RAIZ / 'firestore.indexes.json').read_text(encoding='utf-8'))
         colecoes_idx = {idx['collectionGroup'] for idx in indexes['indexes']}
@@ -143,6 +166,10 @@ class DeployConfigTest(unittest.TestCase):
         self.assertIn('roles/datastore.user', setup)
         self.assertIn('roles/firebaseauth.admin', setup)
         self.assertIn('roles/aiplatform.user', setup)
+
+    def test_versao_consistente_entre_pyproject_e_pacote(self):
+        dados = tomllib.loads((RAIZ / 'pyproject.toml').read_text(encoding='utf-8'))
+        self.assertEqual(dados['project']['version'], constituicao.__version__)
 
 
 class DeployPeloGitHubTest(unittest.TestCase):

@@ -32,9 +32,11 @@ class UsoDiarioTest(unittest.TestCase):
             '/static/js/app.js',
             '/api/dispositivos/art-1-inc-iii/timeline',
         ):
-            with self.subTest(rota=rota):
-                puro = self.client.get(rota)
-                comprimido = self.client.get(rota, headers=GZIP)
+            with (
+                self.subTest(rota=rota),
+                self.client.get(rota) as puro,
+                self.client.get(rota, headers=GZIP) as comprimido,
+            ):
                 self.assertEqual(comprimido.status_code, 200)
                 self.assertNotIn('Content-Encoding', puro.headers)
                 self.assertEqual(comprimido.headers['Content-Encoding'], 'gzip')
@@ -47,9 +49,9 @@ class UsoDiarioTest(unittest.TestCase):
     def test_recusa_de_gzip_e_formatos_ja_comprimidos_ficam_intactos(self):
         r = self.client.get('/titulo/titulo-1', headers={'Accept-Encoding': 'gzip;q=0'})
         self.assertNotIn('Content-Encoding', r.headers)
-        r = self.client.get('/static/fonts/inter-latin-wght.woff2', headers=GZIP)
-        self.assertEqual(r.status_code, 200)
-        self.assertNotIn('Content-Encoding', r.headers)
+        with self.client.get('/static/fonts/inter-latin-wght.woff2', headers=GZIP) as r:
+            self.assertEqual(r.status_code, 200)
+            self.assertNotIn('Content-Encoding', r.headers)
 
     def test_rota_privada_com_csrf_nao_e_comprimida(self):
         r = self.client.get('/entrar', headers=GZIP)
@@ -58,11 +60,11 @@ class UsoDiarioTest(unittest.TestCase):
         self.assertNotIn('Content-Encoding', r.headers)
 
     def test_revalidacao_do_cache_funciona_com_a_resposta_comprimida(self):
-        r = self.client.get('/static/js/app.js', headers=GZIP)
-        etag = r.headers['ETag']
-        self.assertTrue(etag.startswith('W/'))
-        r2 = self.client.get('/static/js/app.js', headers={**GZIP, 'If-None-Match': etag})
-        self.assertEqual(r2.status_code, 304)
+        with self.client.get('/static/js/app.js', headers=GZIP) as r:
+            etag = r.headers['ETag']
+            self.assertTrue(etag.startswith('W/'))
+        with self.client.get('/static/js/app.js', headers={**GZIP, 'If-None-Match': etag}) as r2:
+            self.assertEqual(r2.status_code, 304)
 
     def test_menu_unico_em_todas_as_paginas_com_a_atual_marcada(self):
         paginas = {

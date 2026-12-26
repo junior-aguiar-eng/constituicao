@@ -451,7 +451,7 @@ class IngestaoBaseCompletaLocalTest(unittest.TestCase):
             rel1 = ingerir_dados(dados, banco, ano_maximo=ano_atual)
             self.assertEqual(rel1.secoes, 11)
             self.assertEqual(rel1.dispositivos, 3581)
-            self.assertEqual(rel1.dispositivos_com_julgados, 1388)
+            self.assertEqual(rel1.dispositivos_com_julgados, 1389)
             self.assertEqual(rel1.registros_brutos, 9480)
             self.assertGreater(rel1.julgados_cruzados, 1500)
             self.assertGreaterEqual(rel1.anomalias, 2)

@@ -1,7 +1,7 @@
 # ADR-0012 — Leis que regulamentam a Constituição, em lista fechada
 
 **Data:** 25/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 

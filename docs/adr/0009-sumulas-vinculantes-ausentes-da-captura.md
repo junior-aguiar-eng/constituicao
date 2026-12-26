@@ -1,7 +1,7 @@
 # ADR-0009 — Súmulas vinculantes ausentes da captura
 
 **Data:** 25/12/2026
-**Status:** Proposto (S19)
+**Status:** Aprovado (S19)
 
 ## Contexto
 

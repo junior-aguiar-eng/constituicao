@@ -1,7 +1,7 @@
 # ADR-0013 — Trilhas por edital com dicionário revisado e conferência do aluno
 
 **Data:** 25/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 

@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
-**Atualizado em:** 18/12/2026
-**Branch de referência:** `feat/s11-pro-plus-tutor-discursivas` (sobre `main` `f5c6eed`, PR #41 em produção)
+**Atualizado em:** 26/12/2026
+**Branch de referência:** `chore/higiene-tecnica-docs-docker-rules` (sobre `main` `b8a5149`, PR #62 integrado)
 
 ## Concluído
 
@@ -534,6 +534,14 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Banco compartilhado sem consumo de cota (`servico_banco_questoes.py`, `/conta/questoes`, `GET /api/conta/questoes`):** materializa e filtra as questões válidas já cacheadas em `questoes_ia` (via `IndiceSimulado`, sem precedentes superados e sem novas chamadas à IA), anotando a situação de cada item para o aluno (`inedita`, `acerto`, `erro`, `branco`).
 - **Dashboard editorial e didático (`_conta_questoes.html`, `banco_questoes.js`, `app.css`):** KPIs com anel de aproveitamento em `<progress>` nativo (compatível com CSP `style-src 'self'`), cobertura do banco, saldo líquido Cebraspe, diagnóstico didático acionável (ponto de atenção), barras clicáveis por banca, causas de erro mais frequentes, tabela responsiva de domínio por Título da CF/88 (com container query), filtros combináveis, modo estudo 1-por-vez com atualização ao vivo das métricas e lista completa.
 - **Validação:** `tests/test_banco_questoes.py` e `tests/validar_banco_questoes.py` (incluído no CI) em 1440, 768 e 360 px (temas claro e escuro, contraste ≥ 4,5:1, zero overflow e zero violações de CSP), além de `ruff` e suíte completa de testes. Safari e iPhone reais não testados.
+
+## Higiene técnica pós-S25 (26/12/2026)
+
+- **Branch:** `chore/higiene-tecnica-docs-docker-rules` sobre `main` `b8a5149`.
+- **`firestore.rules`:** adicionados os blocos explícitos `match /trilhas_edital/{trilhaId}` e `match /tentativas_questoes/{questaoHash}` sob `match /usuarios/{uid}` (alinhados às demais subcoleções e ao `repositorio_firestore.py`), com cobertura em `tests/test_deploy_config.py`.
+- **`Dockerfile`:** build travado no `uv.lock` via `uv export --locked --no-dev --no-emit-project` e `uv pip install --system --no-cache --no-deps --require-hashes`, garantindo paridade exata entre CI e Cloud Run.
+- **Versão e documentação:** versão unificada em `0.2.0` (`pyproject.toml`, `uv.lock` e `src/constituicao/__init__.py`); sincronizados `docs/PROGRESSO.md`, `docs/ARQUITETURA.md`, `docs/adr/README.md` (ADRs 0007–0015), `docs/PLANO.md`, `docs/PLANO_S19_S25.md` e `README.md`.
+- **Testes:** fechamento explícito das respostas de assets estáticos em `tests/test_uso_diario_s20.py` (zerando os 6 `ResourceWarning: unclosed file`) e atualização do contador `dispositivos_com_julgados` (`1388 → 1389`) no teste local da base completa em `tests/test_ingestao.py` após a inclusão das SVs da ADR-0009.
 
 ## Próximo passo
 
