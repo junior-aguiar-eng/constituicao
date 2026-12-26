@@ -74,6 +74,7 @@
         <div class="capa-acoes">
           <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo" id="link-comecar-leitura">Começar leitura pelo Título I →</a>
           <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-titulo-anterior" id="link-continuar-leitura" hidden>Continuar de onde parou →</a>
+          <a href="{{ url_for('pagina_conta_trilhas') }}" class="btn-titulo-anterior" id="link-montar-trilha">Montar trilha por edital</a>
         </div>
 
         {%- macro milhar(n) -%}{{ '{:,}'.format(n).replace(',', '.') }}{%- endmacro %}

@@ -2,6 +2,7 @@
    Opcionais, definidos antes do include: nav_ativa, nav_itens, nav_cf_url e nav_conta. -#}
 {%- set itens_nav = nav_itens or [
   ('cf', 'CF/88', nav_cf_url or url_for('ver_titulo', slug='titulo-1')),
+  ('trilhas', 'Trilhas', url_for('pagina_conta_trilhas')),
   ('sv', 'Súmulas Vinculantes', url_for('indice_sumulas_vinculantes')),
   ('rg', 'Repercussão Geral', url_for('indice_repercussao_geral')),
   ('atualizacoes', 'Atualizações', url_for('pagina_atualizacoes')),

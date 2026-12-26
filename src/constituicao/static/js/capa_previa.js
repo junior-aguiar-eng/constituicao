@@ -48,6 +48,11 @@
       campo('trilha-rotulo').textContent = `${plural(naTrilha, 'dispositivo', 'dispositivos')} da trilha ${trilha.titulo}`;
       item('trilha').dataset.pendente = naTrilha ? 'sim' : 'nao';
       item('trilha').hidden = false;
+    } else {
+      campo('trilha').textContent = 'Edital';
+      campo('trilha-rotulo').textContent = 'Montar trilha do seu edital →';
+      item('trilha').dataset.pendente = 'nao';
+      item('trilha').hidden = false;
     }
     campo('meta').textContent = `${minutos} de ${meta} min`;
     campo('meta-rotulo').textContent = metaOk ? 'meta diária cumprida' : 'da meta diária de leitura';
