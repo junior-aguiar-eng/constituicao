@@ -47,7 +47,7 @@
 
       {% set nomes_abas = {
         'geral': 'Visão geral', 'estudados': 'Estudados', 'cadernos': 'Cadernos', 'trilhas': 'Trilhas por edital', 'grifos': 'Grifos',
-        'notas': 'Anotações', 'erros': 'Caderno de Erros', 'flashcards': 'Flashcards', 'lacunas': 'Lacunas', 'simulado': 'Simulado',
+        'notas': 'Anotações', 'questoes': 'Banco de Questões', 'erros': 'Caderno de Erros', 'flashcards': 'Flashcards', 'lacunas': 'Lacunas', 'simulado': 'Simulado',
         'discursivas': 'Discursivas', 'favoritos': 'Favoritos', 'alertas': 'Alertas',
         'privacidade': 'Privacidade e LGPD',
       } %}
@@ -66,6 +66,7 @@
         <div class="conta-abas-grupo">
           <span class="conta-abas-rotulo">Prática e revisão</span>
           <div class="conta-abas">
+            <a href="{{ url_for('pagina_conta_questoes') }}"{% if aba_ativa == 'questoes' %} aria-current="page"{% endif %}>Banco de Questões <span class="conta-aba-num">{{ totais.tentativas_questoes }}</span></a>
             <a href="{{ url_for('pagina_conta_simulado') }}"{% if aba_ativa == 'simulado' %} aria-current="page"{% endif %}>Simulado</a>
             <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros <span class="conta-aba-num">{{ totais.erros_treino }}</span></a>
             <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards <span class="conta-aba-num">{{ totais.flashcards }}</span></a>
@@ -755,6 +756,9 @@
         {% endif %}
       </section>
 
+      {% elif aba_ativa == 'questoes' %}
+      {% include '_conta_questoes.html' %}
+
       {% elif aba_ativa == 'simulado' %}
       {% include '_conta_simulado.html' %}
 
@@ -903,6 +907,7 @@
   </main>
 
   <script src="{{ asset_url('js/conta.js') }}" defer></script>
+  {% if aba_ativa == 'questoes' %}<script src="{{ asset_url('js/banco_questoes.js') }}" defer></script>{% endif %}
   {% if aba_ativa == 'flashcards' %}<script src="{{ asset_url('js/flashcards.js') }}" defer></script>{% endif %}
   {% if aba_ativa == 'simulado' %}<script src="{{ asset_url('js/simulado.js') }}" defer></script>{% endif %}
   {% if aba_ativa == 'trilhas' %}<script src="{{ asset_url('js/trilhas.js') }}" defer></script>{% endif %}

@@ -526,6 +526,14 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Flashcards editoriais (`_conta_flashcards.html`, `flashcards.js`, `rotas_painel_conta.py`):** sessão focada 1 cartão por vez sem reload (com progresso nativo e atalhos `Espaço` / `1–4`), lacunas `{{c1::...}}` mascaradas na frente e destacadas na resposta, rótulos em português sem jargão técnico (`Algoritmo SM-2` / `<code>`), modo *Todos os cartões* com busca instantânea e exclusão em dois cliques, e estado vazio conectado ao leitor e ao Caderno de Erros.
 - **Validação:** `tests/test_ux_conta_trilha_flashcards.py`, `tests/validar_ux_conta.py` (incluído no CI) e roteiros Playwright existentes em 1440, 768 e 360 px (claro e escuro, contraste e zero overflow), além de `ruff` e `unittest`. Safari e iPhone reais não testados.
 
+## Entrega B — Banco de Questões e Painel de Desempenho (26/12/2026)
+
+- **Branch:** `feat/banco-questoes-dashboard` (sobre `feat/ux-navegacao-trilha-flashcards`).
+- **Histórico completo de tentativas (`TentativaQuestao`):** `POST /api/conta/treino/responder` passou a registrar acertos, erros e respostas em branco de forma idempotente em `usuarios/{uid}/tentativas_questoes/{questao_hash}` (incluindo acertos de simulados em `simulado.js`, exportação e exclusão LGPD), mantendo o envio de erros ao Caderno de Erros.
+- **Banco compartilhado sem consumo de cota (`servico_banco_questoes.py`, `/conta/questoes`, `GET /api/conta/questoes`):** materializa e filtra as questões válidas já cacheadas em `questoes_ia` (via `IndiceSimulado`, sem precedentes superados e sem novas chamadas à IA), anotando a situação de cada item para o aluno (`inedita`, `acerto`, `erro`, `branco`).
+- **Dashboard editorial e didático (`_conta_questoes.html`, `banco_questoes.js`, `app.css`):** KPIs com anel de aproveitamento em `<progress>` nativo (compatível com CSP `style-src 'self'`), cobertura do banco, saldo líquido Cebraspe, diagnóstico didático acionável (ponto de atenção), barras clicáveis por banca, causas de erro mais frequentes, tabela responsiva de domínio por Título da CF/88 (com container query), filtros combináveis, modo estudo 1-por-vez com atualização ao vivo das métricas e lista completa.
+- **Validação:** `tests/test_banco_questoes.py` e `tests/validar_banco_questoes.py` (incluído no CI) em 1440, 768 e 360 px (temas claro e escuro, contraste ≥ 4,5:1, zero overflow e zero violações de CSP), além de `ruff` e suíte completa de testes. Safari e iPhone reais não testados.
+
 ## Próximo passo
 
 - **S25:** publicar a primeira parte (PR 57, integrado). Aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.

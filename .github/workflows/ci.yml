@@ -51,6 +51,7 @@ jobs:
           uv run --locked --with playwright python -X utf8 tests/validar_simulado.py
           uv run --locked --with playwright python -X utf8 tests/validar_redacoes.py
           uv run --locked --with playwright python -X utf8 tests/validar_ux_conta.py
+          uv run --locked --with playwright python -X utf8 tests/validar_banco_questoes.py
 
       - name: Leitor e linha do tempo em 1440, 768 e 360 px
         run: uv run --locked --with playwright python -X utf8 tests/validar_navegador.py

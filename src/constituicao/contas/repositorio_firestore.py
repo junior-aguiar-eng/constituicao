@@ -27,8 +27,10 @@ from .modelos import (
     ResumoUsoIA,
     RevisaoLacunas,
     SessaoTutorIA,
+    TentativaQuestao,
     TrilhaEdital,
     Usuario,
+    acumular_tentativa_questao,
     agora_utc_iso,
     aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
@@ -142,6 +144,7 @@ class RepositorioFirestore:
             'lacunas',
             'estudo_diario',
             'erros_treino',
+            'tentativas_questoes',
             'flashcards',
             'sessoes_tutor',
             'discursivas',
@@ -904,6 +907,31 @@ class RepositorioFirestore:
         erro = aplicar_alteracoes_erro(ErroTreino.from_dict(snap.to_dict() or {}), alteracoes)
         doc_ref.set(erro.to_dict())
         return erro
+
+    def listar_tentativas_questoes(self, uid: str) -> list[TentativaQuestao]:
+        docs = self._ref_usuario(uid).collection('tentativas_questoes').stream()
+        itens = [TentativaQuestao.from_dict(d.to_dict() or {}) for d in docs]
+        itens.sort(key=lambda t: t.ultima_em, reverse=True)
+        return itens
+
+    def registrar_tentativa_questao(
+        self, uid: str, tentativa: TentativaQuestao
+    ) -> TentativaQuestao:
+        ref = (
+            self._ref_usuario(uid)
+            .collection('tentativas_questoes')
+            .document(tentativa.questao_hash)
+        )
+
+        @firestore.transactional
+        def salvar(tx):
+            snap = ref.get(transaction=tx)
+            anterior = TentativaQuestao.from_dict(snap.to_dict() or {}) if snap.exists else None
+            consolidada = acumular_tentativa_questao(anterior, tentativa)
+            tx.set(ref, consolidada.to_dict())
+            return consolidada
+
+        return salvar(self._db.transaction())
 
     def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]:
         ref = self._ref_usuario(uid)

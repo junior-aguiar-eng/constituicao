@@ -1,0 +1,265 @@
+{% set bq = banco_questoes or {'resumo': {}, 'questoes': []} %}
+{% set r = bq.resumo %}
+<section class="conta-secao bq-painel" id="bq-painel" aria-labelledby="bq-titulo">
+  <header class="bq-topo">
+    <div class="bq-topo-texto">
+      <p class="leitor-kicker">Banco de Questões · Acervo STF + CF/88</p>
+      <h2 id="bq-titulo">Prática e diagnóstico de desempenho</h2>
+      <p class="conta-intro">
+        Todas as questões já geradas e auditadas sobre a CF/88 e precedentes do STF ficam reunidas aqui.
+        Resolver questões do banco é instantâneo, registra sua evolução e <strong>não consome sua cota mensal de IA</strong>.
+      </p>
+    </div>
+    <div class="bq-topo-acoes">
+      <button type="button" class="btn-proximo-titulo" id="bq-btn-iniciar-foco"{% if not r.total_banco %} disabled{% endif %}>
+        {% if r.para_revisar %}Revisar erros ({{ r.para_revisar }}){% elif r.ineditas %}Praticar inéditas ({{ r.ineditas }}){% else %}Iniciar sessão focada{% endif %}
+      </button>
+      <a href="{{ url_for('pagina_conta_simulado') }}" class="btn-titulo-anterior">Montar simulado →</a>
+    </div>
+  </header>
+
+  <p class="sr-only" id="bq-status-live" role="status" aria-live="polite"></p>
+
+  {% if not r.total_banco %}
+  <div class="bq-vazio-banco">
+    <h3>O banco de questões ainda está começando</h3>
+    <p>
+      Toda bateria de questões gerada no botão <strong>Treinar</strong> dentro de qualquer dispositivo da CF/88
+      passa a integrar automaticamente este banco compartilhado — com gabarito comentado, pegadinha e fundamento oficial.
+    </p>
+    <div class="bq-vazio-acoes">
+      <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Abrir CF/88 e gerar primeira bateria →</a>
+      <a href="{{ url_for('pagina_conta_erros') }}" class="btn-titulo-anterior">Ver Caderno de Erros</a>
+    </div>
+  </div>
+  {% else %}
+  <!-- Zona 1: KPIs principais -->
+  <div class="bq-kpis" aria-label="Indicadores gerais de desempenho">
+    <article class="bq-kpi bq-kpi-destaque">
+      <div class="bq-ring-wrap">
+        <progress
+          class="bq-ring"
+          id="bq-ring-acerto"
+          value="{{ r.taxa_acerto if r.taxa_acerto is not none else 0 }}"
+          max="100"
+          data-nivel="{{ 'dominado' if (r.taxa_acerto is not none and r.taxa_acerto >= 80) else ('evolucao' if (r.taxa_acerto is not none and r.taxa_acerto >= 50) else ('reforcar' if r.taxa_acerto is not none else 'inedito')) }}"
+          aria-label="Aproveitamento geral"
+          aria-valuetext="{{ (r.taxa_acerto ~ '% de acerto') if r.taxa_acerto is not none else 'Sem questões avaliadas ainda' }}"
+        ></progress>
+        <div class="bq-ring-centro" aria-hidden="true">
+          <strong id="bq-kpi-taxa">{{ (r.taxa_acerto ~ '%') if r.taxa_acerto is not none else '—' }}</strong>
+          <span>acerto</span>
+        </div>
+      </div>
+      <div class="bq-kpi-info">
+        <span class="bq-kpi-rotulo">Aproveitamento</span>
+        <p class="bq-kpi-meta" id="bq-kpi-taxa-detalhe">
+          {% if r.total_respostas %}
+            {{ r.acertos }} {{ 'acerto' if r.acertos == 1 else 'acertos' }} · {{ r.erros }} {{ 'erro' if r.erros == 1 else 'erros' }}{% if r.brancos %} · {{ r.brancos }} em branco{% endif %}
+          {% else %}
+            Responda sua primeira questão para medir seu aproveitamento.
+          {% endif %}
+        </p>
+      </div>
+    </article>
+
+    <article class="bq-kpi">
+      <span class="bq-kpi-rotulo">Cobertura do banco</span>
+      <strong class="bq-kpi-valor" id="bq-kpi-cobertura">{{ r.resolvidas }} <span class="bq-kpi-den">de {{ r.total_banco }}</span></strong>
+      <progress class="bq-barra" id="bq-barra-cobertura" value="{{ r.cobertura_pct }}" max="100" data-nivel="dominado" aria-label="Cobertura do banco de questões"></progress>
+      <p class="bq-kpi-meta" id="bq-kpi-cobertura-detalhe">{{ r.cobertura_pct }}% explorado · {{ r.ineditas }} {{ 'inédita' if r.ineditas == 1 else 'inéditas' }}</p>
+    </article>
+
+    <article class="bq-kpi">
+      <span class="bq-kpi-rotulo">Situação atual</span>
+      <strong class="bq-kpi-valor" id="bq-kpi-dominadas">{{ r.dominadas }} <span class="bq-kpi-den">{{ 'dominada' if r.dominadas == 1 else 'dominadas' }}</span></strong>
+      <p class="bq-kpi-meta" id="bq-kpi-revisar">
+        {% if r.para_revisar %}{{ r.para_revisar }} {{ 'aguardando revisão' if r.para_revisar == 1 else 'aguardando revisão' }}{% else %}Nenhum erro pendente no banco{% endif %}
+      </p>
+      <p class="bq-kpi-meta bq-kpi-cebraspe" id="bq-kpi-cebraspe"{% if not r.tem_cebraspe %} hidden{% endif %}>
+        Saldo líquido Cebraspe: <strong id="bq-kpi-saldo-ceb">{{ '+' ~ r.saldo_cebraspe if r.saldo_cebraspe > 0 else r.saldo_cebraspe }}</strong>
+      </p>
+    </article>
+
+    <article class="bq-kpi bq-kpi-atencao" id="bq-card-atencao">
+      <span class="bq-kpi-rotulo">Diagnóstico didático</span>
+      {% if r.ponto_atencao %}
+      <strong class="bq-atencao-titulo" id="bq-atencao-titulo">{{ r.ponto_atencao.titulo }}</strong>
+      <p class="bq-kpi-meta" id="bq-atencao-detalhe">{{ r.ponto_atencao.detalhe }}</p>
+      <button
+        type="button"
+        class="btn-acao-discreta bq-atencao-btn"
+        id="bq-atencao-acao"
+        data-filtro-banca="{{ r.ponto_atencao.filtro_banca }}"
+        data-filtro-secao="{{ r.ponto_atencao.filtro_secao }}"
+        data-filtro-situacao="{{ r.ponto_atencao.filtro_situacao }}"
+      >{{ r.ponto_atencao.acao_rotulo }}</button>
+      {% else %}
+      <strong class="bq-atencao-titulo" id="bq-atencao-titulo">Pronto para começar</strong>
+      <p class="bq-kpi-meta" id="bq-atencao-detalhe">Resolva suas primeiras questões para identificar automaticamente os títulos e bancas que pedem reforço.</p>
+      <button
+        type="button"
+        class="btn-acao-discreta bq-atencao-btn"
+        id="bq-atencao-acao"
+        data-filtro-banca=""
+        data-filtro-secao=""
+        data-filtro-situacao="inedita"
+      >Começar pelas inéditas</button>
+      {% endif %}
+    </article>
+  </div>
+
+  <!-- Zona 2: Diagnóstico por Banca e por Título da CF/88 -->
+  <div class="bq-diagnostico-grid">
+    <section class="bq-bloco" aria-labelledby="bq-bancas-h">
+      <header class="bq-bloco-topo">
+        <h3 id="bq-bancas-h">Desempenho por banca</h3>
+        <span class="bq-bloco-dica">Clique em uma banca para filtrar</span>
+      </header>
+      <ul class="bq-bancas-lista" id="bq-bancas-lista">
+        {% for b in r.por_banca %}
+        <li>
+          <button type="button" class="bq-banca-item" data-bq-banca="{{ b.banca }}" aria-pressed="false">
+            <div class="bq-banca-cabeca">
+              <strong class="bq-banca-nome">{{ b.rotulo }}</strong>
+              <span class="bq-banca-taxa" data-nivel="{{ b.nivel }}">{{ (b.taxa_acerto ~ '%') if b.taxa_acerto is not none else 'Inédita' }}</span>
+            </div>
+            <progress
+              class="bq-barra"
+              value="{{ b.taxa_acerto if b.taxa_acerto is not none else 0 }}"
+              max="100"
+              data-nivel="{{ b.nivel }}"
+              aria-label="Aproveitamento em {{ b.rotulo }}"
+            ></progress>
+            <div class="bq-banca-meta">
+              <span>{{ b.disponiveis }} {{ 'disponível' if b.disponiveis == 1 else 'disponíveis' }} · {{ b.resolvidas }} {{ 'resolvida' if b.resolvidas == 1 else 'resolvidas' }}</span>
+              {% if b.acertos + b.erros %}
+              <span>{{ b.acertos }}/{{ b.acertos + b.erros }} certas</span>
+              {% endif %}
+            </div>
+          </button>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <div class="bq-causas-box" id="bq-causas-box"{% if not r.por_causa %} hidden{% endif %}>
+        <h4>Principais causas de erro</h4>
+        <ul class="bq-causas-lista" id="bq-causas-lista">
+          {% for c in r.por_causa %}
+          <li>
+            <span>{{ c.rotulo }}</span>
+            <strong>{{ c.total }}×</strong>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="bq-bloco" aria-labelledby="bq-titulos-h">
+      <header class="bq-bloco-topo">
+        <h3 id="bq-titulos-h">Domínio por Título da CF/88</h3>
+        <span class="bq-bloco-dica">Acompanhamento por matéria</span>
+      </header>
+      <div class="bq-tabela-wrap" tabindex="0" role="region" aria-labelledby="bq-titulos-h">
+        <table class="bq-tabela" id="bq-tabela-secoes">
+          <caption class="sr-only">Desempenho por Título da Constituição Federal</caption>
+          <thead>
+            <tr>
+              <th scope="col">Título</th>
+              <th scope="col">Progresso</th>
+              <th scope="col">Acerto</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="bq-secoes-corpo">
+            {% set rotulos_nivel = {'dominado': 'Dominado', 'evolucao': 'Em evolução', 'reforcar': 'Reforçar', 'inedito': 'Inédito'} %}
+            {% for s in r.por_secao %}
+            <tr>
+              <th scope="row">
+                <span class="bq-sec-curto">{{ s.rotulo_curto }}</span>
+                <span class="bq-sec-nome">{{ s.rotulo }}</span>
+              </th>
+              <td data-rotulo="Progresso">{{ s.resolvidas }}/{{ s.disponiveis }}</td>
+              <td data-rotulo="Acerto">{{ (s.taxa_acerto ~ '%') if s.taxa_acerto is not none else '—' }}</td>
+              <td data-rotulo="Situação">
+                <span class="bq-selo-nivel" data-nivel="{{ s.nivel }}">{{ rotulos_nivel.get(s.nivel, s.nivel) }}</span>
+              </td>
+              <td data-rotulo="Ação">
+                <button type="button" class="btn-acao-discreta bq-btn-praticar-secao" data-bq-secao="{{ s.secao_id }}">Praticar</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Zona 3: Filtros inteligentes e seletor de modo -->
+  <section class="bq-explorador" id="bq-explorador" aria-labelledby="bq-explorador-h">
+    <header class="bq-explorador-topo">
+      <div>
+        <h3 id="bq-explorador-h">Explorar e resolver questões</h3>
+        <p class="bq-contador" id="bq-contador">Mostrando {{ bq.questoes | length }} de {{ r.total_banco }} {{ 'questão' if r.total_banco == 1 else 'questões' }}</p>
+      </div>
+      <div class="bq-modos" role="group" aria-label="Modo de exibição do banco">
+        <button type="button" class="bq-modo-btn" id="bq-modo-estudo" data-bq-modo="estudo" aria-pressed="true">Modo estudo (1 por vez)</button>
+        <button type="button" class="bq-modo-btn" id="bq-modo-lista" data-bq-modo="lista" aria-pressed="false">Lista completa</button>
+      </div>
+    </header>
+
+    <div class="bq-filtros" role="search" aria-label="Filtrar banco de questões">
+      <label class="bq-filtro-campo bq-filtro-busca">
+        <span>Buscar no acervo</span>
+        <input type="search" id="bq-filtro-q" placeholder="Artigo, tema, enunciado ou fundamento…" autocomplete="off">
+      </label>
+      <label class="bq-filtro-campo">
+        <span>Título da CF/88</span>
+        <select id="bq-filtro-secao">
+          <option value="">Todos os títulos</option>
+          {% for s in r.por_secao %}
+          <option value="{{ s.secao_id }}">{{ s.rotulo }} ({{ s.disponiveis }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="bq-filtro-campo">
+        <span>Banca</span>
+        <select id="bq-filtro-banca">
+          <option value="">Todas as bancas</option>
+          {% for b in r.por_banca %}
+          <option value="{{ b.banca }}">{{ b.rotulo }} ({{ b.disponiveis }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="bq-filtro-campo">
+        <span>Situação</span>
+        <select id="bq-filtro-situacao">
+          <option value="">Todas</option>
+          <option value="inedita">Inéditas</option>
+          <option value="erro">Para revisar (erros)</option>
+          <option value="acerto">Acertadas</option>
+          <option value="branco">Em branco</option>
+        </select>
+      </label>
+      <button type="button" class="btn-acao-discreta bq-btn-limpar" id="bq-limpar-filtros" hidden>Limpar filtros</button>
+    </div>
+
+    <!-- Área de estudo focado (1 questão por vez) -->
+    <div class="bq-palco" id="bq-palco" aria-live="polite"></div>
+
+    <!-- Área de lista completa -->
+    <div class="bq-lista-wrap" id="bq-lista-wrap" hidden>
+      <ol class="bq-lista" id="bq-lista"></ol>
+    </div>
+
+    <!-- Estado vazio de filtro -->
+    <div class="bq-sem-resultado" id="bq-sem-resultado" hidden>
+      <p>Nenhuma questão corresponde aos filtros selecionados.</p>
+      <button type="button" class="btn-acao-discreta" id="bq-resetar-vazio">Limpar filtros</button>
+    </div>
+  </section>
+
+  <script type="application/json" id="bq-dados-iniciais">{{ bq | tojson }}</script>
+  {% endif %}
+</section>

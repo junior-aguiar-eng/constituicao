@@ -262,6 +262,7 @@
           feedbackEl.scrollIntoView({ behavior: 'instant', block: 'nearest' });
           const resposta = {
               tentativa_id: crypto.randomUUID(),
+              chave_cache: chaveCache,
               dispositivo_slug: dispositivoSlug,
               julgado_id: julgadoId,
               banca: bateria.banca,

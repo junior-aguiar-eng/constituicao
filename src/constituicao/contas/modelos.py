@@ -1078,6 +1078,122 @@ def aplicar_alteracoes_erro(
     return novo
 
 
+RESULTADOS_TENTATIVA_VALIDOS: frozenset[str] = frozenset({'acerto', 'erro', 'branco'})
+
+
+@dataclasses.dataclass(slots=True)
+class TentativaQuestao:
+    """Histórico consolidado por questão (`usuarios/{uid}/tentativas_questoes/{questao_hash}`)."""
+
+    questao_hash: str
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    secao_id: str
+    banca: str
+    ultimo_resultado: str
+    ultima_resposta: str
+    gabarito: str
+    chave_cache: str = ''
+    julgado_id: str | None = None
+    erro_causal: str = ''
+    ultima_tentativa_id: str = ''
+    total_tentativas: int = 1
+    total_acertos: int = 0
+    total_erros: int = 0
+    total_brancos: int = 0
+    primeira_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    ultima_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.questao_hash = self.questao_hash.strip()[:64]
+        if not self.questao_hash:
+            raise ValueError('Identificador da questão é obrigatório.')
+        self.dispositivo_slug = self.dispositivo_slug.strip()[:120]
+        self.dispositivo_rotulo = self.dispositivo_rotulo.strip()[:160]
+        self.secao_id = self.secao_id.strip()[:80]
+        self.banca = self.banca.strip().lower()[:32]
+        self.ultimo_resultado = self.ultimo_resultado.strip().lower()
+        if self.ultimo_resultado not in RESULTADOS_TENTATIVA_VALIDOS:
+            raise ValueError(f"Resultado de tentativa inválido: '{self.ultimo_resultado}'.")
+        self.ultima_resposta = self.ultima_resposta.strip().upper()[:16]
+        self.gabarito = self.gabarito.strip().upper()[:16]
+        self.chave_cache = self.chave_cache.strip()[:180]
+        self.erro_causal = self.erro_causal.strip()[:60]
+        self.ultima_tentativa_id = self.ultima_tentativa_id.strip()[:64]
+        self.total_tentativas = max(1, int(self.total_tentativas or 1))
+        self.total_acertos = max(0, int(self.total_acertos or 0))
+        self.total_erros = max(0, int(self.total_erros or 0))
+        self.total_brancos = max(0, int(self.total_brancos or 0))
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> TentativaQuestao:
+        return cls(
+            questao_hash=str(dados['questao_hash']),
+            dispositivo_slug=str(dados.get('dispositivo_slug') or ''),
+            dispositivo_rotulo=str(
+                dados.get('dispositivo_rotulo') or dados.get('dispositivo_slug') or ''
+            ),
+            secao_id=str(dados.get('secao_id') or ''),
+            banca=str(dados.get('banca') or 'cebraspe'),
+            ultimo_resultado=str(dados.get('ultimo_resultado') or 'erro'),
+            ultima_resposta=str(dados.get('ultima_resposta') or ''),
+            gabarito=str(dados.get('gabarito') or ''),
+            chave_cache=str(dados.get('chave_cache') or ''),
+            julgado_id=dados.get('julgado_id') or None,
+            erro_causal=str(dados.get('erro_causal') or ''),
+            ultima_tentativa_id=str(dados.get('ultima_tentativa_id') or ''),
+            total_tentativas=int(dados.get('total_tentativas') or 1),
+            total_acertos=int(dados.get('total_acertos') or 0),
+            total_erros=int(dados.get('total_erros') or 0),
+            total_brancos=int(dados.get('total_brancos') or 0),
+            primeira_em=str(dados.get('primeira_em') or agora_utc_iso()),
+            ultima_em=str(dados.get('ultima_em') or agora_utc_iso()),
+        )
+
+
+def acumular_tentativa_questao(
+    anterior: TentativaQuestao | None, nova: TentativaQuestao
+) -> TentativaQuestao:
+    """Consolida nova resposta de forma idempotente pelo `ultima_tentativa_id`."""
+    delta_acerto = 1 if nova.ultimo_resultado == 'acerto' else 0
+    delta_erro = 1 if nova.ultimo_resultado == 'erro' else 0
+    delta_branco = 1 if nova.ultimo_resultado == 'branco' else 0
+    if anterior is None:
+        return dataclasses.replace(
+            nova,
+            total_tentativas=1,
+            total_acertos=delta_acerto,
+            total_erros=delta_erro,
+            total_brancos=delta_branco,
+            erro_causal=nova.erro_causal if nova.ultimo_resultado == 'erro' else '',
+        )
+    if nova.ultima_tentativa_id and anterior.ultima_tentativa_id == nova.ultima_tentativa_id:
+        return dataclasses.replace(anterior)
+    return TentativaQuestao(
+        questao_hash=anterior.questao_hash,
+        dispositivo_slug=nova.dispositivo_slug or anterior.dispositivo_slug,
+        dispositivo_rotulo=nova.dispositivo_rotulo or anterior.dispositivo_rotulo,
+        secao_id=nova.secao_id or anterior.secao_id,
+        banca=nova.banca or anterior.banca,
+        ultimo_resultado=nova.ultimo_resultado,
+        ultima_resposta=nova.ultima_resposta,
+        gabarito=nova.gabarito or anterior.gabarito,
+        chave_cache=nova.chave_cache or anterior.chave_cache,
+        julgado_id=nova.julgado_id if nova.julgado_id is not None else anterior.julgado_id,
+        erro_causal=nova.erro_causal if nova.ultimo_resultado == 'erro' else anterior.erro_causal,
+        ultima_tentativa_id=nova.ultima_tentativa_id,
+        total_tentativas=anterior.total_tentativas + 1,
+        total_acertos=anterior.total_acertos + delta_acerto,
+        total_erros=anterior.total_erros + delta_erro,
+        total_brancos=anterior.total_brancos + delta_branco,
+        primeira_em=anterior.primeira_em,
+        ultima_em=nova.ultima_em,
+    )
+
+
 @dataclasses.dataclass(slots=True)
 class CacheGenericoIA:
     """Documento de cache compartilhado para `questoes_ia` e `panoramas_ia`."""
