@@ -511,7 +511,7 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 
 ## Próximo passo
 
-- **S25:** aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.
+- **S25:** publicar a primeira parte (PR 57, integrado). Aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.
 - **S21, S23 e S25:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
