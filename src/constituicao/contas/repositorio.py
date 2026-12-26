@@ -29,8 +29,10 @@ from .modelos import (
     ResumoUsoIA,
     RevisaoLacunas,
     SessaoTutorIA,
+    TentativaQuestao,
     TrilhaEdital,
     Usuario,
+    acumular_tentativa_questao,
     agora_utc_iso,
     aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
@@ -235,6 +237,11 @@ class RepositorioContas(Protocol):
     ) -> ErroTreino: ...
     def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]: ...
 
+    def listar_tentativas_questoes(self, uid: str) -> list[TentativaQuestao]: ...
+    def registrar_tentativa_questao(
+        self, uid: str, tentativa: TentativaQuestao
+    ) -> TentativaQuestao: ...
+
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA: ...
     def listar_reportes_questoes(self, *, limite: int = 50) -> list[ReporteQuestaoIA]: ...
     def resolver_reporte_questao(self, reporte_id: str) -> None: ...
@@ -356,6 +363,7 @@ class RepositorioMemoria:
         self._lacunas: dict[str, dict[str, RevisaoLacunas]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
+        self._tentativas_questoes: dict[str, dict[str, TentativaQuestao]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
         self._sessoes_tutor: dict[str, dict[str, SessaoTutorIA]] = {}
         self._reservas_correcao: dict[str, dict[str, dict[str, Any]]] = {}
@@ -430,6 +438,7 @@ class RepositorioMemoria:
             self._lacunas.pop(uid, None)
             self._estudo_diario.pop(uid, None)
             self._erros_treino.pop(uid, None)
+            self._tentativas_questoes.pop(uid, None)
             self._flashcards.pop(uid, None)
             self._sessoes_tutor.pop(uid, None)
             self._discursivas.pop(uid, None)
@@ -1048,6 +1057,22 @@ class RepositorioMemoria:
             novo = aplicar_alteracoes_erro(atual, alteracoes)
             mapa[erro_id] = copy.deepcopy(novo)
             return novo
+
+    def listar_tentativas_questoes(self, uid: str) -> list[TentativaQuestao]:
+        with self._lock:
+            itens = list(self._tentativas_questoes.get(uid, {}).values())
+            itens.sort(key=lambda t: t.ultima_em, reverse=True)
+            return [copy.deepcopy(i) for i in itens]
+
+    def registrar_tentativa_questao(
+        self, uid: str, tentativa: TentativaQuestao
+    ) -> TentativaQuestao:
+        with self._lock:
+            mapa = self._tentativas_questoes.setdefault(uid, {})
+            anterior = mapa.get(tentativa.questao_hash)
+            consolidada = acumular_tentativa_questao(anterior, tentativa)
+            mapa[consolidada.questao_hash] = copy.deepcopy(consolidada)
+            return copy.deepcopy(consolidada)
 
     def resumir_fila_revisao(self, uid: str, hoje_iso: str) -> dict[str, int]:
         with self._lock:

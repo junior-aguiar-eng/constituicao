@@ -35,6 +35,12 @@ from ..consultas import (
     slugs_do_artigo,
 )
 from ..ia.schema_treino import ROTULO_BANCA
+from ..ia.servico_banco_questoes import (
+    IndiceBancoQuestoes,
+    anotar_questoes_usuario,
+    registrar_rotas_banco_questoes,
+    resumir_desempenho_banco,
+)
 from ..ia.servico_simulado import QUANTIDADES_SIMULADO, IndiceSimulado, registrar_rotas_simulado
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .lacunas import registrar_rotas_lacunas
@@ -54,6 +60,7 @@ from .modelos import (
     ItemCaderno,
     Marcacao,
     Nota,
+    TentativaQuestao,
     Usuario,
     agora_utc_iso,
     aplicar_revisao_sm2,
@@ -235,6 +242,7 @@ def registrar_rotas_painel_conta(
         return ident, usuario, direitos, repo
 
     indice_simulado = IndiceSimulado(db_path)
+    indice_banco = IndiceBancoQuestoes(indice_simulado, db_path)
 
     def _erro_requer_pro(recurso: str) -> tuple[Response, int]:
         return (
@@ -285,6 +293,9 @@ def registrar_rotas_painel_conta(
         erros_treino = lista('erros_treino', repo.listar_erros_treino, aba == 'erros')
         flashcards = lista('flashcards', repo.listar_flashcards, aba == 'flashcards')
         lacunas = lista('lacunas', repo.listar_revisoes_lacunas, aba == 'lacunas')
+        tentativas_questoes = lista(
+            'tentativas_questoes', repo.listar_tentativas_questoes, aba == 'questoes'
+        )
         totais['discursivas'] = repo.contar_itens(usuario.uid, 'discursivas')
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
@@ -311,7 +322,18 @@ def registrar_rotas_painel_conta(
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
         )
-        secoes = listar_secoes(caminho_banco=db_path()) if aba in ('estudados', 'simulado') else []
+        secoes = (
+            listar_secoes(caminho_banco=db_path())
+            if aba in ('estudados', 'simulado', 'questoes')
+            else []
+        )
+        banco_questoes_ui: dict[str, Any] | None = None
+        if aba == 'questoes':
+            qs_anotadas = anotar_questoes_usuario(indice_banco.obter(repo), tentativas_questoes)
+            banco_questoes_ui = {
+                'resumo': resumir_desempenho_banco(qs_anotadas, tentativas_questoes, secoes),
+                'questoes': qs_anotadas,
+            }
         artigos_por_secao = (
             obter_artigos_slugs_por_secao(caminho_banco=db_path()) if aba == 'estudados' else {}
         )
@@ -423,6 +445,7 @@ def registrar_rotas_painel_conta(
                     _preparar_flashcards_ui(flashcards, hoje_iso) if aba == 'flashcards' else []
                 ),
                 lacunas=lacunas,
+                banco_questoes=banco_questoes_ui,
                 simulado_disponivel=indice_simulado.contagem(repo) if aba == 'simulado' else {},
                 quantidades_simulado=QUANTIDADES_SIMULADO,
                 rotulos_banca=ROTULO_BANCA,
@@ -455,6 +478,12 @@ def registrar_rotas_painel_conta(
 
     registrar_rotas_simulado(
         app, indice=indice_simulado, carregar_contexto=_carregar_contexto_autenticado
+    )
+    registrar_rotas_banco_questoes(
+        app,
+        indice_banco=indice_banco,
+        carregar_contexto=_carregar_contexto_autenticado,
+        db_path=db_path,
     )
     registrar_rotas_lacunas(app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path)
 
@@ -504,6 +533,12 @@ def registrar_rotas_painel_conta(
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
             'flashcards', '/conta/revisao-flashcards', 'Flashcards e Exportação Anki · Minha conta'
+        )
+
+    @app.get('/conta/questoes')
+    def pagina_conta_questoes() -> Response:
+        return _renderizar_aba_conta(
+            'questoes', '/conta/questoes', 'Banco de Questões · Minha conta'
         )
 
     @app.get('/conta/simulado')
@@ -1462,6 +1497,9 @@ def registrar_rotas_painel_conta(
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
             'trilhas_edital': [t.to_dict() for t in repo.listar_trilhas_edital(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
+            'tentativas_questoes': [
+                t.to_dict() for t in repo.listar_tentativas_questoes(usuario.uid)
+            ],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
             'lacunas': [r.to_dict() for r in repo.listar_revisoes_lacunas(usuario.uid)],
             'sessoes_tutor': [
@@ -1623,6 +1661,7 @@ def registrar_rotas_painel_conta(
         pegadinha = str(corpo.get('pegadinha') or '').strip()
         erro_causal = str(corpo.get('erro_causal') or 'regra_desconhecida').strip()
         questao_hash = str(corpo.get('questao_hash') or '').strip()
+        chave_cache = str(corpo.get('chave_cache') or '').strip()
         julgado_raw = corpo.get('julgado_id')
         julgado_id = str(julgado_raw).strip() if julgado_raw else None
 
@@ -1637,12 +1676,34 @@ def registrar_rotas_painel_conta(
             return jsonify(
                 {'erro': 'Resposta em branco só é aceita em itens Certo/Errado.', 'codigo': 400}
             ), 400
+        disp = obter_dispositivo_por_slug(dispositivo_slug, caminho_banco=db_path())
+        rotulo = disp['rotulo_completo'] if disp else dispositivo_slug
+        secao_id = disp['secao_id'] if disp else ''
+        tentativa = str(corpo.get('tentativa_id') or secrets.token_hex(16))
+        qhash_efetivo = (
+            questao_hash
+            or hashlib.sha256(f'{dispositivo_slug}|{banca}|{enunciado}'.encode()).hexdigest()[:16]
+        )
+        resultado_tentativa = 'acerto' if acertou else ('branco' if em_branco else 'erro')
+        tentativa_salva = repo.registrar_tentativa_questao(
+            usuario.uid,
+            TentativaQuestao(
+                questao_hash=qhash_efetivo,
+                dispositivo_slug=dispositivo_slug,
+                dispositivo_rotulo=rotulo,
+                secao_id=secao_id,
+                banca=banca,
+                ultimo_resultado=resultado_tentativa,
+                ultima_resposta=resposta_usuario,
+                gabarito=gabarito,
+                chave_cache=chave_cache,
+                julgado_id=julgado_id,
+                erro_causal=erro_causal if resultado_tentativa == 'erro' else '',
+                ultima_tentativa_id=tentativa,
+            ),
+        )
         erro_salvo: dict[str, Any] | None = None
         if not acertou:
-            disp = obter_dispositivo_por_slug(dispositivo_slug, caminho_banco=db_path())
-            rotulo = disp['rotulo_completo'] if disp else dispositivo_slug
-            secao_id = disp['secao_id'] if disp else ''
-            tentativa = str(corpo.get('tentativa_id') or secrets.token_hex(16))
             identificador = hashlib.sha256(tentativa.encode()).hexdigest()[:32]
             erro_obj = ErroTreino(
                 id=f'err-{identificador}',
@@ -1650,7 +1711,7 @@ def registrar_rotas_painel_conta(
                 dispositivo_rotulo=rotulo,
                 secao_id=secao_id,
                 banca=banca,
-                questao_hash=questao_hash or secrets.token_hex(8),
+                questao_hash=qhash_efetivo,
                 enunciado=enunciado,
                 resposta_usuario=resposta_usuario,
                 gabarito=gabarito,
@@ -1662,7 +1723,14 @@ def registrar_rotas_painel_conta(
             )
             erro_salvo = repo.salvar_erro_treino(usuario.uid, erro_obj).to_dict()
 
-        return jsonify({'ok': True, 'acertou': acertou, 'erro_registrado': erro_salvo}), 200
+        return jsonify(
+            {
+                'ok': True,
+                'acertou': acertou,
+                'erro_registrado': erro_salvo,
+                'tentativa': tentativa_salva.to_dict(),
+            }
+        ), 200
 
     @app.get('/api/conta/treino/erros')
     def api_conta_treino_erros() -> tuple[Response, int]:

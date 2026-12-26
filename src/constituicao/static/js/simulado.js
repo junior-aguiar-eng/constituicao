@@ -128,12 +128,13 @@
     item.append(caixa);
   }
 
-  async function salvarErros(erradas) {
+  async function salvarRespostas(itens) {
     let falhas = 0;
-    for (const { q, resposta } of erradas) {
+    for (const { q, resposta } of itens) {
       try {
         await enviar('/api/conta/treino/responder', {
           tentativa_id: `${atual.id}-${q.questao_hash}`,
+          chave_cache: q.chave_cache || '',
           dispositivo_slug: q.dispositivo_slug,
           julgado_id: q.julgado_id,
           banca: atual.banca,
@@ -153,9 +154,10 @@
     return falhas;
   }
 
-  async function guardarErros(erradas, linha) {
+  async function guardarErros(erradas, linha, certasItens = []) {
     linha.textContent = 'Guardando os erros no Caderno de Erros…';
-    const falhas = await salvarErros(erradas);
+    if (certasItens.length) await salvarRespostas(certasItens);
+    const falhas = await salvarRespostas(erradas);
     if (!falhas) {
       linha.textContent = erradas.length === 1 ? 'O erro foi para o Caderno de Erros.' : `Os ${erradas.length} erros foram para o Caderno de Erros.`;
       atual = null;
@@ -171,7 +173,9 @@
 
   function corrigir() {
     const { questoes, respostas, banca } = atual;
-    const certas = questoes.filter((q, i) => respostas[i] === q.gabarito).length;
+    const certasItens = questoes.map((q, i) => ({ q, resposta: respostas[i] }))
+      .filter(({ q, resposta }) => resposta === q.gabarito);
+    const certas = certasItens.length;
     const erradas = questoes.map((q, i) => ({ q, resposta: respostas[i] }))
       .filter(({ q, resposta }) => resposta && resposta !== q.gabarito);
     questoes.forEach((q, i) => corrigirQuestao(q, i, respostas[i]));
@@ -189,10 +193,17 @@
     aviso.textContent = '';
     pendencia.textContent = '';
     resultado.focus();
-    if (erradas.length) guardarErros(erradas, linha);
+    if (erradas.length) guardarErros(erradas, linha, certasItens);
     else {
-      atual = null;
-      guardar();
+      if (certasItens.length) {
+        salvarRespostas(certasItens).finally(() => {
+          atual = null;
+          guardar();
+        });
+      } else {
+        atual = null;
+        guardar();
+      }
     }
   }
 
