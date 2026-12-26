@@ -1,0 +1,113 @@
+<section class="conta-secao" id="trilhas-edital">
+  <div class="conta-secao-topo">
+    <h2>Trilhas por edital</h2>
+    <span class="conta-badge-limite">{{ totais.trilhas_edital }} de {{ direitos.limite_trilhas_edital }} trilha{{ 's' if direitos.limite_trilhas_edital != 1 else '' }}</span>
+  </div>
+
+  {% if trilhas_edital %}
+  <ul class="conta-lista-cards trilha-lista">
+    {% for tr, resumo in trilhas_edital %}
+    <li class="conta-item-card coluna trilha-cartao" data-trilha="{{ tr.id }}">
+      <div class="trilha-cabeca">
+        <h3>{{ tr.titulo }}</h3>
+        <p class="conta-item-meta">
+          {% if resumo.dias_para_prova is none %}Sem data de prova
+          {% elif resumo.dias_para_prova > 1 %}Prova em {{ resumo.data_prova_br }}, faltam {{ resumo.dias_para_prova }} dias
+          {% elif resumo.dias_para_prova == 1 %}Prova amanhã, {{ resumo.data_prova_br }}
+          {% elif resumo.dias_para_prova == 0 %}Prova hoje
+          {% else %}Prova realizada em {{ resumo.data_prova_br }}{% endif %}
+        </p>
+      </div>
+      <div class="conta-trilha-progresso">
+        <span>{{ resumo.concluidos|length }} de {{ resumo.total }} dispositivos estudados ({{ resumo.percentual }}%)</span>
+        <progress class="leitor-progresso-nativa" value="{{ resumo.percentual }}" max="100" aria-label="Progresso na trilha {{ tr.titulo }}">{{ resumo.percentual }}%</progress>
+      </div>
+      {% if not resumo.faltam %}
+      <p class="trilha-ritmo">Todos os dispositivos da trilha estão marcados como estudados.</p>
+      {% elif resumo.cota_hoje %}
+      <p class="trilha-ritmo">
+        {% if resumo.pendentes_hoje %}<strong>{{ resumo.pendentes_hoje }} para hoje.</strong>{% else %}<strong>A parte de hoje está feita.</strong>{% endif %}
+        {% if resumo.dias_para_prova %}O ritmo para terminar até a véspera é de {{ resumo.cota_hoje }} por dia.{% else %}Sem data, vale a sua meta diária de {{ resumo.cota_hoje }}.{% endif %}
+      </p>
+      {% endif %}
+      <div class="trilha-acoes">
+        {% if resumo.proximo %}
+        <a class="btn-proximo-titulo" href="{{ url_for('ver_dispositivo', slug_dispositivo=resumo.proximo) }}">Estudar {{ dispositivos_trilha[resumo.proximo].rotulo if resumo.proximo in dispositivos_trilha else 'o próximo' }} →</a>
+        {% endif %}
+        <button type="button" class="btn-acao-discreta" data-trilha-editar>Revisar associações</button>
+        <button type="button" class="btn-acao-discreta" data-trilha-excluir>Excluir trilha</button>
+      </div>
+      <details class="trilha-conteudo">
+        <summary>Conteúdo do edital</summary>
+        <ol class="trilha-itens">
+          {% for item in tr.itens %}
+          <li>
+            <h4>{{ 'Item ' ~ item.numero if item.numero else 'Início do conteúdo' }}</h4>
+            <ul class="trilha-assuntos">
+              {% for a in item.assuntos %}
+              <li>
+                <p>{{ a.texto }}</p>
+                {% if a.dispositivos %}
+                <div class="trilha-links">
+                  {% for slug in a.dispositivos if slug in dispositivos_trilha %}
+                  <a href="{{ url_for('ver_dispositivo', slug_dispositivo=slug) }}"{% if slug in resumo.concluidos %} data-estudado{% endif %}>{{ dispositivos_trilha[slug].rotulo }}{% if slug in resumo.concluidos %}<span aria-hidden="true"> ✓</span><span class="sr-only">, estudado</span>{% endif %}</a>
+                  {% endfor %}
+                </div>
+                {% else %}
+                <p class="trilha-fora">{{ a.nota or 'Sem artigo próprio.' }}</p>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </li>
+          {% endfor %}
+        </ol>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if totais.trilhas_edital < direitos.limite_trilhas_edital %}
+  <form class="trilha-form" id="trilha-colar" aria-labelledby="trilha-colar-titulo">
+    <h3 id="trilha-colar-titulo">{{ 'Nova trilha' if trilhas_edital else 'Crie uma trilha do seu edital' }}</h3>
+    <p>Cole o conteúdo programático de Direito Constitucional. Cada assunto é ligado aos artigos correspondentes e você confere tudo antes de salvar.</p>
+    <div class="trilha-campo">
+      <label for="trilha-texto">Conteúdo programático</label>
+      <textarea id="trilha-texto" name="texto" rows="9" required aria-describedby="trilha-texto-ajuda" placeholder="1. Constituição: conceito e classificação. 2. Poder Legislativo: processo legislativo…"></textarea>
+      <p class="conta-item-meta" id="trilha-texto-ajuda">Copie do PDF do edital. Se vierem outras disciplinas junto, só Direito Constitucional é aproveitado.</p>
+    </div>
+    <p class="revisao-alerta erro" id="trilha-colar-erro" role="alert" hidden></p>
+    <button type="submit" class="btn-proximo-titulo">Ligar aos artigos</button>
+  </form>
+  {% elif not direitos.eh_pro %}
+  <p class="trilha-limite">O plano gratuito guarda uma trilha. <a href="{{ url_for('pagina_planos') }}">No Pro são até 10</a>.</p>
+  {% endif %}
+
+  <form class="trilha-form" id="trilha-conferir" aria-labelledby="trilha-conferir-titulo" hidden>
+    <h3 id="trilha-conferir-titulo" tabindex="-1">Confira antes de salvar</h3>
+    <p id="trilha-resumo"></p>
+    <fieldset class="trilha-filtro">
+      <legend class="sr-only">Assuntos exibidos</legend>
+      <label><input type="radio" name="filtro" value="todos" checked> Todos</label>
+      <label><input type="radio" name="filtro" value="sem"> Só os que ficaram sem artigo</label>
+    </fieldset>
+    <ol class="trilha-itens" id="trilha-conferencia"></ol>
+    <div class="trilha-campos-finais">
+      <div class="trilha-campo">
+        <label for="trilha-titulo">Nome da trilha</label>
+        <input type="text" id="trilha-titulo" name="titulo" maxlength="80" required autocomplete="off" placeholder="Ex.: ENAM 2026.2">
+      </div>
+      <div class="trilha-campo">
+        <label for="trilha-data">Data da prova (opcional)</label>
+        <input type="date" id="trilha-data" name="data_prova">
+      </div>
+    </div>
+    <p class="revisao-alerta erro" id="trilha-conferir-erro" role="alert" hidden></p>
+    <div class="trilha-acoes">
+      <button type="submit" class="btn-proximo-titulo">Salvar trilha</button>
+      <button type="button" class="btn-titulo-anterior" id="trilha-voltar">Voltar sem salvar</button>
+    </div>
+  </form>
+  <p class="sr-only" role="status" id="trilha-aviso"></p>
+</section>

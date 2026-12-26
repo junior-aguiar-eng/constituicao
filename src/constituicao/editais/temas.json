@@ -1,0 +1,1733 @@
+{
+  "versao": "2026-12-25",
+  "temas": [
+    {
+      "id": "teoria-constituicao",
+      "titulo": "Teoria da Constituição",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["teoria da constituição", "teoria constitucional", "conceito de constituição", "classificação das constituições", "constituição conceito", "constituição fontes", "constituição objeto", "conteúdo da constituição", "função das constituições", "conteúdo e função das constituições", "elementos da constituição", "a constituição em perspectiva histórico-evolutiva", "histórico das constituições", "constituições federais brasileiras", "constituições brasileiras", "ordem constitucional vigente", "direito constitucional conceito", "normas programáticas", "bloco de constitucionalidade", "teoria da inconstitucionalidade", "federações latino-americanas", "orçamento participativo", "normas constitucionais materiais e formais", "teoria da norma constitucional", "estado constitucional"]
+    },
+    {
+      "id": "constitucionalismo",
+      "titulo": "Constitucionalismo e neoconstitucionalismo",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["constitucionalismo", "neoconstitucionalismo", "judicialização", "ativismo judicial"]
+    },
+    {
+      "id": "hermeneutica",
+      "titulo": "Interpretação da Constituição",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["interpretação constitucional", "interpretação da constituição", "interpretação das normas constitucionais", "aplicabilidade e interpretação das normas constitucionais", "hermenêutica", "teorias da interpretação", "métodos de interpretação", "interpretação conforme", "interpretação das leis conforme a constituição", "unidade da constituição", "concordância prática", "harmonização", "ponderação", "supremacia da constituição", "máxima eficácia", "força normativa", "proporcionalidade e razoabilidade como princípios e critérios de interpretação", "princípio da proporcionalidade", "princípio da razoabilidade"]
+    },
+    {
+      "id": "eficacia-normas",
+      "titulo": "Eficácia e aplicabilidade das normas constitucionais",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["eficácia e aplicabilidade", "aplicabilidade e eficácia", "aplicabilidade das normas constitucionais", "aplicação das normas constitucionais", "vigência e eficácia das normas constitucionais", "eficácia das normas constitucionais", "classificação quanto à eficácia", "norma constitucional no tempo"]
+    },
+    {
+      "id": "mutacao",
+      "titulo": "Mutação constitucional",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["mutação constitucional"]
+    },
+    {
+      "id": "recepcao",
+      "titulo": "Recepção e direito anterior",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["ordem jurídica anterior", "recepção", "norma constitucional inconstitucional", "desconstitucionalização", "direito intertemporal", "direito estrangeiro e internacional"]
+    },
+    {
+      "id": "teoria-direitos-fundamentais",
+      "titulo": "Teoria geral dos direitos fundamentais",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["teoria geral dos direitos fundamentais", "teoria dos direitos fundamentais", "dimensão objetiva e subjetiva", "dimensões dos direitos fundamentais", "gerações de direitos", "titularidade dos direitos e garantias fundamentais", "titularidade dos direitos fundamentais", "eficácia dos direitos fundamentais nas relações privadas", "eficácia horizontal", "limites e restrições de direitos fundamentais", "restrições a direitos fundamentais", "limites dos direitos fundamentais", "direitos humanos e direitos fundamentais", "eficácia das normas sobre direitos fundamentais", "classificação dos direitos fundamentais", "conceito de direitos e de garantias", "declaração dos direitos e sua formação histórica", "classificação dos direitos explícitos", "rol da constituição", "abuso de direito individual", "colisão de direitos fundamentais"]
+    },
+    {
+      "id": "direitos-humanos-gerais",
+      "titulo": "Direitos humanos (teoria geral)",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["direitos humanos"],
+      "amplo": true
+    },
+    {
+      "id": "retrocesso-minimo",
+      "titulo": "Proibição de retrocesso e mínimo existencial",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["proibição de retrocesso", "vedação ao retrocesso", "mínimo existencial", "reserva do possível"]
+    },
+    {
+      "id": "prova-doutrina",
+      "titulo": "Prova: temas de processo",
+      "tipo": "teoria",
+      "nota": "Tema de processo: a Constituição não o disciplina de forma própria.",
+      "expressoes": ["contaminação de vícios", "encontro fortuito", "prova emprestada", "flagrante esperado", "flagrante preparado", "flagrante diferido", "medidas cautelares"]
+    },
+    {
+      "id": "tecnicas-decisao",
+      "titulo": "Técnicas de decisão e modulação",
+      "tipo": "teoria",
+      "nota": "Disciplinado em lei e na jurisprudência, sem artigo próprio na Constituição.",
+      "expressoes": ["modulação", "modulação dos efeitos da declaração de inconstitucionalidade", "técnicas de decisão", "jurisdição constitucional", "processo constitucional", "coisa julgada"]
+    },
+    {
+      "id": "convencionalidade",
+      "titulo": "Controle de convencionalidade",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["controle de convencionalidade", "convencionalidade"]
+    },
+    {
+      "id": "sistemas-governo",
+      "titulo": "Presidencialismo e parlamentarismo",
+      "tipo": "teoria",
+      "nota": "Doutrina, sem artigo próprio na Constituição.",
+      "expressoes": ["presidencialismo", "parlamentarismo", "sistemas de governo", "formas de governo"]
+    },
+    {
+      "id": "agencias",
+      "titulo": "Agências reguladoras",
+      "tipo": "teoria",
+      "nota": "Disciplinadas em lei, sem artigo próprio na Constituição.",
+      "expressoes": ["agências reguladoras", "agência reguladora"]
+    },
+    {
+      "id": "capacidade-tributaria",
+      "titulo": "Capacidade tributária",
+      "tipo": "teoria",
+      "nota": "Disciplinada no Código Tributário Nacional.",
+      "expressoes": ["capacidade tributária"]
+    },
+    {
+      "id": "desapropriacao-judicial",
+      "titulo": "Desapropriação judicial",
+      "tipo": "teoria",
+      "nota": "Disciplinada no Código Civil, sem artigo próprio na Constituição.",
+      "expressoes": ["desapropriação judicial"]
+    },
+    {
+      "id": "constituicao-estadual",
+      "titulo": "Constituição estadual",
+      "tipo": "teoria",
+      "nota": "A base traz a Constituição Federal, não a do Estado.",
+      "expressoes": ["constituição do estado", "constituição estadual", "constituição do estado de goiás", "processo legislativo estadual", "lei orgânica do distrito federal"],
+      "cobre_item": true
+    },
+    {
+      "id": "lei-inelegibilidades",
+      "titulo": "Lei das Inelegibilidades",
+      "tipo": "lei",
+      "nota": "Lei ou tratado que não está na base.",
+      "expressoes": ["lei das inelegibilidades", "lei de inelegibilidade"]
+    },
+    {
+      "id": "normas-locais",
+      "titulo": "Normas locais",
+      "tipo": "lei",
+      "nota": "Lei ou tratado que não está na base.",
+      "expressoes": ["regimento interno", "código de organização judiciária", "regimento interno do tribunal de justiça"]
+    },
+    {
+      "id": "lei-partidos",
+      "titulo": "Lei dos Partidos Políticos",
+      "tipo": "lei",
+      "nota": "Lei ou tratado que não está na base.",
+      "expressoes": ["lei orgânica dos partidos políticos", "lei dos partidos políticos"]
+    },
+    {
+      "id": "loman",
+      "titulo": "Lei Orgânica da Magistratura Nacional",
+      "tipo": "lei",
+      "nota": "Lei ou tratado que não está na base.",
+      "expressoes": ["lei orgânica da magistratura", "loman", "código de ética da magistratura", "código de ética da magistratura nacional (aprovado pelo cnj)"]
+    },
+    {
+      "id": "tratados-especificos",
+      "titulo": "Tratados e convenções específicos",
+      "tipo": "lei",
+      "nota": "Lei ou tratado que não está na base.",
+      "expressoes": ["convenção americana sobre direitos humanos", "pacto de san josé", "pacto internacional sobre direitos civis e políticos", "pacto internacional", "convenção internacional sobre os direitos das pessoas com deficiência", "convenção sobre os direitos das pessoas com deficiência", "convenção interamericana", "declaração universal"]
+    },
+    {
+      "id": "executivo-estadual",
+      "titulo": "Poder Executivo do Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-28"],
+      "expressoes": ["poder executivo do estado", "poder executivo estadual", "governador", "governador do estado"]
+    },
+    {
+      "id": "legislativo-estadual",
+      "titulo": "Poder Legislativo do Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-27"],
+      "expressoes": ["poder legislativo do estado", "poder legislativo estadual", "assembleia legislativa", "deputados estaduais"]
+    },
+    {
+      "id": "judiciario-estadual",
+      "titulo": "Poder Judiciário do Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-125", "art-126"],
+      "expressoes": ["poder judiciário do estado", "poder judiciário estadual"]
+    },
+    {
+      "id": "contas-estadual",
+      "titulo": "Tribunais de Contas dos Estados",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-75"],
+      "expressoes": ["tribunal de contas do estado", "tribunais de contas dos estados", "tribunal de contas dos municípios"]
+    },
+    {
+      "id": "prefeito-vereador",
+      "titulo": "Prefeito e vereadores",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-29"],
+      "expressoes": ["prefeito", "prefeitos", "vereador", "vereadores", "câmara municipal"]
+    },
+    {
+      "id": "poder-constituinte",
+      "titulo": "Poder constituinte e reforma",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-60"],
+      "expressoes": ["poder constituinte", "poder originário e poder derivado", "originário e derivado", "reforma constitucional", "emendas à constituição", "poder reformador", "modificação formal da constituição", "emendas constitucionais", "emenda à constituição"]
+    },
+    {
+      "id": "poder-constituinte-estadual",
+      "titulo": "Poder constituinte dos Estados",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-25"],
+      "expressoes": ["poder constituinte estadual", "poder constituinte decorrente"]
+    },
+    {
+      "id": "clausulas-petreas",
+      "titulo": "Cláusulas pétreas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-60-par-4"],
+      "expressoes": ["cláusulas pétreas", "cláusula pétrea"]
+    },
+    {
+      "id": "preambulo",
+      "titulo": "Preâmbulo",
+      "tipo": "dispositivo",
+      "dispositivos": ["preambulo"],
+      "expressoes": ["preâmbulo"]
+    },
+    {
+      "id": "adct",
+      "titulo": "Disposições gerais e transitórias",
+      "tipo": "dispositivo",
+      "dispositivos": ["adct"],
+      "expressoes": ["disposições constitucionais permanentes e transitórias", "disposições gerais e transitórias", "disposições constitucionais transitórias", "disposições transitórias", "adct"]
+    },
+    {
+      "id": "disposicoes-gerais",
+      "titulo": "Disposições constitucionais gerais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-233..art-250"],
+      "expressoes": ["disposições constitucionais gerais"]
+    },
+    {
+      "id": "principios-fundamentais",
+      "titulo": "Princípios fundamentais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1..art-4"],
+      "expressoes": ["princípios fundamentais", "objetivos e fundamentos do estado brasileiro", "princípios constitucionais fundamentais"]
+    },
+    {
+      "id": "fundamentos",
+      "titulo": "Fundamentos da República",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1"],
+      "expressoes": ["fundamentos constitucionais", "estado democrático de direito", "estado de direito", "princípio do estado de direito", "princípio republicano", "princípio da república", "república e federação", "forma republicana"]
+    },
+    {
+      "id": "dignidade",
+      "titulo": "Dignidade da pessoa humana",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1-inc-iii"],
+      "expressoes": ["dignidade da pessoa humana"]
+    },
+    {
+      "id": "soberania-popular",
+      "titulo": "Democracia e soberania popular",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1", "art-14"],
+      "expressoes": ["soberania popular", "princípio democrático", "democracia"]
+    },
+    {
+      "id": "pluralismo",
+      "titulo": "Pluralismo político",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1-inc-v"],
+      "expressoes": ["pluralismo político"]
+    },
+    {
+      "id": "separacao-poderes",
+      "titulo": "Separação dos Poderes",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-2"],
+      "expressoes": ["separação de poderes", "separação dos poderes", "divisão e separação de poderes", "tripartição de poderes"]
+    },
+    {
+      "id": "organizacao-poderes",
+      "titulo": "Organização dos Poderes",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-2", "art-44..art-135"],
+      "expressoes": ["organização dos poderes"],
+      "amplo": true
+    },
+    {
+      "id": "objetivos",
+      "titulo": "Objetivos fundamentais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-3"],
+      "expressoes": ["objetivos fundamentais"]
+    },
+    {
+      "id": "relacoes-internacionais",
+      "titulo": "Relações internacionais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-4"],
+      "expressoes": ["princípios das relações internacionais", "relações internacionais"]
+    },
+    {
+      "id": "sustentabilidade",
+      "titulo": "Meio ambiente",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-225"],
+      "expressoes": ["princípio da sustentabilidade", "sustentabilidade", "meio ambiente", "direito ambiental", "ambiente ecologicamente equilibrado"]
+    },
+    {
+      "id": "direitos-garantias",
+      "titulo": "Direitos e garantias fundamentais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5..art-17"],
+      "expressoes": ["direitos e garantias fundamentais", "direitos fundamentais"],
+      "amplo": true
+    },
+    {
+      "id": "direitos-individuais",
+      "titulo": "Direitos e deveres individuais e coletivos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5"],
+      "expressoes": ["direitos e deveres individuais e coletivos", "direitos individuais", "direitos e garantias individuais", "direito à vida", "direitos, deveres e garantias individuais e coletivos"],
+      "amplo": true
+    },
+    {
+      "id": "igualdade",
+      "titulo": "Igualdade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5", "art-5-inc-i"],
+      "expressoes": ["igualdade", "isonomia"]
+    },
+    {
+      "id": "nao-discriminacao",
+      "titulo": "Discriminação e ações afirmativas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-3-inc-iv", "art-5"],
+      "expressoes": ["discriminação", "ação afirmativa", "ações afirmativas"]
+    },
+    {
+      "id": "direitos-implicitos",
+      "titulo": "Abertura do catálogo de direitos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-par-2"],
+      "expressoes": ["cláusula de abertura", "direitos explícitos e implícitos", "direitos implícitos", "expansividade"]
+    },
+    {
+      "id": "tratados",
+      "titulo": "Tratados de direitos humanos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-par-2", "art-5-par-3"],
+      "expressoes": ["tratados e convenções sobre direitos humanos", "tratados internacionais de direitos humanos", "tratados de direitos humanos", "tratados internacionais", "incorporação de tratados"]
+    },
+    {
+      "id": "aplicacao-imediata",
+      "titulo": "Aplicação imediata dos direitos fundamentais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-par-1"],
+      "expressoes": ["aplicação imediata", "aplicabilidade imediata"]
+    },
+    {
+      "id": "legalidade",
+      "titulo": "Legalidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-ii"],
+      "expressoes": ["princípio da legalidade"]
+    },
+    {
+      "id": "privacidade",
+      "titulo": "Privacidade e intimidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-x", "art-5-inc-xi", "art-5-inc-xii"],
+      "expressoes": ["privacidade", "intimidade", "vida privada"]
+    },
+    {
+      "id": "domicilio",
+      "titulo": "Inviolabilidade do domicílio",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xi"],
+      "expressoes": ["inviolabilidade do domicílio", "inviolabilidade domiciliar"]
+    },
+    {
+      "id": "sigilo",
+      "titulo": "Sigilo das comunicações",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xii"],
+      "expressoes": ["interceptação telefônica", "sigilo das comunicações", "sigilo de dados"]
+    },
+    {
+      "id": "dados-pessoais",
+      "titulo": "Proteção de dados pessoais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxix"],
+      "expressoes": ["proteção de dados", "dados pessoais"]
+    },
+    {
+      "id": "liberdades",
+      "titulo": "Liberdades",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-iv", "art-5-inc-vi", "art-5-inc-ix", "art-5-inc-xiii", "art-5-inc-xv", "art-5-inc-xvi", "art-5-inc-xvii"],
+      "expressoes": ["liberdade (pessoa física, pensamento, ação profissional)", "liberdades públicas", "direitos de liberdade"]
+    },
+    {
+      "id": "liberdade-expressao",
+      "titulo": "Liberdade de expressão",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-iv", "art-5-inc-ix", "art-220"],
+      "expressoes": ["liberdade de expressão", "manifestação do pensamento", "liberdade de pensamento"]
+    },
+    {
+      "id": "liberdade-religiosa",
+      "titulo": "Liberdade religiosa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-vi", "art-5-inc-vii", "art-5-inc-viii", "art-19-inc-i"],
+      "expressoes": ["liberdade religiosa", "liberdade de crença", "estado laico", "laicidade"]
+    },
+    {
+      "id": "liberdade-profissional",
+      "titulo": "Liberdade profissional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xiii"],
+      "expressoes": ["liberdade profissional", "liberdade de profissão"]
+    },
+    {
+      "id": "reuniao-associacao",
+      "titulo": "Reunião e associação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xvi", "art-5-inc-xvii", "art-5-inc-xviii", "art-5-inc-xix", "art-5-inc-xx", "art-5-inc-xxi"],
+      "expressoes": ["liberdade de reunião", "direito de reunião", "liberdade de associação"]
+    },
+    {
+      "id": "acesso-informacao",
+      "titulo": "Acesso à informação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xiv", "art-5-inc-xxxiii"],
+      "expressoes": ["acesso à informação", "direito à informação"]
+    },
+    {
+      "id": "propriedade",
+      "titulo": "Direito de propriedade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxii", "art-5-inc-xxiii", "art-5-inc-xxiv", "art-5-inc-xxv"],
+      "expressoes": ["direito de propriedade"],
+      "exatas": ["propriedade"]
+    },
+    {
+      "id": "funcao-social",
+      "titulo": "Função social da propriedade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxiii", "art-182-par-2", "art-186"],
+      "expressoes": ["função social da propriedade", "função social"]
+    },
+    {
+      "id": "desapropriacao",
+      "titulo": "Desapropriação por necessidade ou utilidade pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxiv"],
+      "expressoes": ["desapropriação"]
+    },
+    {
+      "id": "desapropriacao-social",
+      "titulo": "Desapropriação por interesse social e reforma agrária",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxiv", "art-184", "art-185"],
+      "expressoes": ["desapropriação por interesse social", "desapropriação para fins de reforma agrária"]
+    },
+    {
+      "id": "expropriacao",
+      "titulo": "Expropriação por cultivo ilegal ou trabalho escravo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-243"],
+      "expressoes": ["expropriação", "confisco"]
+    },
+    {
+      "id": "usucapiao",
+      "titulo": "Usucapião constitucional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-183", "art-191"],
+      "expressoes": ["usucapião"]
+    },
+    {
+      "id": "direito-adquirido",
+      "titulo": "Direito adquirido, ato jurídico perfeito e coisa julgada",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxvi"],
+      "expressoes": ["direito adquirido", "ato jurídico perfeito", "segurança jurídica", "irretroatividade"]
+    },
+    {
+      "id": "acesso-justica",
+      "titulo": "Acesso à justiça",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxv", "art-5-inc-lxxiv"],
+      "expressoes": ["acesso à justiça", "inafastabilidade"]
+    },
+    {
+      "id": "inafastabilidade",
+      "titulo": "Inafastabilidade da jurisdição",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxv"],
+      "expressoes": ["lesão ou ameaça de lesão", "lesão ou ameaça a direito", "apreciação da lesão", "inafastabilidade da jurisdição"]
+    },
+    {
+      "id": "devido-processo",
+      "titulo": "Devido processo legal",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-liv"],
+      "expressoes": ["devido processo legal", "garantias fundamentais dos processos", "garantias processuais", "garantias constitucionais do processo"]
+    },
+    {
+      "id": "contraditorio",
+      "titulo": "Contraditório e ampla defesa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lv"],
+      "expressoes": ["contraditório", "ampla defesa"]
+    },
+    {
+      "id": "prova-ilicita",
+      "titulo": "Provas ilícitas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lvi"],
+      "expressoes": ["prova ilícita", "provas ilícitas", "provas obtidas por meios ilícitos", "restrições à prova", "direito à prova"]
+    },
+    {
+      "id": "juiz-natural",
+      "titulo": "Juiz natural",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxvii", "art-5-inc-liii"],
+      "expressoes": ["juiz natural", "tribunal de exceção"]
+    },
+    {
+      "id": "juri",
+      "titulo": "Tribunal do júri",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxviii"],
+      "expressoes": ["tribunal do júri", "júri"]
+    },
+    {
+      "id": "garantias-penais",
+      "titulo": "Garantias penais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxix", "art-5-inc-xl", "art-5-inc-xlv", "art-5-inc-xlvi", "art-5-inc-xlvii"],
+      "expressoes": ["garantias penais", "princípios constitucionais penais", "individualização da pena", "anterioridade da lei penal"]
+    },
+    {
+      "id": "presuncao-inocencia",
+      "titulo": "Presunção de inocência",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lvii"],
+      "expressoes": ["presunção de inocência", "não culpabilidade"]
+    },
+    {
+      "id": "prisao",
+      "titulo": "Prisão",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxi", "art-5-inc-lxii", "art-5-inc-lxiii", "art-5-inc-lxiv", "art-5-inc-lxv"],
+      "expressoes": ["prisão em flagrante", "prisão preventiva", "prisão temporária", "direitos do preso"]
+    },
+    {
+      "id": "liberdade-provisoria",
+      "titulo": "Liberdade provisória",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxvi"],
+      "expressoes": ["liberdade provisória", "fiança"]
+    },
+    {
+      "id": "duracao-razoavel",
+      "titulo": "Duração razoável do processo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxviii"],
+      "expressoes": ["duração do processo", "razoável duração", "celeridade processual"]
+    },
+    {
+      "id": "remedios",
+      "titulo": "Remédios constitucionais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxviii", "art-5-inc-lxix", "art-5-inc-lxx", "art-5-inc-lxxi", "art-5-inc-lxxii", "art-5-inc-lxxiii"],
+      "expressoes": ["remédios constitucionais", "ações constitucionais", "garantias constitucionais em espécie", "writs constitucionais"]
+    },
+    {
+      "id": "habeas-corpus",
+      "titulo": "Habeas corpus",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxviii"],
+      "expressoes": ["habeas corpus"]
+    },
+    {
+      "id": "mandado-seguranca",
+      "titulo": "Mandado de segurança",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxix", "art-5-inc-lxx"],
+      "expressoes": ["mandado de segurança"],
+      "leis": ["lei-12016"]
+    },
+    {
+      "id": "mandado-injuncao",
+      "titulo": "Mandado de injunção",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxi"],
+      "expressoes": ["mandado de injunção"],
+      "leis": ["lei-13300"]
+    },
+    {
+      "id": "habeas-data",
+      "titulo": "Habeas data",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxii"],
+      "expressoes": ["habeas data"],
+      "leis": ["lei-9507"]
+    },
+    {
+      "id": "acao-popular",
+      "titulo": "Ação popular",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxiii"],
+      "expressoes": ["ação popular"],
+      "leis": ["lei-4717"]
+    },
+    {
+      "id": "acao-civil-publica",
+      "titulo": "Ação civil pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-129-inc-iii"],
+      "expressoes": ["ação civil pública"]
+    },
+    {
+      "id": "peticao",
+      "titulo": "Direito de petição e certidões",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxiv"],
+      "expressoes": ["direito de petição", "direito de certidão"]
+    },
+    {
+      "id": "assistencia-juridica",
+      "titulo": "Assistência jurídica gratuita",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-lxxiv"],
+      "expressoes": ["assistência jurídica", "gratuidade de justiça"]
+    },
+    {
+      "id": "direitos-sociais",
+      "titulo": "Direitos sociais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-6..art-11"],
+      "expressoes": ["direitos sociais", "direitos fundamentais sociais"],
+      "amplo": true
+    },
+    {
+      "id": "moradia-alimentacao",
+      "titulo": "Moradia, alimentação e lazer",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-6"],
+      "expressoes": ["direito à moradia", "moradia", "direito à alimentação", "alimentação", "lazer"]
+    },
+    {
+      "id": "trabalhadores",
+      "titulo": "Direitos dos trabalhadores",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-7..art-11"],
+      "expressoes": ["direitos dos trabalhadores", "direitos constitucionais dos trabalhadores", "direito ao trabalho", "direitos trabalhistas"]
+    },
+    {
+      "id": "sindicatos",
+      "titulo": "Organização sindical e greve",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-8", "art-9"],
+      "expressoes": ["organização sindical", "liberdade sindical", "direito de greve", "greve"]
+    },
+    {
+      "id": "saude",
+      "titulo": "Saúde",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-196..art-200"],
+      "expressoes": ["direito à saúde", "saúde", "sistema único de saúde", "direito sanitário"]
+    },
+    {
+      "id": "previdencia",
+      "titulo": "Previdência social",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-201", "art-202"],
+      "expressoes": ["previdência social", "previdência"]
+    },
+    {
+      "id": "assistencia-social",
+      "titulo": "Assistência social",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-203", "art-204"],
+      "expressoes": ["assistência social", "promoção social", "direito socioassistencial"]
+    },
+    {
+      "id": "saude-assist-prev",
+      "titulo": "Saúde, assistência e previdência",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-196..art-204"],
+      "expressoes": ["saúde, assistência e previdência"]
+    },
+    {
+      "id": "seguridade",
+      "titulo": "Seguridade social",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-194..art-204"],
+      "expressoes": ["seguridade social"]
+    },
+    {
+      "id": "nacionalidade",
+      "titulo": "Nacionalidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-12", "art-13"],
+      "expressoes": ["nacionalidade"]
+    },
+    {
+      "id": "estrangeiros",
+      "titulo": "Estrangeiros",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5", "art-12-par-1"],
+      "expressoes": ["direitos dos estrangeiros", "condição jurídica do estrangeiro"]
+    },
+    {
+      "id": "extradicao",
+      "titulo": "Extradição",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-li", "art-5-inc-lii"],
+      "expressoes": ["extradição"]
+    },
+    {
+      "id": "sistemas-eleitorais",
+      "titulo": "Sistemas eleitorais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-14", "art-45", "art-46", "art-77"],
+      "expressoes": ["sistemas eleitorais", "sistema eleitoral"]
+    },
+    {
+      "id": "consumidor",
+      "titulo": "Defesa do consumidor",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-5-inc-xxxii", "art-170-inc-v"],
+      "expressoes": ["defesa do consumidor", "direito consumerista", "direitos do consumidor"]
+    },
+    {
+      "id": "idc",
+      "titulo": "Incidente de deslocamento de competência",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-109-par-5"],
+      "expressoes": ["incidente de deslocamento de competência", "federalização dos crimes graves contra os direitos humanos"]
+    },
+    {
+      "id": "reclamacao",
+      "titulo": "Reclamação constitucional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-al-l", "art-103-a-par-3"],
+      "expressoes": ["reclamação constitucional"]
+    },
+    {
+      "id": "regioes",
+      "titulo": "Regiões",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-25-par-3", "art-43"],
+      "expressoes": ["regiões metropolitanas", "organização regional"],
+      "exatas": ["regiões"]
+    },
+    {
+      "id": "direitos-politicos",
+      "titulo": "Direitos políticos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-14..art-16"],
+      "expressoes": ["direitos políticos", "direitos civis e políticos"]
+    },
+    {
+      "id": "sufragio",
+      "titulo": "Sufrágio, voto e elegibilidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-14"],
+      "expressoes": ["sufrágio", "direito a voto", "direito de voto", "alistamento", "elegibilidade", "cidadania", "plebiscito", "referendo", "referendum", "inelegibilidade", "inelegibilidades"]
+    },
+    {
+      "id": "iniciativa-popular",
+      "titulo": "Iniciativa popular",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-14-inc-iii", "art-61-par-2"],
+      "expressoes": ["iniciativa popular"]
+    },
+    {
+      "id": "perda-politicos",
+      "titulo": "Perda e suspensão dos direitos políticos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-15"],
+      "expressoes": ["perda e suspensão dos direitos políticos", "perda, suspensão e reaquisição dos direitos políticos", "suspensão e perda dos direitos políticos", "perda dos direitos políticos", "suspensão dos direitos políticos", "cassação de direitos políticos"]
+    },
+    {
+      "id": "politicos-negativos",
+      "titulo": "Direitos políticos negativos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-14", "art-15"],
+      "expressoes": ["direitos políticos negativos"]
+    },
+    {
+      "id": "processo-eleitoral",
+      "titulo": "Anualidade eleitoral",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-16"],
+      "expressoes": ["processo eleitoral", "anualidade eleitoral", "anterioridade eleitoral"]
+    },
+    {
+      "id": "partidos",
+      "titulo": "Partidos políticos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-17"],
+      "expressoes": ["partidos políticos", "organização partidária"]
+    },
+    {
+      "id": "organizacao-estado",
+      "titulo": "Organização do Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-18..art-36"],
+      "expressoes": ["organização do estado", "organização do estado brasileiro"]
+    },
+    {
+      "id": "org-politico-adm",
+      "titulo": "Organização político-administrativa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-18", "art-19"],
+      "expressoes": ["organização político-administrativa", "organização política do estado"]
+    },
+    {
+      "id": "federacao",
+      "titulo": "Federação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-1", "art-18"],
+      "expressoes": ["estado federal", "federalismo", "princípio federativo", "estrutura federativa", "características da federação", "federação brasileira"]
+    },
+    {
+      "id": "uniao",
+      "titulo": "União",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-20..art-24"],
+      "expressoes": ["competências da união"],
+      "exatas": ["união"]
+    },
+    {
+      "id": "bens-uniao",
+      "titulo": "Bens da União",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-20"],
+      "expressoes": ["bens da união", "bens e competência"]
+    },
+    {
+      "id": "bens-publicos",
+      "titulo": "Bens públicos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-20", "art-26"],
+      "expressoes": ["bens públicos"]
+    },
+    {
+      "id": "estados",
+      "titulo": "Estados-membros",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-25..art-28"],
+      "expressoes": ["estados-membros na constituição", "autonomia constitucional do estado-membro", "competências estaduais", "competências dos estados", "autonomia dos estados"],
+      "exatas": ["estados", "estados-membros", "estados federados"]
+    },
+    {
+      "id": "municipios",
+      "titulo": "Municípios",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-29..art-31"],
+      "expressoes": ["municípios na constituição", "competência municipal", "competências municipais", "competência dos municípios", "organização política e administrativa dos municípios", "autonomia municipal", "lei orgânica municipal"],
+      "exatas": ["municípios"]
+    },
+    {
+      "id": "df-territorios",
+      "titulo": "Distrito Federal e Territórios",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-32", "art-33"],
+      "expressoes": ["organização do distrito federal"],
+      "exatas": ["distrito federal", "territórios", "distrito federal e territórios"]
+    },
+    {
+      "id": "reparticao-competencias",
+      "titulo": "Repartição de competências",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-21", "art-22", "art-23", "art-24", "art-25", "art-30", "art-32"],
+      "expressoes": ["repartição de competências", "repartição das competências", "repartição e classificação das competências", "classificação das competências"]
+    },
+    {
+      "id": "comp-materiais",
+      "titulo": "Competências administrativas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-21", "art-23"],
+      "expressoes": ["competências administrativas", "repartição de competências administrativas", "competências materiais", "competências comuns e exclusivas", "competência comum", "competência exclusiva"]
+    },
+    {
+      "id": "comp-legislativas",
+      "titulo": "Competências legislativas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-22", "art-24", "art-30"],
+      "expressoes": ["competências legislativas", "competência legislativa"]
+    },
+    {
+      "id": "comp-privativa",
+      "titulo": "Competência privativa da União",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-22"],
+      "expressoes": ["competências legislativas privativas", "competência privativa"]
+    },
+    {
+      "id": "comp-concorrente",
+      "titulo": "Competência concorrente",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-24"],
+      "expressoes": ["competência concorrente", "competência de normas gerais", "competência suplementar"]
+    },
+    {
+      "id": "consorcios",
+      "titulo": "Consórcios públicos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-241"],
+      "expressoes": ["consórcios públicos", "convênios de cooperação", "gestão associada"]
+    },
+    {
+      "id": "intervencao",
+      "titulo": "Intervenção",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-34..art-36"],
+      "expressoes": ["intervenção federal", "intervenção nos estados", "intervenção estadual", "intervenção nos estados e municípios", "intervenção federal nos estados-membros, no distrito federal e nos territórios"],
+      "exatas": ["intervenção"]
+    },
+    {
+      "id": "intervencao-municipios",
+      "titulo": "Intervenção nos Municípios",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-35", "art-36"],
+      "expressoes": ["intervenção nos municípios"]
+    },
+    {
+      "id": "adi-interventiva",
+      "titulo": "Representação interventiva",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-34-inc-vii", "art-36-inc-iii"],
+      "expressoes": ["ação direta interventiva", "ação direta de inconstitucionalidade interventiva", "representação interventiva", "adi interventiva"],
+      "leis": ["lei-12562"]
+    },
+    {
+      "id": "adm-publica",
+      "titulo": "Administração Pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37..art-41"],
+      "expressoes": ["administração pública", "organização administrativa do estado"],
+      "amplo": true
+    },
+    {
+      "id": "principios-adm",
+      "titulo": "Princípios da Administração Pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37"],
+      "expressoes": ["princípios constitucionais da administração pública", "princípios da administração pública"]
+    },
+    {
+      "id": "servidores",
+      "titulo": "Servidores públicos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-39..art-41"],
+      "expressoes": ["servidores públicos", "servidores civis", "servidor público"]
+    },
+    {
+      "id": "servidores-militares",
+      "titulo": "Servidores civis e militares",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-39..art-42"],
+      "expressoes": ["servidores civis e militares"]
+    },
+    {
+      "id": "acumulacao",
+      "titulo": "Acumulação de cargos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37-inc-xvi", "art-37-inc-xvii"],
+      "expressoes": ["acumulação remunerada", "acumulação de cargos"]
+    },
+    {
+      "id": "responsabilidade-estado",
+      "titulo": "Responsabilidade civil do Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37-par-6"],
+      "expressoes": ["responsabilidade civil do estado", "responsabilidade das pessoas públicas", "responsabilidade jurídica das pessoas públicas", "responsabilidade objetiva do estado"],
+      "exatas": ["responsabilidade civil"]
+    },
+    {
+      "id": "improbidade",
+      "titulo": "Improbidade administrativa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37-par-4"],
+      "expressoes": ["improbidade administrativa", "improbidade"]
+    },
+    {
+      "id": "concurso-publico",
+      "titulo": "Concurso público",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37-inc-i", "art-37-inc-ii", "art-37-inc-iii", "art-37-inc-iv"],
+      "expressoes": ["concurso público"]
+    },
+    {
+      "id": "licitacao",
+      "titulo": "Licitação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-37-inc-xxi"],
+      "expressoes": ["licitação"]
+    },
+    {
+      "id": "militares",
+      "titulo": "Militares dos Estados",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-42"],
+      "expressoes": ["militares dos estados", "militares dos estados, do distrito federal e dos territórios"]
+    },
+    {
+      "id": "legislativo",
+      "titulo": "Poder Legislativo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-44..art-58"],
+      "expressoes": ["poder legislativo", "organização do poder legislativo"],
+      "exatas": ["legislativo"],
+      "amplo": true
+    },
+    {
+      "id": "congresso",
+      "titulo": "Congresso Nacional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-44..art-50"],
+      "expressoes": ["congresso nacional"]
+    },
+    {
+      "id": "camara-senado",
+      "titulo": "Câmara e Senado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-44", "art-45", "art-46", "art-51", "art-52"],
+      "expressoes": ["câmara dos deputados", "senado federal", "câmara dos deputados e senado federal"]
+    },
+    {
+      "id": "comissoes",
+      "titulo": "Comissões parlamentares",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-58"],
+      "expressoes": ["comissões parlamentares", "comissão parlamentar de inquérito", "comissões parlamentares de inquérito", "cpi"]
+    },
+    {
+      "id": "imunidades",
+      "titulo": "Imunidades e estatuto dos congressistas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-53..art-56"],
+      "expressoes": ["imunidades parlamentares", "imunidade parlamentar", "mandato parlamentar", "estatuto dos congressistas", "prerrogativas parlamentares"]
+    },
+    {
+      "id": "processo-legislativo",
+      "titulo": "Processo legislativo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-59..art-69"],
+      "expressoes": ["processo legislativo", "espécies normativas"]
+    },
+    {
+      "id": "iniciativa-leis",
+      "titulo": "Iniciativa das leis",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-61"],
+      "expressoes": ["iniciativa das leis", "iniciativa legislativa", "iniciativa reservada"]
+    },
+    {
+      "id": "medida-provisoria",
+      "titulo": "Medida provisória",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-62"],
+      "expressoes": ["medida provisória", "medidas provisórias"]
+    },
+    {
+      "id": "leis-delegadas",
+      "titulo": "Lei delegada",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-68"],
+      "expressoes": ["lei delegada", "leis delegadas"]
+    },
+    {
+      "id": "fiscalizacao",
+      "titulo": "Fiscalização contábil, financeira e orçamentária",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-70..art-75"],
+      "expressoes": ["fiscalização contábil", "fiscalização financeira", "fiscalização orçamentária", "controle externo"]
+    },
+    {
+      "id": "orcamento-fiscalizacao",
+      "titulo": "Orçamento e fiscalização",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-165", "art-166", "art-167", "art-70..art-75"],
+      "expressoes": ["orçamento e fiscalização orçamentária"]
+    },
+    {
+      "id": "tcu",
+      "titulo": "Tribunais de Contas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-71", "art-73", "art-75"],
+      "expressoes": ["tribunal de contas", "tribunais de contas", "tribunal de contas da união"]
+    },
+    {
+      "id": "executivo",
+      "titulo": "Poder Executivo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-76..art-91"],
+      "expressoes": ["poder executivo", "organização e estrutura do poder executivo", "organização do poder executivo"],
+      "exatas": ["executivo"],
+      "amplo": true
+    },
+    {
+      "id": "presidente",
+      "titulo": "Presidente e Vice-Presidente",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-76..art-86"],
+      "expressoes": ["presidente da república", "presidente e vice-presidente da república", "vice-presidente da república"]
+    },
+    {
+      "id": "eleicao-presidente",
+      "titulo": "Eleição e mandato do chefe do Executivo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-77..art-83"],
+      "expressoes": ["eleição e mandato", "eleição do presidente", "mandato do chefe do executivo"]
+    },
+    {
+      "id": "responsabilidade-presidente",
+      "titulo": "Responsabilidade do Presidente",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-85", "art-86"],
+      "expressoes": ["responsabilidade do chefe do executivo", "responsabilidade do presidente", "crimes de responsabilidade", "impeachment"]
+    },
+    {
+      "id": "atrib-presidente",
+      "titulo": "Atribuições e responsabilidade do Presidente",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-84", "art-85", "art-86"],
+      "expressoes": ["atribuições e responsabilidade do presidente", "atribuições do presidente"]
+    },
+    {
+      "id": "poder-regulamentar",
+      "titulo": "Atribuições e poder regulamentar",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-84"],
+      "expressoes": ["poder regulamentar", "competência política, executiva e regulamentar", "competência regulamentar", "decreto autônomo"]
+    },
+    {
+      "id": "ministros",
+      "titulo": "Ministros de Estado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-87", "art-88"],
+      "expressoes": ["ministros de estado"]
+    },
+    {
+      "id": "conselhos",
+      "titulo": "Conselho da República e Conselho de Defesa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-89..art-91"],
+      "expressoes": ["conselho da república e do conselho de defesa nacional", "conselho da república e conselho de defesa nacional"]
+    },
+    {
+      "id": "conselho-republica",
+      "titulo": "Conselho da República",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-89", "art-90"],
+      "expressoes": ["conselho da república"]
+    },
+    {
+      "id": "conselho-defesa",
+      "titulo": "Conselho de Defesa Nacional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-91"],
+      "expressoes": ["conselho de defesa nacional"]
+    },
+    {
+      "id": "judiciario",
+      "titulo": "Poder Judiciário",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-92..art-126"],
+      "expressoes": ["poder judiciário", "organização do poder judiciário", "poder judiciário federal", "poder judiciário federal e poder judiciário estadual"],
+      "exatas": ["judiciário"],
+      "amplo": true
+    },
+    {
+      "id": "garantias-juizes",
+      "titulo": "Garantias da magistratura",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-95"],
+      "expressoes": ["garantias da magistratura", "garantias dos magistrados", "garantias e prerrogativas dos magistrados", "garantias do poder judiciário", "garantias institucionais da função judicial", "vitaliciedade", "inamovibilidade"]
+    },
+    {
+      "id": "estatuto-magistratura",
+      "titulo": "Estatuto da Magistratura",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-93", "art-95"],
+      "expressoes": ["estatuto da magistratura", "direitos e deveres da magistratura"]
+    },
+    {
+      "id": "formacao-tribunais",
+      "titulo": "Estrutura e competência dos tribunais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-94", "art-96"],
+      "expressoes": ["estrutura e formação dos tribunais", "competência dos tribunais"]
+    },
+    {
+      "id": "quinto",
+      "titulo": "Quinto constitucional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-94"],
+      "expressoes": ["quinto constitucional"]
+    },
+    {
+      "id": "reserva-plenario",
+      "titulo": "Controle difuso e reserva de plenário",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-97", "art-102-inc-iii", "art-52-inc-x"],
+      "expressoes": ["controle difuso", "controle incidental", "fiscalização incidental", "difuso e incidental", "reserva de plenário", "cláusula de reserva de plenário"]
+    },
+    {
+      "id": "juizados",
+      "titulo": "Juizados especiais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-98"],
+      "expressoes": ["juizados especiais", "justiça de paz"]
+    },
+    {
+      "id": "autonomia-judiciario",
+      "titulo": "Autonomia do Judiciário",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-99"],
+      "expressoes": ["autonomia administrativa e financeira", "autonomia do poder judiciário"]
+    },
+    {
+      "id": "precatorios",
+      "titulo": "Precatórios",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-100"],
+      "expressoes": ["precatórios", "precatório"]
+    },
+    {
+      "id": "stf",
+      "titulo": "Supremo Tribunal Federal",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-101", "art-102"],
+      "expressoes": ["supremo tribunal federal", "stf"]
+    },
+    {
+      "id": "recurso-extraordinario",
+      "titulo": "Recurso extraordinário e repercussão geral",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-inc-iii", "art-102-par-3"],
+      "expressoes": ["recurso extraordinário", "repercussão geral"]
+    },
+    {
+      "id": "sumula-vinculante",
+      "titulo": "Súmula vinculante",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-103-a"],
+      "expressoes": ["súmula vinculante", "súmulas vinculantes"],
+      "leis": ["lei-11417"]
+    },
+    {
+      "id": "cnj",
+      "titulo": "Conselho Nacional de Justiça",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-103-b"],
+      "expressoes": ["conselho nacional de justiça", "cnj"]
+    },
+    {
+      "id": "stj",
+      "titulo": "Superior Tribunal de Justiça",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-104", "art-105"],
+      "expressoes": ["superior tribunal de justiça", "stj"]
+    },
+    {
+      "id": "recurso-especial",
+      "titulo": "Recurso especial",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-105-inc-iii"],
+      "expressoes": ["recurso especial"]
+    },
+    {
+      "id": "justica-federal",
+      "titulo": "Justiça Federal",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-106..art-110"],
+      "expressoes": ["justiça federal", "tribunais regionais federais e juízes federais", "tribunais regionais federais e dos juízes federais", "juízes federais", "conselho da justiça federal"]
+    },
+    {
+      "id": "trf",
+      "titulo": "Tribunais Regionais Federais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-107", "art-108"],
+      "expressoes": ["tribunais regionais federais"]
+    },
+    {
+      "id": "tst",
+      "titulo": "Tribunal Superior do Trabalho",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-111-a"],
+      "expressoes": ["tribunal superior do trabalho"]
+    },
+    {
+      "id": "justica-trabalho",
+      "titulo": "Justiça do Trabalho",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-111..art-116"],
+      "expressoes": ["justiça do trabalho", "tribunais e juízes do trabalho", "tribunais regionais do trabalho"]
+    },
+    {
+      "id": "tse",
+      "titulo": "Tribunal Superior Eleitoral",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-119"],
+      "expressoes": ["tribunal superior eleitoral"]
+    },
+    {
+      "id": "justica-eleitoral",
+      "titulo": "Justiça Eleitoral",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-118..art-121"],
+      "expressoes": ["justiça eleitoral", "tribunais e juízes eleitorais", "tribunais regionais eleitorais"]
+    },
+    {
+      "id": "stm",
+      "titulo": "Superior Tribunal Militar",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-123"],
+      "expressoes": ["superior tribunal militar"]
+    },
+    {
+      "id": "justica-militar",
+      "titulo": "Justiça Militar",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-122..art-124"],
+      "expressoes": ["justiça militar", "tribunais e juízes militares"]
+    },
+    {
+      "id": "justica-estadual",
+      "titulo": "Justiça dos Estados",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-125", "art-126"],
+      "expressoes": ["justiça dos estados", "justiça estadual", "tribunais e juízes dos estados", "tribunais de justiça", "tribunais de justiça e juízes dos estados, do distrito federal e territórios"]
+    },
+    {
+      "id": "controle",
+      "titulo": "Controle de constitucionalidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-97", "art-102", "art-103"],
+      "expressoes": ["controle de constitucionalidade", "controle da constitucionalidade", "fiscalização de constitucionalidade", "sistema brasileiro de controle"],
+      "amplo": true
+    },
+    {
+      "id": "controle-concentrado",
+      "titulo": "Controle concentrado",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102", "art-103"],
+      "expressoes": ["controle concentrado", "controle abstrato"],
+      "leis": ["lei-9868", "lei-9882"]
+    },
+    {
+      "id": "adi-adc",
+      "titulo": "ADI e ADC",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-inc-i", "art-102-par-2", "art-103"],
+      "expressoes": ["ação direta de inconstitucionalidade", "ação direta de constitucionalidade", "ação declaratória de constitucionalidade", "adi", "adc"],
+      "leis": ["lei-9868"]
+    },
+    {
+      "id": "ado",
+      "titulo": "Inconstitucionalidade por omissão",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-103-par-2"],
+      "expressoes": ["inconstitucionalidade por omissão", "ação direta de inconstitucionalidade por omissão"],
+      "leis": ["lei-9868"]
+    },
+    {
+      "id": "adpf",
+      "titulo": "Arguição de descumprimento de preceito fundamental",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-par-1"],
+      "expressoes": ["descumprimento de preceito fundamental", "adpf"],
+      "leis": ["lei-9882"]
+    },
+    {
+      "id": "efeitos-decisao",
+      "titulo": "Efeitos das decisões no controle",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-par-2", "art-52-inc-x"],
+      "expressoes": ["efeitos da declaração de inconstitucionalidade", "efeitos das decisões de inconstitucionalidade", "efeitos da decisão no controle"],
+      "leis": ["lei-9868"]
+    },
+    {
+      "id": "efeitos-adc",
+      "titulo": "Efeito vinculante",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-102-par-2"],
+      "expressoes": ["efeitos da declaração de constitucionalidade", "efeito vinculante"],
+      "leis": ["lei-9868"]
+    },
+    {
+      "id": "controle-estadual",
+      "titulo": "Controle estadual e municipal",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-125-par-2"],
+      "expressoes": ["controle de constitucionalidade das leis municipais", "controle de constitucionalidade dos direitos estadual e municipal", "controle da constitucionalidade no âmbito da constituição do estado", "fiscalização abstrata no plano estadual", "ação direta de inconstitucionalidade no âmbito estadual", "controle de constitucionalidade estadual"]
+    },
+    {
+      "id": "funcoes-essenciais",
+      "titulo": "Funções essenciais à Justiça",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-127..art-135"],
+      "expressoes": ["funções essenciais à justiça"]
+    },
+    {
+      "id": "mp",
+      "titulo": "Ministério Público",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-127..art-130"],
+      "expressoes": ["ministério público"]
+    },
+    {
+      "id": "cnmp",
+      "titulo": "Conselho Nacional do Ministério Público",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-130-a"],
+      "expressoes": ["conselho nacional do ministério público", "cnmp"]
+    },
+    {
+      "id": "advocacia-publica",
+      "titulo": "Advocacia Pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-131", "art-132"],
+      "expressoes": ["advocacia pública", "procuradorias"]
+    },
+    {
+      "id": "advocacia-pub-priv",
+      "titulo": "Advocacia pública e privada",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-131..art-133"],
+      "expressoes": ["advocacia pública e privada"]
+    },
+    {
+      "id": "agu",
+      "titulo": "Advocacia-Geral da União",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-131"],
+      "expressoes": ["advocacia-geral da união"]
+    },
+    {
+      "id": "advocacia",
+      "titulo": "Advocacia",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-133"],
+      "expressoes": ["advocacia", "advogado"]
+    },
+    {
+      "id": "defensoria",
+      "titulo": "Defensoria Pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-134"],
+      "expressoes": ["defensoria pública", "defensorias"]
+    },
+    {
+      "id": "defesa-estado",
+      "titulo": "Defesa do Estado e das instituições democráticas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-136..art-144"],
+      "expressoes": ["defesa do estado", "defesa do estado e das instituições democráticas"]
+    },
+    {
+      "id": "defesa-sitio",
+      "titulo": "Estado de defesa e estado de sítio",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-136..art-141"],
+      "expressoes": ["estado de defesa e estado de sítio", "estado de sítio e estado de defesa", "estado de defesa", "estado de sítio"]
+    },
+    {
+      "id": "forcas-armadas",
+      "titulo": "Forças Armadas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-142", "art-143"],
+      "expressoes": ["forças armadas"]
+    },
+    {
+      "id": "seguranca-publica",
+      "titulo": "Segurança pública",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-144"],
+      "expressoes": ["segurança pública"]
+    },
+    {
+      "id": "tributacao-orcamento",
+      "titulo": "Tributação e orçamento",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-145..art-169"],
+      "expressoes": ["tributação e orçamento", "tributação e do orçamento"]
+    },
+    {
+      "id": "sistema-tributario",
+      "titulo": "Sistema Tributário Nacional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-145..art-162"],
+      "expressoes": ["sistema tributário nacional", "sistema tributário"]
+    },
+    {
+      "id": "principios-tributarios",
+      "titulo": "Princípios tributários",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-145", "art-150"],
+      "expressoes": ["princípios do direito tributário", "princípios tributários", "princípios constitucionais tributários"]
+    },
+    {
+      "id": "tributos-especie",
+      "titulo": "Tributos em espécie",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-145", "art-148", "art-149", "art-153", "art-155", "art-156"],
+      "expressoes": ["tributos em espécie", "espécies tributárias"]
+    },
+    {
+      "id": "competencia-tributaria",
+      "titulo": "Competência tributária",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-153", "art-154", "art-155", "art-156", "art-156-a"],
+      "expressoes": ["competência tributária"]
+    },
+    {
+      "id": "limitacoes-tributar",
+      "titulo": "Limitações ao poder de tributar",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-150..art-152"],
+      "expressoes": ["poder de tributar", "limitações constitucionais ao poder de tributar", "limitações ao poder de tributar"]
+    },
+    {
+      "id": "imunidade-tributaria",
+      "titulo": "Imunidade tributária",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-150"],
+      "expressoes": ["imunidade tributária", "imunidades tributárias"]
+    },
+    {
+      "id": "reparticao-receitas",
+      "titulo": "Repartição de receitas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-157..art-162"],
+      "expressoes": ["repartição de receitas", "repartição de competências e receitas tributárias", "repartição das receitas"]
+    },
+    {
+      "id": "financas-publicas",
+      "titulo": "Finanças públicas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-163..art-169"],
+      "expressoes": ["finanças públicas", "orçamento e finanças públicas"]
+    },
+    {
+      "id": "orcamento",
+      "titulo": "Orçamento",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-165..art-169"],
+      "expressoes": ["orçamento", "orçamentos", "leis orçamentárias"]
+    },
+    {
+      "id": "ordem-economica",
+      "titulo": "Ordem econômica e financeira",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-170..art-192"],
+      "expressoes": ["ordem econômica e financeira"]
+    },
+    {
+      "id": "principios-economicos",
+      "titulo": "Princípios da atividade econômica",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-170..art-181"],
+      "expressoes": ["princípios gerais da atividade econômica", "ordem econômica", "princípios da ordem econômica"]
+    },
+    {
+      "id": "intervencao-economia",
+      "titulo": "Intervenção do Estado na economia",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-173..art-177"],
+      "expressoes": ["intervenção no domínio econômico", "intervenção do estado na economia", "intervenção na ordem econômica", "monopólio"]
+    },
+    {
+      "id": "abuso-economico",
+      "titulo": "Abuso do poder econômico",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-173-par-4"],
+      "expressoes": ["abuso do poder econômico", "livre concorrência"]
+    },
+    {
+      "id": "estatais",
+      "titulo": "Empresas estatais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-173"],
+      "expressoes": ["empresa pública", "sociedade de economia mista", "empresas estatais"]
+    },
+    {
+      "id": "planejamento",
+      "titulo": "Planejamento",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-174"],
+      "expressoes": ["planejamento"]
+    },
+    {
+      "id": "servico-publico",
+      "titulo": "Serviços públicos",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-175"],
+      "expressoes": ["serviços públicos", "concessão e permissão"]
+    },
+    {
+      "id": "jazidas",
+      "titulo": "Jazidas e recursos minerais",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-176"],
+      "expressoes": ["jazidas", "recursos minerais", "política minerária", "minerária"]
+    },
+    {
+      "id": "politica-urbana",
+      "titulo": "Política urbana",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-182", "art-183"],
+      "expressoes": ["política urbana", "direito urbanístico"]
+    },
+    {
+      "id": "politica-agraria",
+      "titulo": "Política agrícola e reforma agrária",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-184..art-191"],
+      "expressoes": ["política agrícola", "reforma agrária", "política fundiária", "direito agrário"]
+    },
+    {
+      "id": "sistema-financeiro",
+      "titulo": "Sistema Financeiro Nacional",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-192"],
+      "expressoes": ["sistema financeiro nacional"]
+    },
+    {
+      "id": "ordem-social",
+      "titulo": "Ordem social",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-193..art-232"],
+      "expressoes": ["ordem social"]
+    },
+    {
+      "id": "educacao",
+      "titulo": "Educação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-205..art-214"],
+      "expressoes": ["direito educacional", "direito à educação", "educação"]
+    },
+    {
+      "id": "cultura",
+      "titulo": "Cultura",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-215", "art-216", "art-216-a"],
+      "expressoes": ["direito à cultura", "cultura", "patrimônio cultural", "patrimônio histórico-cultural"]
+    },
+    {
+      "id": "desporto",
+      "titulo": "Desporto",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-217"],
+      "expressoes": ["desporto", "direito desportivo"]
+    },
+    {
+      "id": "ciencia",
+      "titulo": "Ciência, tecnologia e inovação",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-218", "art-219", "art-219-a", "art-219-b"],
+      "expressoes": ["ciência e tecnologia", "ciência e da tecnologia", "tecnologia e inovação"]
+    },
+    {
+      "id": "comunicacao",
+      "titulo": "Comunicação social",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-220..art-224"],
+      "expressoes": ["comunicação social"]
+    },
+    {
+      "id": "familia",
+      "titulo": "Família",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-226"],
+      "expressoes": ["família"]
+    },
+    {
+      "id": "crianca",
+      "titulo": "Criança, adolescente e jovem",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-227", "art-228", "art-229"],
+      "expressoes": ["criança", "adolescente", "infância", "juventude", "crianças"]
+    },
+    {
+      "id": "idoso",
+      "titulo": "Pessoa idosa",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-230"],
+      "expressoes": ["idoso", "pessoa idosa"]
+    },
+    {
+      "id": "maternidade",
+      "titulo": "Maternidade",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-6", "art-7-inc-xviii"],
+      "expressoes": ["maternidade"]
+    },
+    {
+      "id": "indigenas",
+      "titulo": "Povos indígenas",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-231", "art-232"],
+      "expressoes": ["indígenas", "povos originários", "índios", "terras indígenas", "marco temporal", "povos tradicionais", "comunidades tradicionais"]
+    },
+    {
+      "id": "quilombolas",
+      "titulo": "Quilombolas",
+      "tipo": "dispositivo",
+      "dispositivos": ["adct-art-68", "art-216-par-5"],
+      "expressoes": ["quilombolas", "quilombos"]
+    },
+    {
+      "id": "deficiencia",
+      "titulo": "Pessoas com deficiência",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-7-inc-xxxi", "art-37-inc-viii", "art-203-inc-iv", "art-227-par-2", "art-244"],
+      "expressoes": ["pessoas com deficiência", "pessoa com deficiência"]
+    },
+    {
+      "id": "racismo",
+      "titulo": "Pessoas negras e combate ao racismo",
+      "tipo": "dispositivo",
+      "dispositivos": ["art-3-inc-iv", "art-5-inc-xlii"],
+      "expressoes": ["pessoas negras", "racismo", "igualdade racial"]
+    }
+  ]
+}

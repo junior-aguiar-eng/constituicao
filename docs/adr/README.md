@@ -16,3 +16,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0010](0010-deploy-pelo-github-com-aprovacao.md) | Deploy pelo GitHub Actions com aprovação e sem chave salva | Proposto | 2026-12-25 |
 | [0011](0011-mesa-de-estudo-e-padrao-visual.md) | Mesa de estudo por dispositivo, escalas visuais curtas e tema escuro | Proposto | 2026-12-25 |
 | [0012](0012-leis-que-regulamentam-a-constituicao.md) | Leis que regulamentam a Constituição, em lista fechada | Proposto | 2026-12-25 |
+| [0013](0013-trilhas-por-edital.md) | Trilhas por edital com dicionário revisado e conferência do aluno | Proposto | 2026-12-25 |

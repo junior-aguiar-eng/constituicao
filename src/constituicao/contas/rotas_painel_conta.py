@@ -69,6 +69,13 @@ from .rotas_conta import (
 )
 from .servicos_conta import dias_ate_reset_utc, gerar_dossie_markdown
 from .trilhas_curadas import obter_trilha_curada, resumir_trilhas_com_progresso
+from .trilhas_edital import (
+    carregar_dispositivos,
+    escolher_trilha_do_dia,
+    registrar_rotas_trilhas_edital,
+    resumir_trilha,
+    trilha_do_dia,
+)
 
 FRASE_CONFIRMACAO_EXCLUSAO = 'EXCLUIR MINHA CONTA'
 
@@ -180,10 +187,13 @@ def registrar_rotas_painel_conta(
         favoritos = lista('favoritos', repo.listar_favoritos, geral or aba == 'favoritos')
         notas = lista('notas', repo.listar_notas, aba == 'notas')
         alertas = lista('alertas', repo.listar_alertas, geral or aba == 'alertas')
+        trilhas_edital = lista(
+            'trilhas_edital', repo.listar_trilhas_edital, geral or aba == 'trilhas'
+        )
         estudados = lista(
             'estudados',
             repo.listar_estudados,
-            aba in ('estudados', 'cadernos') or (geral and direitos.eh_pro),
+            aba in ('estudados', 'cadernos') or (geral and direitos.eh_pro) or bool(trilhas_edital),
         )
         cadernos = lista('cadernos', repo.listar_cadernos, aba == 'cadernos')
         marcacoes = lista(
@@ -195,6 +205,10 @@ def registrar_rotas_painel_conta(
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
         fila_hoje = repo.resumir_fila_revisao(usuario.uid, hoje_iso) if geral else None
+        resumos_trilhas = [
+            resumir_trilha(t, estudados, hoje_iso, meta_diaria=usuario.meta_diaria_dispositivos)
+            for t in trilhas_edital
+        ]
         discursivas = (
             [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
             if aba == 'discursivas'
@@ -311,6 +325,11 @@ def registrar_rotas_painel_conta(
                 progresso_secoes=progresso_secoes,
                 cadernos=cadernos,
                 trilhas_curadas=trilhas_curadas,
+                trilhas_edital=list(zip(trilhas_edital, resumos_trilhas, strict=True)),
+                trilha_hoje=escolher_trilha_do_dia(resumos_trilhas) if geral else None,
+                dispositivos_trilha=(
+                    carregar_dispositivos(db_path()) if aba == 'trilhas' and trilhas_edital else {}
+                ),
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
                 flashcards=flashcards,
@@ -337,6 +356,10 @@ def registrar_rotas_painel_conta(
             )
         )
 
+    registrar_rotas_trilhas_edital(
+        app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path
+    )
+
     # --- Páginas HTML do painel /conta ---
 
     @app.get('/conta')
@@ -358,6 +381,12 @@ def registrar_rotas_painel_conta(
     @app.get('/conta/cadernos')
     def pagina_conta_cadernos() -> Response:
         return _renderizar_aba_conta('cadernos', '/conta/cadernos', 'Cadernos · Minha conta')
+
+    @app.get('/conta/trilhas')
+    def pagina_conta_trilhas() -> Response:
+        return _renderizar_aba_conta(
+            'trilhas', '/conta/trilhas', 'Trilhas por edital · Minha conta'
+        )
 
     @app.get('/conta/estudados')
     def pagina_conta_estudados() -> Response:
@@ -649,8 +678,18 @@ def registrar_rotas_painel_conta(
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
         )
+        trilha = trilha_do_dia(repo, usuario, data_hoje_iso())
         resposta = jsonify(
             {
+                'trilha': (
+                    {
+                        'titulo': trilha['titulo'],
+                        'pendentes_hoje': trilha['pendentes_hoje'],
+                        'proximo': trilha['proximo'],
+                    }
+                    if trilha
+                    else None
+                ),
                 'erros': int(fila.get('erros', 0)),
                 'flashcards': int(fila.get('flashcards', 0)),
                 'minutos_hoje': int(ritmo['hoje']['minutos_estudados']),
@@ -1310,6 +1349,7 @@ def registrar_rotas_painel_conta(
             'marcacoes': [m.to_dict() for m in repo.listar_marcacoes(usuario.uid)],
             'estudados': [e.to_dict() for e in repo.listar_estudados(usuario.uid)],
             'cadernos': [c.to_dict() for c in repo.listar_cadernos(usuario.uid)],
+            'trilhas_edital': [t.to_dict() for t in repo.listar_trilhas_edital(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
             'sessoes_tutor': [

@@ -26,6 +26,7 @@ from .modelos import (
     ReporteQuestaoIA,
     ResumoUsoIA,
     SessaoTutorIA,
+    TrilhaEdital,
     Usuario,
     agora_utc_iso,
     aplicar_alteracoes_erro,
@@ -41,6 +42,7 @@ from .repositorio import (
     calcular_novo_pro_ate,
     evento_stripe_bloqueado,
     incrementos_geracao_ia,
+    mensagem_limite_trilhas,
     nova_reserva_correcao,
 )
 
@@ -135,6 +137,7 @@ class RepositorioFirestore:
             'marcacoes',
             'estudados',
             'cadernos',
+            'trilhas_edital',
             'estudo_diario',
             'erros_treino',
             'flashcards',
@@ -290,6 +293,28 @@ class RepositorioFirestore:
         estudado.estudado_em = agora_utc_iso()
         doc_ref.set(estudado.to_dict())
         return True
+
+    def listar_trilhas_edital(self, uid: str) -> list[TrilhaEdital]:
+        docs = self._ref_usuario(uid).collection('trilhas_edital').stream()
+        itens = [TrilhaEdital.from_dict(d.to_dict() or {}) for d in docs]
+        itens.sort(key=lambda t: t.criado_em, reverse=True)
+        return itens
+
+    def obter_trilha_edital(self, uid: str, trilha_id: str) -> TrilhaEdital | None:
+        snap = self._ref_usuario(uid).collection('trilhas_edital').document(trilha_id).get()
+        return TrilhaEdital.from_dict(snap.to_dict() or {}) if snap.exists else None
+
+    def salvar_trilha_edital(self, uid: str, trilha: TrilhaEdital, *, limite: int) -> TrilhaEdital:
+        col = self._ref_usuario(uid).collection('trilhas_edital')
+        doc_ref = col.document(trilha.id)
+        if not doc_ref.get().exists and sum(1 for _ in col.limit(limite).stream()) >= limite:
+            raise LimitePlanoExcedidoError(mensagem_limite_trilhas(limite))
+        trilha.atualizado_em = agora_utc_iso()
+        doc_ref.set(trilha.to_dict())
+        return trilha
+
+    def remover_trilha_edital(self, uid: str, trilha_id: str) -> None:
+        self._ref_usuario(uid).collection('trilhas_edital').document(trilha_id).delete()
 
     def listar_cadernos(self, uid: str) -> list[Caderno]:
         docs = (

@@ -46,6 +46,9 @@ rules_version = '2';
 // - usuarios/{uid}/cadernos/{cadernoId}
 //     id (string), nome (string), descricao (string), cor (string),
 //     itens (list<string>), criado_em (timestamp), atualizado_em (timestamp)
+// - usuarios/{uid}/trilhas_edital/{trilhaId}
+//     id (string), titulo (string), data_prova (YYYY-MM-DD ou vazio),
+//     itens (list<map>), criado_em (timestamp), atualizado_em (timestamp)
 // - usuarios/{uid}/estudo_diario/{data}
 //     data (YYYY-MM-DD), segundos_estudados (int), dispositivos_estudados (int),
 //     pomodoros_concluidos (int), sessoes_registradas (int),

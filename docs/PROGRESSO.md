@@ -465,13 +465,28 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   demanda (`static/js/leis.js`, `/api/leis/<id>`). Vetos, alterações, redação anterior e decisões do STF aparecem no
   próprio dispositivo da lei.
 - **Conferência:** Planalto comparado com a base do Congresso; diferenças em
-  [CONFERENCIA_LEIS.md](s22/CONFERENCIA_LEIS.md). Vínculos e avisos aguardam revisão humana.
+  [CONFERENCIA_LEIS.md](s22/CONFERENCIA_LEIS.md). Vínculos e avisos
+  aprovados pelo responsável do projeto em 25/12/2026.
 - **Validação:** `tests/test_leis_s22.py` e `tests/validar_leis.py`, este no CI.
+- **Publicação:** integrada pelo PR 55 e publicada em 25/12/2026 (execução 51860495494).
+
+## S23 — Trilhas por edital (25/12/2026)
+
+- **Medição:** cinco editais, 500 assuntos, 75% com artigo na CF; acerto, limites e meta em
+  [MEDICAO.md](s23/MEDICAO.md).
+- **Dicionário:** 242 temas em `src/constituicao/editais/temas.json`, sem IA
+  ([ADR-0013](adr/0013-trilhas-por-edital.md)). Aguarda revisão humana em [DICIONARIO.md](s23/DICIONARIO.md).
+- **Conta:** aba Trilhas por edital, com colar, conferir, corrigir, salvar e revisar. A trilha com a prova mais próxima
+  entra no plano de hoje, na conta e na capa. Fica no Firestore, com exportação e exclusão LGPD.
+- **Limites:** 1 trilha no Gratuito e 10 no Pro.
+- **Fora desta entrega:** envio de PDF e sugestão por IA.
+- **Validação:** `tests/test_trilhas_s23.py` e `tests/validar_trilhas.py`, este no CI. Safari, iPhone e leitor de tela
+  reais não foram testados.
 
 ## Próximo passo
 
-- **S22 e S24:** revisar vínculos e avisos, integrar e publicar. Depois, S23, quando autorizada.
-- **S21:** testar em iPhone real.
+- **S23:** revisar o dicionário, integrar e publicar. Depois, S25, quando autorizada.
+- **S21 e S23:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.

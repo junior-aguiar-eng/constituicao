@@ -28,6 +28,7 @@ from .modelos import (
     ReporteQuestaoIA,
     ResumoUsoIA,
     SessaoTutorIA,
+    TrilhaEdital,
     Usuario,
     agora_utc_iso,
     aplicar_alteracoes_erro,
@@ -101,6 +102,11 @@ class CircuitBreakerIAError(ContasError):
     """Teto mensal global de gerações inéditas na Vertex AI foi atingido."""
 
 
+def mensagem_limite_trilhas(limite: int) -> str:
+    trilhas = 'trilha' if limite == 1 else 'trilhas'
+    return f'Seu plano permite {limite} {trilhas} por edital. Exclua uma para criar outra.'
+
+
 class RecursoNaoEncontradoError(ContasError):
     """Registro solicitado não foi encontrado no repositório."""
 
@@ -161,6 +167,13 @@ class RepositorioContas(Protocol):
 
     def listar_estudados(self, uid: str, *, secao_id: str | None = None) -> list[Estudado]: ...
     def alternar_estudado(self, uid: str, estudado: Estudado) -> bool: ...
+
+    def listar_trilhas_edital(self, uid: str) -> list[TrilhaEdital]: ...
+    def obter_trilha_edital(self, uid: str, trilha_id: str) -> TrilhaEdital | None: ...
+    def salvar_trilha_edital(
+        self, uid: str, trilha: TrilhaEdital, *, limite: int
+    ) -> TrilhaEdital: ...
+    def remover_trilha_edital(self, uid: str, trilha_id: str) -> None: ...
 
     def listar_cadernos(self, uid: str) -> list[Caderno]: ...
     def obter_caderno(self, uid: str, caderno_id: str) -> Caderno | None: ...
@@ -330,6 +343,7 @@ class RepositorioMemoria:
         self._marcacoes: dict[str, dict[str, Marcacao]] = {}
         self._estudados: dict[str, dict[str, Estudado]] = {}
         self._cadernos: dict[str, dict[str, Caderno]] = {}
+        self._trilhas_edital: dict[str, dict[str, TrilhaEdital]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
@@ -402,6 +416,7 @@ class RepositorioMemoria:
             self._marcacoes.pop(uid, None)
             self._estudados.pop(uid, None)
             self._cadernos.pop(uid, None)
+            self._trilhas_edital.pop(uid, None)
             self._estudo_diario.pop(uid, None)
             self._erros_treino.pop(uid, None)
             self._flashcards.pop(uid, None)
@@ -554,6 +569,31 @@ class RepositorioMemoria:
             copia.estudado_em = agora_utc_iso()
             mapa[copia.dispositivo_slug] = copia
             return True
+
+    def listar_trilhas_edital(self, uid: str) -> list[TrilhaEdital]:
+        with self._lock:
+            itens = [copy.deepcopy(t) for t in self._trilhas_edital.get(uid, {}).values()]
+        itens.sort(key=lambda t: t.criado_em, reverse=True)
+        return itens
+
+    def obter_trilha_edital(self, uid: str, trilha_id: str) -> TrilhaEdital | None:
+        with self._lock:
+            trilha = self._trilhas_edital.get(uid, {}).get(trilha_id)
+            return copy.deepcopy(trilha) if trilha else None
+
+    def salvar_trilha_edital(self, uid: str, trilha: TrilhaEdital, *, limite: int) -> TrilhaEdital:
+        with self._lock:
+            mapa = self._trilhas_edital.setdefault(uid, {})
+            if trilha.id not in mapa and len(mapa) >= limite:
+                raise LimitePlanoExcedidoError(mensagem_limite_trilhas(limite))
+            copia = copy.deepcopy(trilha)
+            copia.atualizado_em = agora_utc_iso()
+            mapa[copia.id] = copia
+            return copy.deepcopy(copia)
+
+    def remover_trilha_edital(self, uid: str, trilha_id: str) -> None:
+        with self._lock:
+            self._trilhas_edital.get(uid, {}).pop(trilha_id, None)
 
     def listar_cadernos(self, uid: str) -> list[Caderno]:
         with self._lock:
