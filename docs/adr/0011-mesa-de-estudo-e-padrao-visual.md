@@ -1,7 +1,7 @@
 # ADR-0011 — Mesa de estudo por dispositivo e padrão visual
 
 **Data:** 25/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 

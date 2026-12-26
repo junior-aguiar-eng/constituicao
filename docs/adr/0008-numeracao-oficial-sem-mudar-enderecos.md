@@ -1,7 +1,7 @@
 # ADR-0008 — Numeração oficial da CF sem mudar endereços salvos
 
 **Data:** 25/12/2026
-**Status:** Proposto (S19)
+**Status:** Aprovado (S19)
 
 ## Contexto
 

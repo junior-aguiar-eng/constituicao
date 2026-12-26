@@ -14,7 +14,10 @@ RUN pip install --no-cache-dir uv gunicorn
 
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN uv pip install --system --no-cache .
+RUN uv export --locked --no-dev --no-emit-project --format requirements.txt -o /tmp/requirements.txt \
+    && uv pip install --system --no-cache --no-deps --require-hashes -r /tmp/requirements.txt \
+    && uv pip install --system --no-cache --no-deps . \
+    && rm -f /tmp/requirements.txt
 
 # Diretório gravável para o snapshot SQLite (restaurado do GCS no Cloud Run ou montado via volume)
 COPY scripts/entrypoint_cloudrun.sh /app/entrypoint_cloudrun.sh

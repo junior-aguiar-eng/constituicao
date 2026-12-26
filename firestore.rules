@@ -49,6 +49,9 @@ rules_version = '2';
 // - usuarios/{uid}/trilhas_edital/{trilhaId}
 //     id (string), titulo (string), data_prova (YYYY-MM-DD ou vazio),
 //     itens (list<map>), criado_em (timestamp), atualizado_em (timestamp)
+// - usuarios/{uid}/tentativas_questoes/{questaoHash}
+//     questao_hash (string), dispositivo_slug (string), banca (string),
+//     resultado ('acerto' | 'erro' | 'branco'), respondida_em (timestamp)
 // - usuarios/{uid}/estudo_diario/{data}
 //     data (YYYY-MM-DD), segundos_estudados (int), dispositivos_estudados (int),
 //     pomodoros_concluidos (int), sessoes_registradas (int),
@@ -144,6 +147,12 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /trilhas_edital/{trilhaId} {
+        // Trilhas por edital privadas (LGPD): escrita exclusiva via backend Flask Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
       match /estudo_diario/{data} {
         // Escrita exclusiva via backend Flask Admin SDK para validar duração de
         // sessões e integridade do histórico diário.
@@ -153,6 +162,13 @@ service cloud.firestore {
 
       match /erros_treino/{erroId} {
         // Caderno de Erros privado (LGPD): escrita exclusiva via backend Flask Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /tentativas_questoes/{questaoHash} {
+        // Histórico privado de respostas do Banco de Questões (LGPD): escrita exclusiva
+        // via backend Flask Admin SDK.
         allow read: if isOwner(uid);
         allow write: if false;
       }

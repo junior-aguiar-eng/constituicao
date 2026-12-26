@@ -3,7 +3,7 @@
 **Base de trabalho** — `main` `2683376`. Plano de 24/12/2026, a partir da
 [avaliação do site](https://claude.ai/artifact/YNGZcoFEnJ98gLoPiLF1B2) (reparos R1–R17 e
 incrementos I1–I10) e do protótipo
-[Mesa de estudo](https://claude.ai/artifact/6F3CU5yH9Uh1s1pCjtuNCx). Nenhuma etapa foi iniciada.
+[Mesa de estudo](https://claude.ai/artifact/6F3CU5yH9Uh1s1pCjtuNCx). Etapas S19 a S25 concluídas e integradas na `main` (PRs #51 a #58; S22 e S24 unificadas na entrega do PR #55).
 
 ## Sequência
 

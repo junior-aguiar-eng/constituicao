@@ -217,4 +217,4 @@ documenta os critérios, os efeitos dos novos filtros e os limites da comparaç�
 O [plano de execução](PLANO_S19_S25.md) reúne os achados da avaliação de 24/12/2026 e os
 ajustes definidos em seguida. A ordem é rigor jurídico, uso diário, mesa de estudo, remissões
 legais em piloto, trilhas por edital, demais leis e avanço didático. S19 e S20 antecedem o beta e
-a abertura comercial (S17 e S18). Nenhuma etapa foi iniciada.
+a abertura comercial (S17 e S18). Etapas S19 a S25 concluídas e integradas na `main` (PRs #51 a #58); acompanhamento em [PROGRESSO.md](PROGRESSO.md).

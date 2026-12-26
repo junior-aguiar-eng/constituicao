@@ -1,7 +1,7 @@
 # ADR-0010 — Deploy pelo GitHub Actions com aprovação
 
 **Data:** 25/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 

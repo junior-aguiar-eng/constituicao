@@ -1,7 +1,7 @@
 # ADR-0014 — Julgados essenciais e situação do precedente
 
 **Data:** 26/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 

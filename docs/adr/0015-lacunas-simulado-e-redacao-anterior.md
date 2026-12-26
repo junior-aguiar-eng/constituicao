@@ -1,7 +1,7 @@
 # ADR-0015 — Lacunas com revisão, simulado sem IA nova e redação anterior
 
 **Data:** 26/12/2026
-**Status:** Proposto
+**Status:** Aprovado
 
 ## Contexto
 
