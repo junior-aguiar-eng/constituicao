@@ -198,7 +198,27 @@ def referencia(jid: str | None, cat: str, vinc: bool, tema: str | None) -> str:
     return ' · '.join(p for p in partes if p)
 
 
-def validar_alcance(jid: str | None, cat: str, vinc: bool, texto: str) -> None:
+_REFUTACAO_REBAIXAMENTO = re.compile(
+    r'(?:\b(?:incorreta|errada|equivocada|falsa|improcedente)\b[^;.!?]{0,60}'
+    r'\b(?:ao|por)\s+|'
+    r'\b(?:erra|equivoca-se|incorre\s+em\s+erro)\s+(?:ao|por)\s+)'
+    r'(?:afirmar|dizer|tratar|classificar|considerar|qualificar|sustentar|supor|presumir|'
+    r'sugerir|indicar|reduzir)\b',
+    re.I,
+)
+_QUEBRA_ORACAO_ALCANCE = re.compile(
+    r'[;!?]|\.(?:\s|$)|\b(?:mas|por[ée]m|na verdade|contudo)\b', re.I
+)
+
+
+def validar_alcance(
+    jid: str | None,
+    cat: str,
+    vinc: bool,
+    texto: str,
+    *,
+    refutacao_erro: bool = False,
+) -> None:
     """Contradições objetivas. Não avalia a veracidade integral do texto."""
     if vinc:
         for m in re.finditer(
@@ -208,12 +228,18 @@ def validar_alcance(jid: str | None, cat: str, vinc: bool, texto: str) -> None:
             texto,
             re.I,
         ):
-            if not re.search(
+            antes = texto[: m.start()]
+            if re.search(
                 r'\b(?:não (?:é|possui|tem|se trata de)|sem)\s+(?:um[a]? )?$',
-                texto[: m.start()],
+                antes,
                 re.I,
             ):
-                raise ValueError('A saída rebaixa a força do precedente qualificado.')
+                continue
+            if refutacao_erro:
+                ref = _REFUTACAO_REBAIXAMENTO.search(antes)
+                if ref and not _QUEBRA_ORACAO_ALCANCE.search(antes[ref.end() :]):
+                    continue
+            raise ValueError('A saída rebaixa a força do precedente qualificado.')
     if jid == 're-574706' and re.search(
         r'\bICMS(?: destacado)? (?:compõe|integra) a base de cálculo (?:d[ao]s? |para )?'
         r'(?:incidência d[ao]s? )?(?:PIS|Cofins)\b',
