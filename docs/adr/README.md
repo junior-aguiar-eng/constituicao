@@ -18,3 +18,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0012](0012-leis-que-regulamentam-a-constituicao.md) | Leis que regulamentam a Constituição, em lista fechada | Proposto | 2026-12-25 |
 | [0013](0013-trilhas-por-edital.md) | Trilhas por edital com dicionário revisado e conferência do aluno | Proposto | 2026-12-25 |
 | [0014](0014-essenciais-e-situacao-do-precedente.md) | Julgados essenciais e situação do precedente com trecho oficial | Proposto | 2026-12-26 |
+| [0015](0015-lacunas-simulado-e-redacao-anterior.md) | Lacunas com revisão, simulado sem IA nova e redação anterior | Proposto | 2026-12-26 |

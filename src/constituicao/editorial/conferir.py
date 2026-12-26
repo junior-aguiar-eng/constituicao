@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..db import caminho_banco_padrao, conectar
 from . import ROTULOS_SITUACAO, carregar_essenciais, carregar_situacoes
+from .redacoes import carregar_redacoes, texto_sem_rotulo
 
 
 def _sem_quebras(texto: str) -> str:
@@ -53,6 +54,18 @@ def listar_problemas(db: sqlite3.Connection) -> list[str]:
         ]
         if not any(evidencia['trecho'] in s for s in sinteses):
             problemas.append(f'{julgado}: trecho não encontrado em {evidencia["julgado"]}')
+    return problemas
+
+
+def listar_problemas_redacoes(db: sqlite3.Connection) -> list[str]:
+    """Dispositivo que saiu da base, ou que voltou a ter o texto guardado como anterior."""
+    textos = dict(db.execute('SELECT slug, texto FROM dispositivos'))
+    problemas = []
+    for slug, registros in carregar_redacoes()['dispositivos'].items():
+        if slug not in textos:
+            problemas.append(f'{slug}: dispositivo com redação anterior ausente da base')
+        elif texto_sem_rotulo(textos[slug]) == registros[-1]['texto']:
+            problemas.append(f'{slug}: redação anterior igual ao texto atual')
     return problemas
 
 
@@ -124,14 +137,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f'Banco SQLite não encontrado: {caminho}', file=sys.stderr)
         return 1
     with conectar(caminho, somente_leitura=True) as db:
-        problemas = listar_problemas(db)
+        problemas = listar_problemas(db) + listar_problemas_redacoes(db)
         for problema in problemas:
             print(problema, file=sys.stderr)
         if problemas:
             return 1
         if args.documento:
             Path(args.documento).write_text(gerar_documento(db), encoding='utf-8')
-    print('Essenciais e situações conferem com a base.')
+    print('Essenciais, situações e redações anteriores conferem com a base.')
     return 0
 
 
