@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 26/12/2026
-**Branch de referência:** `refactor/onda1-modelos-e-consultas` (sobre `main` `54049c7`, PR #64 integrado)
+**Branch de referência:** `refactor/onda2-rotas-flask` (sobre `main` `f6b1ecb`, PR #65 integrado)
 
 ## Concluído
 
@@ -562,6 +562,13 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **`src/constituicao/contas/modelos/`:** módulo monolítico de 1.660 linhas dividido em `constantes.py`, `conta.py`, `acervo.py`, `estudo.py` e `treino.py`, com `__init__.py` preservando 100% dos re-exports existentes.
 - **`src/constituicao/consultas/`:** módulo monolítico de 1.715 linhas dividido em `base.py`, `estrutura.py`, `timeline.py`, `busca.py` e `relacoes.py`, com `__init__.py` preservando 100% dos re-exports existentes.
 - **Sem alteração de comportamento, schema ou contrato público:** `ruff check`, `ruff format --check` e suíte completa `unittest` aprovados.
+
+## Modularização — Onda 2 (`contas/painel/` e `web_modulos/`, 26/12/2026)
+
+- **Branch:** `refactor/onda2-rotas-flask` sobre `main` `f6b1ecb`.
+- **`src/constituicao/contas/painel/` + `rotas_painel_conta.py` (1.998L → 75L):** rotas de `/conta*` e `/api/conta/*` divididas em `contexto.py`, `paginas.py`, `acervo.py`, `estudo.py` e `treino.py`, mantendo 100% dos endpoints Flask e re-exports.
+- **`src/constituicao/web_modulos/` + `web.py` (1.959L → 195L):** `criar_app` dividido em `contexto.py`, `seguranca.py` (CSP/HSTS/gzip/erros), `ssr.py`, `rotas_publicas.py`, `rotas_leitor.py` e `rotas_revisao.py`, preservando endpoints, headers e `mock.patch` de `sincronizar_se_configurado`.
+- **Sem alteração de comportamento, URLs ou contrato público:** `ruff check`, `ruff format --check` e suíte completa `unittest` aprovados.
 
 ## Próximo passo
 
