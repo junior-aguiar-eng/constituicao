@@ -1,7 +1,7 @@
 # Dicionário de temas da S23, para revisão
 
-Gerado a partir de `src/constituicao/editais/temas.json`. O vínculo entre tema e dispositivo é escolha editorial e
-depende de revisão humana. Para corrigir, basta dizer o tema e o artigo certo.
+Gerado a partir de `src/constituicao/editais/temas.json`. O vínculo entre tema e dispositivo é escolha editorial,
+aprovada pelo responsável do projeto em 25/12/2026. Para corrigir, basta dizer o tema e o artigo certo.
 
 ## Temas com dispositivo
 

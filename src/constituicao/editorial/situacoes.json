@@ -1,0 +1,648 @@
+{
+  "proposto_em": "2026-12-26",
+  "responsavel": "responsável do projeto",
+  "aprovado_em": null,
+  "situacoes": [
+    {
+      "julgado": "are-964246-rg",
+      "tipo": "superado",
+      "nota": "O STF passou a exigir o trânsito em julgado para o início do cumprimento da pena.",
+      "evidencia": {
+        "julgado": "adc-43-adc-44-e-adc-54",
+        "trecho": "a condicionar o início do cumprimento da pena ao trânsito em julgado da sentença penal condenatória"
+      },
+      "inferida": true
+    },
+    {
+      "julgado": "re-389808",
+      "tipo": "superado",
+      "nota": "O Plenário passou a admitir que o Fisco acesse dados bancários sem ordem judicial, nos termos da LC 105/2001.",
+      "evidencia": {
+        "julgado": "re-601314",
+        "trecho": "O art. 6º da Lei Complementar 105/2001 não ofende o direito ao sigilo bancário"
+      },
+      "inferida": true
+    },
+    {
+      "julgado": "sumula-690",
+      "tipo": "superado",
+      "nota": "O habeas corpus contra ato de turma recursal passou para o tribunal de justiça ou o tribunal regional federal.",
+      "evidencia": {
+        "julgado": "hc-86834",
+        "trecho": "incumbe a cada qual, conforme o caso, julgar os habeas impetrados contra ato que tenham praticado"
+      },
+      "inferida": true
+    },
+    {
+      "julgado": "sumula-727",
+      "tipo": "superado",
+      "nota": "A exigência de repercussão geral mudou o tratamento do agravo.",
+      "evidencia": {
+        "julgado": "rcl-9540-agr",
+        "trecho": "O entendimento da Súmula do STF 727 restou superado"
+      }
+    },
+    {
+      "julgado": "rcl-2138",
+      "tipo": "superado",
+      "nota": "Agentes políticos, exceto o Presidente da República, respondem por improbidade e por crime de responsabilidade.",
+      "evidencia": {
+        "julgado": "pet-3240-agr",
+        "trecho": "encontram-se sujeitos a um duplo regime sancionatório"
+      },
+      "dispositivos": [
+        "art-37-par-4"
+      ],
+      "inferida": true
+    },
+    {
+      "julgado": "sumula-618",
+      "tipo": "superado_em_parte",
+      "nota": "O percentual legal de 6% ao ano foi declarado constitucional.",
+      "evidencia": {
+        "julgado": "adi-2332",
+        "trecho": "É constitucional o percentual de juros compensatórios de 6% (seis por cento) ao ano"
+      },
+      "inferida": true
+    },
+    {
+      "julgado": "adi-1851",
+      "tipo": "superado_em_parte",
+      "nota": "O contribuinte recebe a diferença quando a base real da operação é menor que a presumida.",
+      "evidencia": {
+        "julgado": "re-593849",
+        "trecho": "Altera-se parcialmente o precedente firmado na ADI 1.851"
+      }
+    },
+    {
+      "julgado": "ap-606-qo",
+      "tipo": "superado_em_parte",
+      "nota": "Nos crimes funcionais, o foro permanece depois do fim do cargo, mesmo sem instrução encerrada.",
+      "evidencia": {
+        "julgado": "hc-232627-ed",
+        "trecho": "a competência dos tribunais para julgamento de crimes funcionais prevalece mesmo após a cessação das funções públicas"
+      },
+      "inferida": true
+    },
+    {
+      "julgado": "re-1366243-ed",
+      "tipo": "superado_em_parte",
+      "nota": "A tese do Tema 1.234 teve o item 3.4 alterado e ganhou os itens 3.5 e 6.2.",
+      "evidencia": {
+        "julgado": "re-1366243-ref",
+        "trecho": "Alteração dos itens 3.4 e acréscimo dos itens 3.5 e 6.2 às teses do Tema 1.234"
+      }
+    },
+    {
+      "julgado": "pet-3388",
+      "tipo": "alcance_limitado",
+      "nota": "A decisão vale para a Terra Indígena Raposa Serra do Sol e não vincula outros processos.",
+      "evidencia": {
+        "julgado": "pet-3388-ed",
+        "trecho": "A decisão proferida em ação popular é desprovida de força vinculante, em sentido técnico"
+      }
+    },
+    {
+      "julgado": "sumula-691",
+      "tipo": "alcance_limitado",
+      "nota": "O STF admite exceção à súmula conforme o caso.",
+      "evidencia": {
+        "julgado": "hc-85185",
+        "trecho": "com atenuação do alcance do enunciado da súmula"
+      }
+    },
+    {
+      "julgado": "sumula-343",
+      "tipo": "alcance_limitado",
+      "nota": "A súmula não impede a rescisória em matéria constitucional. O RE 590.809 mantém a aplicação quando a decisão seguia o entendimento do STF na época.",
+      "evidencia": {
+        "julgado": "re-328812-ed",
+        "trecho": "Ação rescisória. Matéria constitucional. Inaplicabilidade da Súmula 343/STF"
+      }
+    },
+    {
+      "julgado": "sumula-267",
+      "tipo": "alcance_limitado",
+      "nota": "O STF admite o mandado de segurança quando o ato puder causar dano irreparável.",
+      "evidencia": {
+        "julgado": "ms-22623-agr",
+        "trecho": "abrandando a rigidez da Súmula 267"
+      }
+    },
+    {
+      "julgado": "are-709212",
+      "tipo": "muda_entendimento",
+      "nota": "O prazo para cobrar o FGTS deixou de ser de trinta anos e passou a cinco.",
+      "evidencia": {
+        "julgado": "are-709212",
+        "trecho": "Superação de entendimento anterior sobre prescrição trintenária"
+      }
+    },
+    {
+      "julgado": "re-159180",
+      "tipo": "muda_entendimento",
+      "nota": "Supera a Súmula 584.",
+      "evidencia": {
+        "julgado": "re-159180",
+        "trecho": "Superado o entendimento enunciado no verbete nº 584 da Súmula do Supremo"
+      }
+    },
+    {
+      "julgado": "re-285093-agr-ed-edv-agr",
+      "tipo": "muda_entendimento",
+      "nota": "Cancela a Súmula 599.",
+      "evidencia": {
+        "julgado": "re-285093-agr-ed-edv-agr",
+        "trecho": "não subsiste, sendo cancelado, o Verbete 599 da Súmula do Supremo"
+      }
+    },
+    {
+      "julgado": "re-456679",
+      "tipo": "muda_entendimento",
+      "nota": "Supera a Súmula 3.",
+      "evidencia": {
+        "julgado": "re-456679",
+        "trecho": "ficou superada a tese da Súmula 3/STF"
+      }
+    },
+    {
+      "julgado": "ms-24764-red-do-ac-min-gilmar-mendes",
+      "tipo": "muda_entendimento",
+      "nota": "Afasta o entendimento do MS 23.054 e do MS 23.857 sobre invasão de área pequena.",
+      "evidencia": {
+        "julgado": "ms-24764-red-do-ac-min-gilmar-mendes",
+        "trecho": "Superação da jurisprudência do STF firmada no MS 23.054/PB"
+      }
+    },
+    {
+      "julgado": "ext-855",
+      "tipo": "muda_entendimento",
+      "nota": "A extradição passa a depender do compromisso de trocar a prisão perpétua por pena temporária.",
+      "evidencia": {
+        "julgado": "ext-855",
+        "trecho": "Revisão da jurisprudência do STF, em obediência à Declaração Constitucional de Direitos"
+      },
+      "dispositivos": [
+        "art-5-al-b-93"
+      ]
+    },
+    {
+      "julgado": "adi-3153-agr",
+      "tipo": "muda_entendimento",
+      "nota": "Admite que associação de associações proponha ADI.",
+      "evidencia": {
+        "julgado": "adi-3153-agr",
+        "trecho": "altera o Supremo Tribunal sua jurisprudência"
+      }
+    },
+    {
+      "julgado": "hc-82959",
+      "tipo": "muda_entendimento",
+      "nota": "Afasta o regime integralmente fechado para crimes hediondos.",
+      "evidencia": {
+        "julgado": "hc-82959",
+        "trecho": "Nova inteligência do princípio da individualização da pena, em evolução jurisprudencial"
+      }
+    },
+    {
+      "julgado": "hc-86879",
+      "tipo": "muda_entendimento",
+      "nota": "Exige descrever a conduta de cada acusado nos crimes societários.",
+      "evidencia": {
+        "julgado": "hc-86879",
+        "trecho": "Mudança de orientação jurisprudencial"
+      }
+    },
+    {
+      "julgado": "mi-708",
+      "tipo": "muda_entendimento",
+      "nota": "O mandado de injunção passa a aplicar regra provisória ao caso.",
+      "evidencia": {
+        "julgado": "mi-708",
+        "trecho": "Sinais de evolução da garantia fundamental do mandado de injunção na jurisprudência do STF"
+      }
+    },
+    {
+      "julgado": "ap-606-qo",
+      "tipo": "muda_entendimento",
+      "nota": "Muda o efeito da renúncia do parlamentar sobre o foro.",
+      "evidencia": {
+        "julgado": "ap-606-qo",
+        "trecho": "Superação da jurisprudência anterior"
+      }
+    },
+    {
+      "julgado": "re-149478-agr",
+      "tipo": "muda_entendimento",
+      "nota": "Dispensa juntar a decisão plenária quando o acórdão tem motivação própria.",
+      "evidencia": {
+        "julgado": "re-149478-agr",
+        "trecho": "Revisão da jurisprudência em contrário"
+      }
+    },
+    {
+      "julgado": "re-593849",
+      "tipo": "muda_entendimento",
+      "nota": "Altera em parte a ADI 1.851.",
+      "evidencia": {
+        "julgado": "re-593849",
+        "trecho": "Altera-se parcialmente o precedente firmado na ADI 1.851"
+      }
+    },
+    {
+      "julgado": "adi-6757",
+      "tipo": "muda_entendimento",
+      "nota": "Cancela o Tema 964.",
+      "evidencia": {
+        "julgado": "adi-6757",
+        "trecho": "Cancelamento do Tema 964/RG"
+      }
+    },
+    {
+      "julgado": "adi-2212",
+      "tipo": "muda_entendimento",
+      "nota": "A reclamação deixa de ser exclusiva do STF.",
+      "evidencia": {
+        "julgado": "adi-2480",
+        "trecho": "alterou o entendimento – firmado em período anterior à ordem constitucional vigente"
+      }
+    },
+    {
+      "julgado": "adi-1240",
+      "tipo": "modulado",
+      "nota": "A inconstitucionalidade vale só dali em diante.",
+      "evidencia": {
+        "julgado": "adi-1240",
+        "trecho": "Declaração de inconstitucionalidade com efeitos ex nunc"
+      }
+    },
+    {
+      "julgado": "adi-2663",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da publicação da ata do julgamento.",
+      "evidencia": {
+        "julgado": "adi-2663",
+        "trecho": "conferindo à decisão efeitos ex nunc, a partir da publicação da ata deste julgamento"
+      }
+    },
+    {
+      "julgado": "adi-2797-ed",
+      "tipo": "modulado",
+      "nota": "Preserva os atos praticados até 15 de setembro de 2005.",
+      "evidencia": {
+        "julgado": "adi-2797-ed",
+        "trecho": "Preservação dos atos processuais praticados até 15 de setembro de 2005"
+      }
+    },
+    {
+      "julgado": "adi-3106",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir de 14 de abril de 2010, conforme os embargos de declaração.",
+      "evidencia": {
+        "julgado": "adi-3106-ed",
+        "trecho": "fixando como marco temporal de início da sua vigência a data de conclusão daquele julgamento (14 de abril de 2010)"
+      }
+    },
+    {
+      "julgado": "adi-3106-ed",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir de 14 de abril de 2010.",
+      "evidencia": {
+        "julgado": "adi-3106-ed",
+        "trecho": "fixando como marco temporal de início da sua vigência a data de conclusão daquele julgamento (14 de abril de 2010)"
+      }
+    },
+    {
+      "julgado": "adi-3615",
+      "tipo": "modulado",
+      "nota": "A inconstitucionalidade vale só dali em diante.",
+      "evidencia": {
+        "julgado": "adi-3615",
+        "trecho": "com a aplicação de efeitos ex nunc, nos termos do art. 27 da Lei 9.868/1999"
+      }
+    },
+    {
+      "julgado": "adi-3791",
+      "tipo": "modulado",
+      "nota": "Protege os valores recebidos de boa-fé.",
+      "evidencia": {
+        "julgado": "adi-3791",
+        "trecho": "atribui-se à declaração de inconstitucionalidade efeitos prospectivos (ex nunc)"
+      }
+    },
+    {
+      "julgado": "adi-3819",
+      "tipo": "modulado",
+      "nota": "Os efeitos foram modulados. A síntese não traz o marco.",
+      "evidencia": {
+        "julgado": "adi-3819",
+        "trecho": "Modulação dos efeitos."
+      }
+    },
+    {
+      "julgado": "adi-4425",
+      "tipo": "modulado",
+      "nota": "O marco inicial é 25 de março de 2015, com regras de transição para os precatórios.",
+      "evidencia": {
+        "julgado": "adi-4425-qo",
+        "trecho": "fixando como marco inicial a data de conclusão do julgamento da presente questão de ordem (25-3-2015)"
+      },
+      "dispositivos": [
+        "art-100-par-12"
+      ]
+    },
+    {
+      "julgado": "adi-4425",
+      "tipo": "modulado",
+      "nota": "O regime especial de precatórios foi mantido por cinco exercícios, a contar de 1º de janeiro de 2016.",
+      "evidencia": {
+        "julgado": "adi-4425-qo",
+        "trecho": "para manter a vigência do regime especial de pagamento de precatórios instituído pela EC 62/2009 por cinco exercícios financeiros a contar de 1º de janeiro de 2016"
+      },
+      "dispositivos": [
+        "art-100-par-15",
+        "adct-art-97",
+        "adct-art-97-inc-ii"
+      ]
+    },
+    {
+      "julgado": "adi-4900",
+      "tipo": "modulado",
+      "nota": "Os embargos deram efeitos só dali em diante.",
+      "evidencia": {
+        "julgado": "adi-4900-ed",
+        "trecho": "com atribuição de eficácia ex nunc ao julgado"
+      }
+    },
+    {
+      "julgado": "adi-4900-ed",
+      "tipo": "modulado",
+      "nota": "Efeitos só dali em diante.",
+      "evidencia": {
+        "julgado": "adi-4900-ed",
+        "trecho": "com atribuição de eficácia ex nunc ao julgado"
+      }
+    },
+    {
+      "julgado": "adi-5090",
+      "tipo": "modulado",
+      "nota": "Vale para saldos existentes e depósitos futuros, sem recompor perdas passadas.",
+      "evidencia": {
+        "julgado": "adi-5090",
+        "trecho": "Modulação dos efeitos da presente decisão para que produza apenas efeitos prospectivos"
+      }
+    },
+    {
+      "julgado": "adi-5681",
+      "tipo": "modulado",
+      "nota": "Os efeitos foram modulados. A síntese não traz o marco.",
+      "evidencia": {
+        "julgado": "adi-5681",
+        "trecho": "Modulação dos efeitos do julgado"
+      }
+    },
+    {
+      "julgado": "adi-6757",
+      "tipo": "modulado",
+      "nota": "Tribunais tiveram 12 meses para se adaptar.",
+      "evidencia": {
+        "julgado": "adi-6757",
+        "trecho": "com a concessão do prazo de 12 meses, contados da publicação da ata deste julgamento"
+      }
+    },
+    {
+      "julgado": "re-851108",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da publicação do acórdão, com ressalva de ações pendentes.",
+      "evidencia": {
+        "julgado": "adi-6818",
+        "trecho": "tenha eficácia a partir da publicação do acórdão do julgamento do RE 851.108/SP"
+      }
+    },
+    {
+      "julgado": "adi-6818",
+      "tipo": "modulado",
+      "nota": "Segue o marco do RE 851.108, com ressalva de ações pendentes.",
+      "evidencia": {
+        "julgado": "adi-6818",
+        "trecho": "tenha eficácia a partir da publicação do acórdão do julgamento do RE 851.108/SP"
+      }
+    },
+    {
+      "julgado": "adi-7816",
+      "tipo": "modulado",
+      "nota": "Efeitos modulados para preservar o fundo de combate à pobreza.",
+      "evidencia": {
+        "julgado": "adi-7816",
+        "trecho": "É necessária a modulação dos efeitos da decisão, nos termos do art. 27 da Lei 9.868/99"
+      }
+    },
+    {
+      "julgado": "ar-2876-qo",
+      "tipo": "modulado",
+      "nota": "A nova interpretação do CPC vale só dali em diante.",
+      "evidencia": {
+        "julgado": "ar-2876-qo",
+        "trecho": "devem ser interpretados conforme à Constituição, com efeitos ex nunc"
+      }
+    },
+    {
+      "julgado": "are-1042075",
+      "tipo": "modulado",
+      "nota": "Efeitos só dali em diante, com ressalva de pedidos já feitos pela defesa.",
+      "evidencia": {
+        "julgado": "are-1042075",
+        "trecho": "só produzirão efeitos prospectivos, ressalvados os pedidos eventualmente formulados pelas defesas"
+      }
+    },
+    {
+      "julgado": "are-959620",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da publicação da ata do julgamento.",
+      "evidencia": {
+        "julgado": "are-959620",
+        "trecho": "A presente decisão tem efeitos prospectivos a partir da publicação da ata do julgamento"
+      }
+    },
+    {
+      "julgado": "ms-26604",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da resposta do TSE à Consulta 1.398/2007.",
+      "evidencia": {
+        "julgado": "ms-26604",
+        "trecho": "com modulação dos efeitos dessa decisão para que se produzam eles a partir da data da resposta do TSE à Consulta 1.398/2007"
+      }
+    },
+    {
+      "julgado": "re-1037396",
+      "tipo": "modulado",
+      "nota": "Efeitos só dali em diante, com ressalva da coisa julgada.",
+      "evidencia": {
+        "julgado": "re-1037396",
+        "trecho": "ficam modulados os efeitos da presente decisão, que somente se aplicará prospectivamente"
+      }
+    },
+    {
+      "julgado": "re-1072485",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da publicação da ata, com ressalva do que já foi pago e não contestado.",
+      "evidencia": {
+        "julgado": "re-1072485-ed",
+        "trecho": "atribuir efeitos ex nunc ao acórdão de mérito, a contar da publicação de sua ata de julgamento"
+      }
+    },
+    {
+      "julgado": "re-1072485-ed",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da publicação da ata do julgamento de mérito.",
+      "evidencia": {
+        "julgado": "re-1072485-ed",
+        "trecho": "atribuir efeitos ex nunc ao acórdão de mérito, a contar da publicação de sua ata de julgamento"
+      }
+    },
+    {
+      "julgado": "re-1276977-agr",
+      "tipo": "modulado",
+      "nota": "O segurado não devolve o que recebeu por decisão judicial até 5 de abril de 2024.",
+      "evidencia": {
+        "julgado": "re-1276977-agr",
+        "trecho": "a irrepetibilidade dos valores percebidos pelos segurados em virtude de decisões judiciais"
+      }
+    },
+    {
+      "julgado": "re-1366243-ref",
+      "tipo": "modulado",
+      "nota": "O item 6.2 vale para ações ajuizadas depois de 22 de outubro de 2025.",
+      "evidencia": {
+        "julgado": "re-1366243-ref",
+        "trecho": "aplicando-se a modificação de competência jurisdicional apenas aos feitos ajuizados após esta data"
+      }
+    },
+    {
+      "julgado": "re-1426271",
+      "tipo": "modulado",
+      "nota": "Em 2022, protege quem ajuizou ação até 29 de novembro de 2023 e deixou de recolher.",
+      "evidencia": {
+        "julgado": "re-1426271",
+        "trecho": "não se admite a exigência do DIFAL em relação aos contribuintes que tenham ajuizado ação judicial questionando a cobrança até a data de julgamento da ADI 7066 (29/11/2023)"
+      }
+    },
+    {
+      "julgado": "re-381367-ed-e-re-827833-ed",
+      "tipo": "modulado",
+      "nota": "Preserva a desaposentação reconhecida por decisão transitada em julgado.",
+      "evidencia": {
+        "julgado": "re-381367-ed-e-re-827833-ed",
+        "trecho": "de forma a preservar a desaposentação aos segurados que tiveram o direito reconhecido por decisão judicial transitada em julgado"
+      }
+    },
+    {
+      "julgado": "re-442683",
+      "tipo": "modulado",
+      "nota": "A inconstitucionalidade vale só dali em diante, por boa-fé e segurança jurídica.",
+      "evidencia": {
+        "julgado": "re-442683",
+        "trecho": "inconstitucionalidade: efeito ex nunc"
+      }
+    },
+    {
+      "julgado": "re-500171",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da Súmula Vinculante 12, com ressalva de quem já tinha ação.",
+      "evidencia": {
+        "julgado": "re-500171-ed",
+        "trecho": "a partir da edição da Súmula Vinculante 12, ressalvado o direito daqueles que já haviam ajuizado ações"
+      }
+    },
+    {
+      "julgado": "re-500171-ed",
+      "tipo": "modulado",
+      "nota": "Efeitos a partir da Súmula Vinculante 12, com ressalva de quem já tinha ação.",
+      "evidencia": {
+        "julgado": "re-500171-ed",
+        "trecho": "a partir da edição da Súmula Vinculante 12, ressalvado o direito daqueles que já haviam ajuizado ações"
+      }
+    },
+    {
+      "julgado": "re-560626",
+      "tipo": "modulado",
+      "nota": "Mantém os recolhimentos feitos e não contestados até o julgamento.",
+      "evidencia": {
+        "julgado": "re-560626",
+        "trecho": "São legítimos os recolhimentos efetuados nos prazos previstos nos arts. 45 e 46 da Lei 8.212/1991 e não impugnados antes da data de conclusão deste julgamento"
+      }
+    },
+    {
+      "julgado": "re-586453",
+      "tipo": "modulado",
+      "nota": "Limita os efeitos aos processos com sentença de mérito até o julgamento.",
+      "evidencia": {
+        "julgado": "re-586453",
+        "trecho": "sejam limitados aos processos nos quais já haja sentença de mérito até o presente momento"
+      }
+    },
+    {
+      "julgado": "re-574706",
+      "tipo": "modulado",
+      "nota": "O STF fixou marco temporal para a tese. Este trecho confirma a modulação, sem trazer a data.",
+      "evidencia": {
+        "julgado": "re-1489562-rg",
+        "trecho": "modulação temporal dos efeitos da tese de repercussão geral fixada no julgamento do RE 574.706 (Tema 69/RG)"
+      }
+    },
+    {
+      "julgado": "re-593849",
+      "tipo": "modulado",
+      "nota": "Vale para litígios futuros e para os pendentes sob repercussão geral.",
+      "evidencia": {
+        "julgado": "re-593849",
+        "trecho": "orientam apenas os litígios judiciais futuros e os pendentes submetidos à sistemática da repercussão geral"
+      }
+    },
+    {
+      "julgado": "re-600885",
+      "tipo": "modulado",
+      "nota": "A validade dos limites de idade foi prorrogada até 31 de dezembro de 2012.",
+      "evidencia": {
+        "julgado": "re-600885-ed",
+        "trecho": "Prorrogação da modulação dos efeitos da declaração de não recepção até 31-12-2012"
+      }
+    },
+    {
+      "julgado": "re-600885-ed",
+      "tipo": "modulado",
+      "nota": "Prorroga o prazo até 31 de dezembro de 2012.",
+      "evidencia": {
+        "julgado": "re-600885-ed",
+        "trecho": "Prorrogação da modulação dos efeitos da declaração de não recepção até 31-12-2012"
+      }
+    },
+    {
+      "julgado": "re-638115",
+      "tipo": "modulado",
+      "nota": "Mantém o pagamento a quem já recebia os quintos em 18 de dezembro de 2019.",
+      "evidencia": {
+        "julgado": "re-1393330-agr",
+        "trecho": "visou assegurar a manutenção do pagamento da parcela exclusivamente aos servidores que, na data do julgamento dos segundos embargos de declaração (18/12/2019), já a percebiam"
+      }
+    },
+    {
+      "julgado": "re-872676",
+      "tipo": "modulado",
+      "nota": "Preserva os projetos aprovados até a publicação da ata.",
+      "evidencia": {
+        "julgado": "re-872676",
+        "trecho": "atribuindo-se a ela eficácia ex nunc, para que somente produza efeito a partir da data de publicação da ata deste julgamento"
+      }
+    },
+    {
+      "julgado": "adc-42-ed-adc-42-ed-terceiros-adi-4901-ed-terceiros-adi-4902-ed-segundos-e-adi-4903-ed-segundos",
+      "tipo": "modulado",
+      "nota": "Preserva os serviços e contratos de gestão de resíduos em curso.",
+      "evidencia": {
+        "julgado": "adc-42-ed-adc-42-ed-terceiros-adi-4901-ed-terceiros-adi-4902-ed-segundos-e-adi-4903-ed-segundos",
+        "trecho": "reclama modulação prospectiva à declaração de inconstitucionalidade relativa ao artigo 3º, VIII, b, do Código Florestal"
+      }
+    }
+  ]
+}

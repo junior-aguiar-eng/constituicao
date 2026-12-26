@@ -121,6 +121,9 @@
           <article class="indice-card">
             <header class="indice-card-topo">
               <span class="badge-cat{{ ' vinc' if t.vinculante else '' }}">{{ t.tema_rg }}{% if t.situacao_rg and '(' not in t.tema_rg %} · {{ t.situacao_rg }}{% endif %}</span>
+              {% for s in t.situacoes %}
+              <span class="badge-cat situacao {{ s.tipo }}" title="{{ s.nota }}">{{ s.rotulo }}</span>
+              {% endfor %}
               <span class="tl-card-data">{{ [t.titulo, t.julgamento, t.relator] | select | join(' · ') }}</span>
             </header>
             <p class="tl-sintese">{{ t.sintese }}</p>

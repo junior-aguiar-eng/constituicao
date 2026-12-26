@@ -475,18 +475,34 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Medição:** cinco editais, 500 assuntos, 75% com artigo na CF; acerto, limites e meta em
   [MEDICAO.md](s23/MEDICAO.md).
 - **Dicionário:** 242 temas em `src/constituicao/editais/temas.json`, sem IA
-  ([ADR-0013](adr/0013-trilhas-por-edital.md)). Aguarda revisão humana em [DICIONARIO.md](s23/DICIONARIO.md).
+  ([ADR-0013](adr/0013-trilhas-por-edital.md)). Aprovado pelo responsável do projeto
+  em 25/12/2026 ([DICIONARIO.md](s23/DICIONARIO.md)).
 - **Conta:** aba Trilhas por edital, com colar, conferir, corrigir, salvar e revisar. A trilha com a prova mais próxima
   entra no plano de hoje, na conta e na capa. Fica no Firestore, com exportação e exclusão LGPD.
 - **Limites:** 1 trilha no Gratuito e 10 no Pro.
 - **Fora desta entrega:** envio de PDF e sugestão por IA.
 - **Validação:** `tests/test_trilhas_s23.py` e `tests/validar_trilhas.py`, este no CI. Safari, iPhone e leitor de tela
   reais não foram testados.
+- **Publicação:** integrada pelo PR 56 e publicada em 25/12/2026 (execução 51885378359). Falta criar uma trilha com
+  login real no site.
+
+## S25 — Avanço didático, primeira parte (26/12/2026)
+
+- **Divisão:** S25.1 e S25.2 nesta entrega; S25.3 e S25.4 na seguinte.
+- **Essenciais:** 179 escolhas em 23 dispositivos. A mesa abre nelas, com o motivo no cartão.
+- **Situação do precedente:** 69 registros, cada um com trecho literal de acórdão da base. Seis superações vêm do
+  contraste entre textos, e o aviso diz isso ao aluno.
+- **Dados:** JSON em `src/constituicao/editorial/`, sem mudança de schema
+  ([ADR-0014](adr/0014-essenciais-e-situacao-do-precedente.md)). Aguarda aprovação humana em
+  [CONFERENCIA_ESSENCIAIS.md](s25/CONFERENCIA_ESSENCIAIS.md); a data entra em `aprovado_em`.
+- **Validação:** `tests/test_essenciais_s25.py` e `tests/validar_essenciais.py`, este no CI. Os trechos foram conferidos
+  contra a base completa, que não vai para o Git.
 
 ## Próximo passo
 
-- **S23:** revisar o dicionário, integrar e publicar. Depois, S25, quando autorizada.
-- **S21 e S23:** testar em iPhone real.
+- **S25:** aprovar as listas, integrar e publicar. Depois, lacunas com revisão, simulado e redação anterior. O simulado
+  não pode usar precedente superado como resposta certa.
+- **S21, S23 e S25:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).
 - **Validações operacionais:** testar login interativo com Google no navegador e configurar `CONSTITUICAO_ALERTAS_SMTP_*` se desejar disparo de e-mails de alertas pós-`/revisao`.
