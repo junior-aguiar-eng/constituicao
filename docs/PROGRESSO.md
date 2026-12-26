@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 26/12/2026
-**Branch de referência:** `refactor/onda2-rotas-flask` (sobre `main` `f6b1ecb`, PR #65 integrado)
+**Branch de referência:** `refactor/onda3-frontend-css-js` (sobre `main` `7790487`, PR #66 integrado)
 
 ## Concluído
 
@@ -569,6 +569,13 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **`src/constituicao/contas/painel/` + `rotas_painel_conta.py` (1.998L → 75L):** rotas de `/conta*` e `/api/conta/*` divididas em `contexto.py`, `paginas.py`, `acervo.py`, `estudo.py` e `treino.py`, mantendo 100% dos endpoints Flask e re-exports.
 - **`src/constituicao/web_modulos/` + `web.py` (1.959L → 195L):** `criar_app` dividido em `contexto.py`, `seguranca.py` (CSP/HSTS/gzip/erros), `ssr.py`, `rotas_publicas.py`, `rotas_leitor.py` e `rotas_revisao.py`, preservando endpoints, headers e `mock.patch` de `sincronizar_se_configurado`.
 - **Sem alteração de comportamento, URLs ou contrato público:** `ruff check`, `ruff format --check` e suíte completa `unittest` aprovados.
+
+## Modularização — Onda 3 (`static/css/` e `static/js/`, 26/12/2026)
+
+- **Branch:** `refactor/onda3-frontend-css-js` sobre `main` `7790487`.
+- **`src/constituicao/static/css/` (`app.css` 4.492L → 1.137L):** folha monolítica fatiada em 6 folhas temáticas na ordem exata da cascata (`app.css`, `conta_admin.css`, `estudo.css`, `treino_ia.css`, `mesa_trilhas.css` e `questoes_cronograma.css`), incluídas via `templates/_estilos.html` com cache-busting SHA-256 individual.
+- **`src/constituicao/static/js/` (`app.js` 1.445L → 597L):** extraídos `leitor_timeline.js` (770L, renderização da linha do tempo + menu "Mais") e `leitor_busca.js` (150L, busca global FTS5/híbrida), carregados com `defer` em `inicio.html` e `leitor.html`.
+- **Sem alteração visual ou de contrato:** `node --check`, `ruff`, `unittest` e validação Playwright em 1440, 768 e 360 px aprovados.
 
 ## Próximo passo
 
