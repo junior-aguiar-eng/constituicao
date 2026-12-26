@@ -3,7 +3,7 @@
 **Data de aprovação:** 13/12/2026
 **Nome do projeto:** **Constituição e o Supremo**
 **Natureza:** Projeto independente de estudo da Constituição Federal de 1988 com linhas do tempo jurisprudenciais do STF por dispositivo (artigo, parágrafo, inciso e alínea), construído sobre dados públicos oficiais do Supremo Tribunal Federal.
-**Ampliação de 25/12/2026:** oito leis que regulamentam diretamente a Constituição, em lista fechada, exibidas apenas a partir do dispositivo que disciplinam ([ADR-0012](adr/0012-leis-que-regulamentam-a-constituicao.md)).
+**Ampliação de 25/12/2026:** oito leis que regulamentam diretamente a Constituição, em lista fechada, exibidas apenas a partir do dispositivo que disciplinam ([ADR-0012](adr/0012-leis-que-regulamentam-a-constituicao.md)). O conteúdo programático de edital entra como texto do próprio aluno, para montar trilha privada, e não como fonte do site ([ADR-0013](adr/0013-trilhas-por-edital.md)).
 
 > **Nota de transparência editorial:** A interface e a documentação pública devem informar de forma clara que o projeto é uma iniciativa independente de organização e estudo baseada em dados públicos oficiais do STF, sem vínculo institucional com o Tribunal.
 

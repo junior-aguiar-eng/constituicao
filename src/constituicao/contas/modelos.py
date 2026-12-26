@@ -42,6 +42,8 @@ LIMITE_ITENS_CADERNO_GRATUITO = 20
 LIMITE_CADERNOS_PRO = 30
 LIMITE_ITENS_CADERNO_PRO = 500
 LIMITE_TITULO_CADERNO = 80
+LIMITE_TRILHAS_EDITAL_GRATUITO = 1
+LIMITE_TRILHAS_EDITAL_PRO = 10
 
 COTA_IA_GRATUITO_PADRAO = 5
 COTA_IA_PRO_PADRAO = 150
@@ -192,6 +194,7 @@ class DireitosPlano:
     limite_cadernos: int = LIMITE_CADERNOS_GRATUITO
     limite_itens_caderno: int = LIMITE_ITENS_CADERNO_GRATUITO
     pode_clonar_trilhas: bool = False
+    limite_trilhas_edital: int = LIMITE_TRILHAS_EDITAL_GRATUITO
     cota_treino_mensal: int = COTA_TREINO_GRATUITO_PADRAO
     cota_panorama_mensal: int = COTA_PANORAMA_GRATUITO_PADRAO
     cota_flashcards_mensal: int = COTA_FLASHCARDS_GRATUITO_PADRAO
@@ -261,6 +264,7 @@ def calcular_direitos_plano(
             limite_cadernos=LIMITE_CADERNOS_PRO,
             limite_itens_caderno=LIMITE_ITENS_CADERNO_PRO,
             pode_clonar_trilhas=True,
+            limite_trilhas_edital=LIMITE_TRILHAS_EDITAL_PRO,
             cota_treino_mensal=(
                 COTA_TREINO_B2B_PADRAO if usuario.plano == 'b2b' else COTA_TREINO_PRO_PADRAO
             ),
@@ -292,6 +296,7 @@ def calcular_direitos_plano(
         limite_cadernos=LIMITE_CADERNOS_GRATUITO,
         limite_itens_caderno=LIMITE_ITENS_CADERNO_GRATUITO,
         pode_clonar_trilhas=False,
+        limite_trilhas_edital=LIMITE_TRILHAS_EDITAL_GRATUITO,
         cota_treino_mensal=COTA_TREINO_GRATUITO_PADRAO,
         cota_panorama_mensal=COTA_PANORAMA_GRATUITO_PADRAO,
         cota_flashcards_mensal=COTA_FLASHCARDS_GRATUITO_PADRAO,
@@ -582,6 +587,60 @@ class Caderno:
             id=str(dados['id']),
             titulo=str(dados['titulo']),
             itens=itens,
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+            atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
+        )
+
+
+@dataclasses.dataclass(slots=True)
+class TrilhaEdital:
+    """Trilha criada do conteúdo programático de um edital (S23, ADR-0013).
+
+    Em `itens`, cada assunto guarda os dispositivos já conferidos pelo estudante.
+    """
+
+    id: str
+    titulo: str
+    data_prova: str = ''
+    itens: list[dict[str, Any]] = dataclasses.field(default_factory=list)
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        self.id = self.id.strip()
+        self.titulo = ' '.join(self.titulo.split())[:LIMITE_TITULO_CADERNO]
+        self.data_prova = self.data_prova.strip()
+        if not self.id:
+            raise ValueError('Trilha exige id válido.')
+        if not self.titulo:
+            raise ValueError('Dê um nome à trilha.')
+        if self.data_prova:
+            try:
+                self.data_prova = dt.date.fromisoformat(self.data_prova).isoformat()
+            except ValueError as exc:
+                raise ValueError('Data da prova inválida.') from exc
+
+    def slugs(self) -> list[str]:
+        """Dispositivos da trilha, sem repetição, na ordem do edital."""
+        return list(
+            dict.fromkeys(
+                slug
+                for item in self.itens
+                for assunto in item['assuntos']
+                for slug in assunto['dispositivos']
+            )
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> TrilhaEdital:
+        return cls(
+            id=str(dados['id']),
+            titulo=str(dados['titulo']),
+            data_prova=str(dados.get('data_prova') or ''),
+            itens=list(dados.get('itens') or []),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
             atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
         )
