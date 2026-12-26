@@ -117,6 +117,10 @@
         definirRevelada(btn, false);
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
+          if (treino.aberto()) {
+            treino.irPara(btn);
+            return;
+          }
           const revelar = btn.dataset.revelada !== 'true';
           definirRevelada(btn, revelar);
           atualizarContador();
@@ -141,6 +145,7 @@
 
   function desativarModoLacunas() {
     if (!ativo) return;
+    treino.fechar();
     const lacunas = leitor.querySelectorAll('button.cf-lacuna');
     const pais = new Set();
     for (const btn of lacunas) {
@@ -159,6 +164,253 @@
     barra.hidden = true;
     anunciar('');
   }
+
+  // Resposta digitada ou autoavaliada, uma lacuna por vez (S25). Quando todas as lacunas de um
+  // dispositivo têm resposta, o resultado vai para a conta e entra na revisão espaçada.
+  const treino = (() => {
+    const id = (nome) => document.getElementById(nome);
+    const painel = id('painel-lacuna');
+    const btnResponder = id('btn-lacunas-responder');
+    const titulo = id('painel-lacuna-titulo');
+    const form = id('painel-lacuna-form');
+    const campo = id('painel-lacuna-campo');
+    const correcao = id('painel-lacuna-correcao');
+    const resultado = id('painel-lacuna-resultado');
+    const acoes = id('painel-lacuna-acoes');
+    const placar = id('painel-lacuna-placar');
+    // ?lacunas=<slug> retoma a revisão nesse dispositivo; ?lacunas=inicio só abre o treino.
+    const pedido = new URLSearchParams(window.location.search).get('lacunas');
+    const blocoFila = pedido
+      ? leitor.querySelector(`.cf-bloco[data-dispositivo-slug="${CSS.escape(pedido)}"]`)
+      : null;
+    let atual = null;
+    let sessao = null;
+
+    const PALAVRAS = {
+      um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8,
+      nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15,
+      dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40,
+      cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100,
+      duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300, quatrocentos: 400,
+      quatrocentas: 400, quinhentos: 500, quinhentas: 500,
+    };
+
+    // "Trinta (30) dias", "30 dias" e "trinta dias" contam como a mesma resposta.
+    function normalizar(texto) {
+      const limpo = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/(\d+)\s*\([^)]*\)/g, '$1').replace(/%/g, ' por cento ').replace(/[-.;:()"]/g, ' ')
+        .split(/\s+/).filter(Boolean);
+      const saida = [];
+      for (let i = 0; i < limpo.length; i += 1) {
+        const valor = PALAVRAS[limpo[i]];
+        if (!valor) {
+          saida.push(limpo[i]);
+          continue;
+        }
+        let soma = valor;
+        while (limpo[i + 1] === 'e' && PALAVRAS[limpo[i + 2]] < 100 && soma % 10 === 0) {
+          soma += PALAVRAS[limpo[i + 2]];
+          i += 2;
+        }
+        saida.push(String(soma));
+      }
+      return saida.join(' ');
+    }
+
+    const lacunasDe = (bloco) => [...bloco.querySelectorAll('button.cf-lacuna')]
+      .filter((b) => b.closest('.cf-bloco') === bloco);
+    const visivel = (b) => b.getClientRects().length > 0;
+
+    function botao(texto, acao, principal) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn-acao-discreta${principal ? ' btn-principal' : ''}`;
+      b.textContent = texto;
+      b.addEventListener('click', acao);
+      return b;
+    }
+
+    function irPara(btn) {
+      if (atual) atual.classList.remove('atual');
+      atual = btn;
+      btn.classList.add('atual');
+      definirRevelada(btn, false);
+      atualizarContador();
+      const bloco = btn.closest('.cf-bloco');
+      const grupo = lacunasDe(bloco);
+      titulo.textContent = `${bloco.dataset.rotuloCompleto}: lacuna ${grupo.indexOf(btn) + 1} de ${grupo.length}`;
+      form.hidden = false;
+      correcao.hidden = true;
+      campo.value = '';
+      placar.textContent = '';
+      bloco.scrollIntoView({ block: 'center' });
+      campo.focus({ preventScroll: true });
+    }
+
+    function proxima() {
+      const todas = [...leitor.querySelectorAll('button.cf-lacuna')].filter(visivel);
+      const depois = todas.slice(todas.indexOf(atual) + 1);
+      const alvo = depois.find((b) => !b.dataset.resposta);
+      if (alvo) irPara(alvo);
+      else {
+        const fim = 'Não há mais lacunas adiante nesta seção.';
+        resultado.textContent = fim;
+        correcao.dataset.status = 'neutro';
+        acoes.replaceChildren(botao('Voltar ao início', () => irPara(todas[0]), true), botao('Fechar', fecharComFoco));
+        anunciar(fim);
+        acoes.firstChild.focus({ preventScroll: true });
+      }
+    }
+
+    function mostrarCorrecao(texto, situacao, botoes) {
+      definirRevelada(atual, true);
+      atualizarContador();
+      form.hidden = true;
+      correcao.hidden = false;
+      correcao.dataset.status = situacao;
+      resultado.textContent = texto;
+      acoes.replaceChildren(...botoes);
+      anunciar(texto);
+      acoes.firstChild.focus({ preventScroll: true });
+    }
+
+    // Devolve true quando fechou o dispositivo: o resultado fica na tela até a pessoa seguir.
+    function pontuar(acertou) {
+      const bloco = atual.closest('.cf-bloco');
+      const grupo = lacunasDe(bloco);
+      atual.dataset.resposta = acertou ? 'certa' : 'errada';
+      if (!grupo.every((b) => b.dataset.resposta)) return false;
+      concluir(bloco, grupo);
+      return true;
+    }
+
+    function avaliar(acertou) {
+      if (!pontuar(acertou)) {
+        proxima();
+        return;
+      }
+      acoes.replaceChildren(btnProxima());
+      acoes.firstChild.focus({ preventScroll: true });
+    }
+
+    const btnProxima = () => botao('Próxima lacuna', proxima, true);
+
+    function conferir() {
+      const termo = atual.textContent;
+      if (normalizar(campo.value) === normalizar(termo)) {
+        mostrarCorrecao(`Certo: ${termo}.`, 'acerto', [btnProxima()]);
+        pontuar(true);
+        return;
+      }
+      // Só depois de ver o texto a pessoa sabe se a diferença era de forma ou de conteúdo.
+      mostrarCorrecao(`Você escreveu “${campo.value.trim()}”. O texto diz “${termo}”.`, 'erro', [
+        botao('Errei', () => avaliar(false), true),
+        botao('Disse o mesmo', () => avaliar(true)),
+      ]);
+    }
+
+    function mostrar() {
+      mostrarCorrecao(`O termo é “${atual.textContent}”. Você lembrava?`, 'neutro', [
+        botao('Lembrava', () => avaliar(true), true),
+        botao('Não lembrava', () => avaliar(false)),
+      ]);
+    }
+
+    async function obterSessao() {
+      if (sessao) return sessao;
+      const resp = await fetch('/api/conta/me', { credentials: 'same-origin' });
+      sessao = resp.ok ? await resp.json() : { autenticado: false };
+      return sessao;
+    }
+
+    async function concluir(bloco, grupo) {
+      const acertos = grupo.filter((b) => b.dataset.resposta === 'certa').length;
+      const parcial = `${bloco.dataset.rotuloCompleto}: ${acertos} de ${grupo.length} ${grupo.length === 1 ? 'certa' : 'certas'}.`;
+      grupo.forEach((b) => delete b.dataset.resposta);
+      placar.textContent = parcial;
+      if (document.getElementById('cf-arvore')?.dataset.contas !== '1') return;
+      try {
+        const s = await obterSessao();
+        if (!s.autenticado) {
+          placar.textContent = `${parcial} Entre na sua conta para guardar os acertos e agendar a revisão.`;
+          return;
+        }
+        const resp = await fetch(`/api/conta/lacunas/${encodeURIComponent(bloco.dataset.dispositivoSlug)}`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': s.csrf_token || '' },
+          body: JSON.stringify({ total: grupo.length, acertos, fila: Boolean(blocoFila) }),
+        });
+        if (!resp.ok) throw new Error('falha');
+        const dados = await resp.json();
+        const [, mes, dia] = dados.proxima_revisao_em.split('-');
+        placar.textContent = `${parcial} Guardado. Próxima revisão em ${dia}/${mes}.`;
+        if (blocoFila) seguirFila(dados);
+      } catch {
+        placar.textContent = `${parcial} Não foi possível guardar. Responda de novo mais tarde.`;
+      }
+    }
+
+    function seguirFila({ proximo, pendentes }) {
+      const link = document.createElement('a');
+      link.className = 'btn-acao-discreta btn-principal';
+      link.href = proximo
+        ? `/titulo/${encodeURIComponent(proximo.secao_id)}?lacunas=${encodeURIComponent(proximo.slug)}`
+        : '/conta/lacunas';
+      link.textContent = proximo ? `Próximo da revisão: ${proximo.rotulo} (${pendentes})` : 'Revisão de hoje concluída';
+      acoes.replaceChildren(link);
+      link.focus();
+    }
+
+    function abrir(inicial) {
+      const todas = [...leitor.querySelectorAll('button.cf-lacuna')].filter(visivel);
+      const topo = barra.getBoundingClientRect().bottom;
+      const alvo = inicial || todas.find((b) => b.getBoundingClientRect().top > Math.max(topo, 0)) || todas[0];
+      if (!alvo) return;
+      painel.hidden = false;
+      document.body.classList.add('com-painel-lacuna');
+      btnResponder.setAttribute('aria-expanded', 'true');
+      irPara(alvo);
+    }
+
+    function fechar() {
+      if (painel.hidden) return;
+      painel.hidden = true;
+      document.body.classList.remove('com-painel-lacuna');
+      btnResponder.setAttribute('aria-expanded', 'false');
+      if (atual) atual.classList.remove('atual');
+      atual = null;
+    }
+
+    function fecharComFoco() {
+      const volta = atual;
+      fechar();
+      (volta || btnResponder).focus({ preventScroll: true });
+    }
+
+    btnResponder.addEventListener('click', () => (painel.hidden ? abrir() : fechar()));
+    id('painel-lacuna-fechar').addEventListener('click', fecharComFoco);
+    id('painel-lacuna-mostrar').addEventListener('click', mostrar);
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (campo.value.trim()) conferir();
+      else campo.focus();
+    });
+    painel.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') fecharComFoco();
+    });
+
+    return {
+      aberto: () => !painel.hidden,
+      irPara,
+      fechar,
+      retomarFila() {
+        if (!pedido) return;
+        ativarModoLacunas();
+        abrir(blocoFila ? lacunasDe(blocoFila)[0] : undefined);
+      },
+    };
+  })();
 
   btnToggle.addEventListener('click', () => {
     if (ativo) desativarModoLacunas();
@@ -179,6 +431,7 @@
     btnReiniciar.addEventListener('click', () => {
       leitor.querySelectorAll('button.cf-lacuna').forEach((btn) => {
         definirRevelada(btn, false);
+        delete btn.dataset.resposta;
       });
       atualizarContador();
       anunciar('Todos os termos foram ocultados');
@@ -207,4 +460,6 @@
       else ativarModoLacunas();
     }
   });
+
+  treino.retomarFila();
 })();

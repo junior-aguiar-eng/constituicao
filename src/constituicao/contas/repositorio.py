@@ -27,6 +27,7 @@ from .modelos import (
     RegistroEstudoDiario,
     ReporteQuestaoIA,
     ResumoUsoIA,
+    RevisaoLacunas,
     SessaoTutorIA,
     TrilhaEdital,
     Usuario,
@@ -222,6 +223,7 @@ class RepositorioContas(Protocol):
     ) -> ResumoUsoIA: ...
 
     def obter_cache_ia_generico(self, colecao: str, chave_cache: str) -> CacheGenericoIA | None: ...
+    def listar_resumo_cache_ia(self, colecao: str) -> list[tuple[str, str, str]]: ...
     def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None: ...
     def invalidar_cache_ia_generico(self, colecao: str, chave_cache: str) -> None: ...
 
@@ -246,6 +248,13 @@ class RepositorioContas(Protocol):
     ) -> list[FlashcardEstudo]: ...
     def atualizar_flashcard(self, uid: str, card: FlashcardEstudo) -> FlashcardEstudo: ...
     def remover_flashcard(self, uid: str, card_id: str) -> None: ...
+
+    def listar_revisoes_lacunas(
+        self, uid: str, *, ate: str | None = None
+    ) -> list[RevisaoLacunas]: ...
+    def obter_revisao_lacunas(self, uid: str, slug: str) -> RevisaoLacunas | None: ...
+    def salvar_revisao_lacunas(self, uid: str, revisao: RevisaoLacunas) -> RevisaoLacunas: ...
+    def remover_revisao_lacunas(self, uid: str, slug: str) -> None: ...
 
     def registrar_geracao_ia_global(
         self,
@@ -344,6 +353,7 @@ class RepositorioMemoria:
         self._estudados: dict[str, dict[str, Estudado]] = {}
         self._cadernos: dict[str, dict[str, Caderno]] = {}
         self._trilhas_edital: dict[str, dict[str, TrilhaEdital]] = {}
+        self._lacunas: dict[str, dict[str, RevisaoLacunas]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
@@ -417,6 +427,7 @@ class RepositorioMemoria:
             self._estudados.pop(uid, None)
             self._cadernos.pop(uid, None)
             self._trilhas_edital.pop(uid, None)
+            self._lacunas.pop(uid, None)
             self._estudo_diario.pop(uid, None)
             self._erros_treino.pop(uid, None)
             self._flashcards.pop(uid, None)
@@ -995,6 +1006,15 @@ class RepositorioMemoria:
             item = self._cache_ia_generico.get((colecao, chave_cache))
             return copy.deepcopy(item) if item else None
 
+    def listar_resumo_cache_ia(self, colecao: str) -> list[tuple[str, str, str]]:
+        """Chave, hash da fonte e versão do template de cada item, sem o conteúdo."""
+        with self._lock:
+            return [
+                (chave, item.hash_fonte, item.versao_template)
+                for (nome, chave), item in self._cache_ia_generico.items()
+                if nome == colecao
+            ]
+
     def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None:
         with self._lock:
             self._cache_ia_generico[(colecao, item.chave_cache)] = copy.deepcopy(item)
@@ -1036,7 +1056,34 @@ class RepositorioMemoria:
             return {
                 'flashcards': sum(1 for c in cards if c.proxima_revisao_em <= hoje_iso),
                 'erros': sum(1 for e in erros if e.devido_em(hoje_iso)),
+                'lacunas': sum(
+                    1
+                    for r in self._lacunas.get(uid, {}).values()
+                    if r.proxima_revisao_em <= hoje_iso
+                ),
             }
+
+    def listar_revisoes_lacunas(self, uid: str, *, ate: str | None = None) -> list[RevisaoLacunas]:
+        with self._lock:
+            itens = [
+                copy.deepcopy(r)
+                for r in self._lacunas.get(uid, {}).values()
+                if ate is None or r.proxima_revisao_em <= ate
+            ]
+        return sorted(itens, key=lambda r: (r.proxima_revisao_em, r.criado_em))
+
+    def obter_revisao_lacunas(self, uid: str, slug: str) -> RevisaoLacunas | None:
+        with self._lock:
+            return copy.deepcopy(self._lacunas.get(uid, {}).get(slug))
+
+    def salvar_revisao_lacunas(self, uid: str, revisao: RevisaoLacunas) -> RevisaoLacunas:
+        with self._lock:
+            self._lacunas.setdefault(uid, {})[revisao.dispositivo_slug] = copy.deepcopy(revisao)
+        return revisao
+
+    def remover_revisao_lacunas(self, uid: str, slug: str) -> None:
+        with self._lock:
+            self._lacunas.get(uid, {}).pop(slug, None)
 
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
         with self._lock:

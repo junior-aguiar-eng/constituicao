@@ -75,6 +75,8 @@ JS_CONTRASTE = """() => {
     if (!nos.currentNode.textContent.trim() || vistos.has(e)) continue;
     vistos.add(e);
     if (e.closest('script, style, :disabled, [aria-hidden="true"]')) continue;
+    // Termo oculto de propósito no Modo Lacunas
+    if (e.matches('.cf-lacuna[data-revelada="false"]')) continue;
     if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const fundo = fundoDe(e);
     if (!fundo) continue;

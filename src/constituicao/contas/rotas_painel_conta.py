@@ -32,7 +32,10 @@ from ..consultas import (
     resolver_chaves_julgados_ia,
     slugs_do_artigo,
 )
+from ..ia.schema_treino import ROTULO_BANCA
+from ..ia.servico_simulado import QUANTIDADES_SIMULADO, IndiceSimulado, registrar_rotas_simulado
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
+from .lacunas import registrar_rotas_lacunas
 from .modelos import (
     COR_MARCACAO_PADRAO,
     LIMITE_CARACTERES_NOTA,
@@ -153,6 +156,8 @@ def registrar_rotas_painel_conta(
         )
         return ident, usuario, direitos, repo
 
+    indice_simulado = IndiceSimulado(db_path)
+
     def _erro_requer_pro(recurso: str) -> tuple[Response, int]:
         return (
             jsonify(
@@ -201,6 +206,7 @@ def registrar_rotas_painel_conta(
         )
         erros_treino = lista('erros_treino', repo.listar_erros_treino, aba == 'erros')
         flashcards = lista('flashcards', repo.listar_flashcards, aba == 'flashcards')
+        lacunas = lista('lacunas', repo.listar_revisoes_lacunas, aba == 'lacunas')
         totais['discursivas'] = repo.contar_itens(usuario.uid, 'discursivas')
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
@@ -227,8 +233,10 @@ def registrar_rotas_painel_conta(
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
         )
-        secoes = listar_secoes(caminho_banco=db_path()) if aba == 'estudados' else []
-        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path()) if secoes else {}
+        secoes = listar_secoes(caminho_banco=db_path()) if aba in ('estudados', 'simulado') else []
+        artigos_por_secao = (
+            obter_artigos_slugs_por_secao(caminho_banco=db_path()) if aba == 'estudados' else {}
+        )
         estudados_por_secao: dict[str, set[str]] = {}
         for est in estudados:
             estudados_por_secao.setdefault(est.secao_id, set()).add(est.dispositivo_slug)
@@ -333,6 +341,10 @@ def registrar_rotas_painel_conta(
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
                 flashcards=flashcards,
+                lacunas=lacunas,
+                simulado_disponivel=indice_simulado.contagem(repo) if aba == 'simulado' else {},
+                quantidades_simulado=QUANTIDADES_SIMULADO,
+                rotulos_banca=ROTULO_BANCA,
                 flashcards_pendentes=flashcards_pendentes,
                 fila_hoje=fila_hoje,
                 hoje_iso=hoje_iso,
@@ -359,6 +371,11 @@ def registrar_rotas_painel_conta(
     registrar_rotas_trilhas_edital(
         app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path
     )
+
+    registrar_rotas_simulado(
+        app, indice=indice_simulado, carregar_contexto=_carregar_contexto_autenticado
+    )
+    registrar_rotas_lacunas(app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path)
 
     # --- Páginas HTML do painel /conta ---
 
@@ -406,6 +423,18 @@ def registrar_rotas_painel_conta(
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
             'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+        )
+
+    @app.get('/conta/simulado')
+    def pagina_conta_simulado() -> Response:
+        return _renderizar_aba_conta(
+            'simulado', '/conta/simulado', 'Simulado por título e banca · Minha conta'
+        )
+
+    @app.get('/conta/lacunas')
+    def pagina_conta_lacunas() -> Response:
+        return _renderizar_aba_conta(
+            'lacunas', '/conta/lacunas', 'Lacunas para revisar · Minha conta'
         )
 
     @app.get('/conta/discursivas')
@@ -692,6 +721,7 @@ def registrar_rotas_painel_conta(
                 ),
                 'erros': int(fila.get('erros', 0)),
                 'flashcards': int(fila.get('flashcards', 0)),
+                'lacunas': int(fila.get('lacunas', 0)),
                 'minutos_hoje': int(ritmo['hoje']['minutos_estudados']),
                 'meta_minutos': int(ritmo['meta']['meta_diaria_minutos']),
                 'meta_atingida': bool(ritmo['hoje']['meta_atingida']),
@@ -1352,6 +1382,7 @@ def registrar_rotas_painel_conta(
             'trilhas_edital': [t.to_dict() for t in repo.listar_trilhas_edital(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
+            'lacunas': [r.to_dict() for r in repo.listar_revisoes_lacunas(usuario.uid)],
             'sessoes_tutor': [
                 s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=None)
             ],

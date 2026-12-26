@@ -517,6 +517,17 @@
     });
   });
 
+  document.querySelectorAll('[data-remover-lacunas]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await apiJson(`/api/conta/lacunas/${encodeURIComponent(btn.dataset.removerLacunas)}`, 'DELETE');
+        window.location.reload();
+      } catch (err) {
+        mostrarErro(err.message);
+      }
+    });
+  });
+
   const formGerarDisc = document.getElementById('form-gerar-discursiva');
   if (formGerarDisc) {
     const campo = formGerarDisc.elements.dispositivo_id;

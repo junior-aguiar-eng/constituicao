@@ -498,10 +498,20 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Validação:** `tests/test_essenciais_s25.py` e `tests/validar_essenciais.py`, este no CI. Os trechos foram conferidos
   contra a base completa, que não vai para o Git.
 
+## S25 — Avanço didático, segunda parte (26/12/2026)
+
+- **Lacunas:** resposta digitada ou autoavaliada, acertos guardados e revisão espaçada, com fila em `/conta/lacunas` e no
+  plano de hoje.
+- **Simulado:** por título e banca em `/conta/simulado`, só com questões já geradas. Cada um consome um treino da cota.
+- **Redação anterior e atual:** 620 mudanças em 524 dispositivos na aba Relações. Aprovação dos textos pendente
+  ([CONFERENCIA_REDACOES.md](s25/CONFERENCIA_REDACOES.md)).
+- **Decisão:** [ADR-0015](adr/0015-lacunas-simulado-e-redacao-anterior.md). Sem mudança de schema e sem gasto de IA.
+- **Validação:** `tests/test_{lacunas,simulado,redacoes}_s25.py` e `tests/validar_{lacunas,simulado,redacoes}.py`, estes
+  no CI. Safari, iPhone e leitor de tela reais não foram testados.
+
 ## Próximo passo
 
-- **S25:** integrar e publicar a primeira parte. Depois, lacunas com revisão, simulado e redação anterior. O simulado
-  não pode usar precedente superado como resposta certa.
+- **S25:** publicar a primeira parte (PR 57, integrado). Aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.
 - **S21, S23 e S25:** testar em iPhone real.
 - **P5 (SEO/Indexação):** enviar `https://constituicaoeosupremo.com.br/sitemap.xml` (novamente completo após a revisão da ADR-0006) ao Google Search Console e acompanhar indexação.
 - **Lançamento comercial (Stripe live):** quando autorizado, atualizar `STRIPE_SECRET_KEY` (modo live) no Secret Manager e vinculá-lo ao Cloud Run, confirmar o webhook de produção `https://constituicaoeosupremo.com.br/api/billing/webhook` e validar uma assinatura real ponta a ponta (cartão + Pix).

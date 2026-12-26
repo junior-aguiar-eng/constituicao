@@ -1,0 +1,4159 @@
+{
+ "capturado_em": "2026-12-26",
+ "responsavel": "responsável do projeto",
+ "aprovado_em": null,
+ "fontes": {
+  "principal": "https://normas.leg.br/?urn=urn:lex:br:federal:constituicao:1988-10-05;1988",
+  "segunda": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+ },
+ "dispositivos": {
+  "art-6": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 26/2000",
+    "texto": "São direitos sociais a educação, a saúde, o trabalho, o lazer, a segurança, a previdência social, a proteção à maternidade e à infância, a assistência aos desamparados, na forma desta Constituição."
+   },
+   {
+    "origem": "EC 26/2000",
+    "ate": "EC 64/2010",
+    "texto": "São direitos sociais a educação, a saúde, o trabalho, a moradia, o lazer, a segurança, a previdência social, a proteção à maternidade e à infância, a assistência aos desamparados, na forma desta Constituição."
+   },
+   {
+    "origem": "EC 64/2010",
+    "ate": "EC 90/2015",
+    "texto": "São direitos sociais a educação, a saúde, a alimentação, o trabalho, a moradia, o lazer, a segurança, a previdência social, a proteção à maternidade e à infância, a assistência aos desamparados, na forma desta Constituição."
+   }
+  ],
+  "art-7-inc-xii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "salário-família para os seus dependentes;"
+   }
+  ],
+  "art-7-inc-xiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 141/2026",
+    "texto": "duração do trabalho normal não superior a oito horas diárias e quarenta e quatro semanais, facultada a compensação de horários e a redução da jornada, mediante acordo ou convenção coletiva de trabalho;"
+   }
+  ],
+  "art-7-inc-xxv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 53/2006",
+    "texto": "assistência gratuita aos filhos e dependentes desde o nascimento até seis anos de idade em creches e pré-escolas;"
+   }
+  ],
+  "art-7-inc-xxix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "ação, quanto a créditos resultantes das relações de trabalho, com prazo prescricional de:"
+   }
+  ],
+  "art-7-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "cinco anos para o trabalhador urbano, até o limite de dois anos após a extinção do contrato;"
+   }
+  ],
+  "art-7-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "até dois anos após a extinção do contrato, para o trabalhador rural;"
+   }
+  ],
+  "art-7-inc-xxxiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "proibição de trabalho noturno, perigoso ou insalubre aos menores de dezoito e de qualquer trabalho a menores de quatorze anos, salvo na condição de aprendiz;"
+   }
+  ],
+  "art-7-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 72/2013",
+    "texto": "São assegurados à categoria dos trabalhadores domésticos os direitos previstos nos incisos IV, VI, VIII, XV, XVII, XVIII, XIX, XXI e XXIV, bem como a sua integração à previdência social."
+   }
+  ],
+  "art-12-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 3/1994",
+    "texto": "os nascidos no estrangeiro, de pai brasileiro ou mãe brasileira, desde que sejam registrados em repartição brasileira competente, ou venham a residir na República Federativa do Brasil antes da maioridade e, alcançada esta, optem em qualquer tempo pela nacionalidade brasileira;"
+   },
+   {
+    "origem": "ECR 3/1994",
+    "ate": "EC 54/2007",
+    "texto": "os nascidos no estrangeiro, de pai brasileiro ou de mãe brasileira, desde que venham a residir na República Federativa do Brasil e optem, em qualquer tempo, pela nacionalidade brasileira;"
+   }
+  ],
+  "art-12-al-b-196": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 3/1994",
+    "texto": "os estrangeiros de qualquer nacionalidade residentes na República Federativa do Brasil há mais de trinta anos ininterruptos e sem condenação penal, desde que requeiram a nacionalidade brasileira."
+   }
+  ],
+  "art-12-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 3/1994",
+    "texto": "Aos portugueses com residência permanente no País, se houver reciprocidade em favor dos brasileiros, serão atribuídos os direitos inerentes ao brasileiro nato, salvo os casos previstos nesta Constituição."
+   }
+  ],
+  "art-12-inc-i-208": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 131/2023",
+    "texto": "tiver cancelada sua naturalização, por sentença judicial, em virtude de atividade nociva ao interesse nacional;"
+   }
+  ],
+  "art-12-inc-ii-209": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 3/1994",
+    "texto": "adquirir outra nacionalidade por naturalização voluntária."
+   },
+   {
+    "origem": "ECR 3/1994",
+    "ate": "EC 131/2023",
+    "texto": "adquirir outra nacionalidade, salvo nos casos:"
+   }
+  ],
+  "art-12-al-a-210": [
+   {
+    "origem": "ECR 3/1994",
+    "ate": "EC 131/2023",
+    "texto": "de reconhecimento de nacionalidade originária pela lei estrangeira;"
+   }
+  ],
+  "art-12-al-b-211": [
+   {
+    "origem": "ECR 3/1994",
+    "ate": "EC 131/2023",
+    "texto": "de imposição de naturalização, pela norma estrangeira, ao brasileiro residente em Estado estrangeiro, como condição para permanência em seu território ou para o exercício de direitos civis."
+   }
+  ],
+  "art-14-par-5": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 16/1997",
+    "texto": "São inelegíveis para os mesmos cargos, no período subseqüente, o Presidente da República, os Governadores de Estado e do Distrito Federal, os Prefeitos e quem os houver sucedido ou substituído nos seis meses anteriores ao pleito."
+   }
+  ],
+  "art-14-par-9": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 4/1994",
+    "texto": "Lei complementar estabelecerá outros casos de inelegibilidade e os prazos de sua cessação, a fim de proteger a normalidade e legitimidade das eleições contra a influência do poder econômico ou o abuso do exercício de função, cargo ou emprego na administração direta ou indireta."
+   }
+  ],
+  "art-16": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 4/1993",
+    "texto": "A lei que alterar o processo eleitoral só entrará em vigor um ano após sua promulgação."
+   }
+  ],
+  "art-17-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 52/2006",
+    "texto": "É assegurada aos partidos políticos autonomia para definir sua estrutura interna, organização e funcionamento, devendo seus estatutos estabelecer normas de fidelidade e disciplina partidárias."
+   },
+   {
+    "origem": "EC 52/2006",
+    "ate": "EC 97/2017",
+    "texto": "É assegurada aos partidos políticos autonomia para definir sua estrutura interna, organização e funcionamento e para adotar os critérios de escolha e o regime de suas coligações eleitorais, sem obrigatoriedade de vinculação entre as candidaturas em âmbito nacional, estadual, distrital ou municipal, devendo seus estatutos estabelecer normas de disciplina e fidelidade partidária."
+   }
+  ],
+  "art-17-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 97/2017",
+    "texto": "Os partidos políticos têm direito a recursos do fundo partidário e acesso gratuito ao rádio e à televisão, na forma da lei."
+   }
+  ],
+  "art-18-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 15/1996",
+    "texto": "A criação, a incorporação, a fusão e o desmembramento de Municípios preservarão a continuidade e a unidade histórico-cultural do ambiente urbano, far-se-ão por lei estadual, obedecidos os requisitos previstos em lei complementar estadual, e dependerão de consulta prévia, mediante plebiscito, às populações diretamente interessadas."
+   }
+  ],
+  "art-20-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 46/2005",
+    "texto": "as ilhas fluviais e lacustres nas zonas limítrofes com outros países; as praias marítimas; as ilhas oceânicas e as costeiras, excluídas, destas, as áreas referidas no art. 26, II;"
+   }
+  ],
+  "art-20-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 102/2019",
+    "texto": "É assegurada, nos termos da lei, aos Estados, ao Distrito Federal e aos Municípios, bem como a órgãos da administração direta da União, participação no resultado da exploração de petróleo ou gás natural, de recursos hídricos para fins de geração de energia elétrica e de outros recursos minerais no respectivo território, plataforma continental, mar territorial ou zona econômica exclusiva, ou compensação financeira por essa exploração."
+   }
+  ],
+  "art-21-inc-xi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 8/1995",
+    "texto": "explorar, diretamente ou mediante concessão a empresas sob controle acionário estatal, os serviços telefônicos, telegráficos, de transmissão de dados e demais serviços públicos de telecomunicações, assegurada a prestação de serviços de informações por entidades de direito privado através da rede pública de telecomunicações explorada pela União;"
+   }
+  ],
+  "art-21-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 8/1995",
+    "texto": "os serviços de radiodifusão sonora, de sons e imagens e demais serviços de telecomunicações;"
+   }
+  ],
+  "art-21-inc-xiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 69/2012",
+    "texto": "organizar e manter o Poder Judiciário, o Ministério Público e a Defensoria Pública do Distrito Federal e dos Territórios;"
+   }
+  ],
+  "art-21-inc-xiv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "organizar e manter a polícia federal, a polícia rodoviária e a ferroviária federais, bem como a polícia civil, a polícia militar e o corpo de bombeiros militar do Distrito Federal e dos Territórios;"
+   },
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 104/2019",
+    "texto": "organizar e manter a polícia civil, a polícia militar e o corpo de bombeiros militar do Distrito Federal, bem como prestar assistência financeira ao Distrito Federal para a execução de serviços públicos, por meio de fundo próprio;"
+   }
+  ],
+  "art-21-inc-xxii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "executar os serviços de polícia marítima, aérea e de fronteira;"
+   }
+  ],
+  "art-21-al-b-322": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 49/2006",
+    "texto": "sob regime de concessão ou permissão, é autorizada a utilização de radioisótopos para a pesquisa e usos medicinais, agrícolas, industriais e atividades análogas;"
+   },
+   {
+    "origem": "EC 49/2006",
+    "ate": "EC 118/2022",
+    "texto": "sob regime de permissão, são autorizadas a comercialização e a utilização de radioisótopos para a pesquisa e usos médicos, agrícolas e industriais;"
+   }
+  ],
+  "art-21-al-c-323": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 49/2006",
+    "texto": "a responsabilidade civil por danos nucleares independe da existência de culpa;"
+   },
+   {
+    "origem": "EC 49/2006",
+    "ate": "EC 118/2022",
+    "texto": "sob regime de permissão, são autorizadas a produção, comercialização e utilização de radioisótopos de meia-vida igual ou inferior a duas horas;"
+   }
+  ],
+  "art-22-inc-xvii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 69/2012",
+    "texto": "organização judiciária, do Ministério Público e da Defensoria Pública do Distrito Federal e dos Territórios, bem como organização administrativa destes;"
+   }
+  ],
+  "art-22-inc-xxi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "normas gerais de organização, efetivos, material bélico, garantias, convocação e mobilização das polícias militares e corpos de bombeiros militares;"
+   }
+  ],
+  "art-22-inc-xxvii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "normas gerais de licitação e contratação, em todas as modalidades, para a administração pública, direta e indireta, incluídas as fundações instituídas e mantidas pelo poder público, nas diversas esferas de governo, e empresas sob seu controle;"
+   }
+  ],
+  "art-23-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "proporcionar os meios de acesso à cultura, à educação e à ciência;"
+   }
+  ],
+  "art-23-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 53/2006",
+    "texto": "Lei complementar fixará normas para a cooperação entre a União e os Estados, o Distrito Federal e os Municípios, tendo em vista o equilíbrio do desenvolvimento e do bem-estar em âmbito nacional."
+   }
+  ],
+  "art-24-inc-ix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "educação, cultura, ensino e desporto;"
+   }
+  ],
+  "art-25-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 5/1995",
+    "texto": "Cabe aos Estados explorar diretamente, ou mediante concessão a empresa estatal, com exclusividade de distribuição, os serviços locais de gás canalizado."
+   }
+  ],
+  "art-27-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 1/1992",
+    "texto": "A remuneração dos Deputados Estaduais será fixada em cada legislatura, para a subseqüente, pela Assembléia Legislativa, observado o que dispõem os arts. 150, II, 153, III, e 153, § 2º, I."
+   },
+   {
+    "origem": "EC 1/1992",
+    "ate": "EC 19/1998",
+    "texto": "A remuneração dos Deputados Estaduais será fixada em cada legislatura, para a subseqüente, pela Assembléia Legislativa, observado o que dispõem os arts. 150, II, 153, III, e 153, § 2º, I, na razão de, no máximo, setenta e cinco por cento daquela estabelecida, em espécie, para os Deputados Federais."
+   }
+  ],
+  "art-28": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 16/1997",
+    "texto": "A eleição do Governador e do Vice-Governador de Estado, para mandato de quatro anos, realizar-se-á noventa dias antes do término do mandato de seus antecessores, e a posse ocorrerá no dia 1º de janeiro do ano subseqüente, observado, quanto ao mais, o disposto no art. 77."
+   },
+   {
+    "origem": "EC 16/1997",
+    "ate": "EC 111/2021",
+    "texto": "A eleição do Governador e do Vice-Governador de Estado, para mandato de quatro anos, realizar-se-á no primeiro domingo de outubro, em primeiro turno, e no último domingo de outubro, em segundo turno, se houver, do ano anterior ao do término do mandato de seus antecessores, e a posse ocorrerá em primeiro de janeiro do ano subseqüente, observado, quanto ao mais, o disposto no art. 77."
+   }
+  ],
+  "art-29-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 16/1997",
+    "texto": "eleição do Prefeito e do Vice-Prefeito até noventa dias antes do término do mandato dos que devam suceder, aplicadas as regras do art. 77 no caso de Municípios com mais de duzentos mil eleitores;"
+   }
+  ],
+  "art-29-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 58/2009",
+    "texto": "número de Vereadores proporcional à população do Município, observados os seguintes limites:"
+   }
+  ],
+  "art-29-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 58/2009",
+    "texto": "mínimo de nove e máximo de vinte e um nos Municípios de até um milhão de habitantes;"
+   }
+  ],
+  "art-29-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 58/2009",
+    "texto": "mínimo de trinta e três e máximo de quarenta e um nos Municípios de mais de um milhão e menos de cinco milhões de habitantes;"
+   }
+  ],
+  "art-29-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 58/2009",
+    "texto": "mínimo de quarenta e dois e máximo de cinqüenta e cinco nos Municípios de mais de cinco milhões de habitantes;"
+   }
+  ],
+  "art-29-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "remuneração do Prefeito, do Vice-Prefeito e dos Vereadores fixada pela Câmara Municipal em cada legislatura, para a subseqüente, observado o que dispõem os arts. 37, XI, 150, II, 153, III, e 153, § 2º, I;"
+   }
+  ],
+  "art-29-a": [
+   {
+    "origem": "EC 25/2000",
+    "ate": "EC 109/2021",
+    "texto": "O total da despesa do Poder Legislativo Municipal, incluídos os subsídios dos Vereadores e excluídos os gastos com inativos, não poderá ultrapassar os seguintes percentuais, relativos ao somatório da receita tributária e das transferências previstas no § 5º do art. 153 e nos arts. 158 e 159, efetivamente realizado no exercício anterior:"
+   }
+  ],
+  "art-29-a-inc-i": [
+   {
+    "origem": "EC 25/2000",
+    "ate": "EC 58/2009",
+    "texto": "oito por cento para Municípios com população de até cem mil habitantes;"
+   }
+  ],
+  "art-29-a-inc-ii": [
+   {
+    "origem": "EC 25/2000",
+    "ate": "EC 58/2009",
+    "texto": "sete por cento para Municípios com população entre cem mil e um e trezentos mil habitantes;"
+   }
+  ],
+  "art-29-a-inc-iii": [
+   {
+    "origem": "EC 25/2000",
+    "ate": "EC 58/2009",
+    "texto": "seis por cento para Municípios com população entre trezentos mil e um e quinhentos mil habitantes;"
+   }
+  ],
+  "art-29-a-inc-iv": [
+   {
+    "origem": "EC 25/2000",
+    "ate": "EC 58/2009",
+    "texto": "cinco por cento para Municípios com população acima de quinhentos mil habitantes."
+   }
+  ],
+  "art-30-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 53/2006",
+    "texto": "manter, com a cooperação técnica e financeira da União e do Estado, programas de educação pré-escolar e de ensino fundamental;"
+   }
+  ],
+  "art-31-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 139/2026",
+    "texto": "O controle externo da Câmara Municipal será exercido com o auxílio dos Tribunais de Contas dos Estados ou do Município ou dos Conselhos ou Tribunais de Contas dos Municípios, onde houver."
+   }
+  ],
+  "art-32-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 104/2019",
+    "texto": "Lei federal disporá sobre a utilização, pelo Governo do Distrito Federal, das polícias civil e militar e do corpo de bombeiros militar."
+   }
+  ],
+  "art-34-al-e": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 29/2000",
+    "texto": "aplicação do mínimo exigido da receita resultante de impostos estaduais, compreendida a proveniente de transferências, na manutenção e desenvolvimento do ensino."
+   }
+  ],
+  "art-35-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 29/2000",
+    "texto": "não tiver sido aplicado o mínimo exigido da receita municipal na manutenção e desenvolvimento do ensino;"
+   }
+  ],
+  "art-36-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "de provimento, pelo Supremo Tribunal Federal, de representação do Procurador-Geral da República, na hipótese do art. 34, VII;"
+   }
+  ],
+  "art-36-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "de provimento, pelo Superior Tribunal de Justiça, de representação do Procurador-Geral da República, no caso de recusa à execução de lei federal."
+   }
+  ],
+  "art-37": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "A administração pública direta, indireta ou fundacional, de qualquer dos Poderes da União, dos Estados, do Distrito Federal e dos Municípios obedecerá aos princípios de legalidade, impessoalidade, moralidade, publicidade e, também, ao seguinte:"
+   }
+  ],
+  "art-37-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "os cargos, empregos e funções públicas são acessíveis aos brasileiros que preencham os requisitos estabelecidos em lei;"
+   }
+  ],
+  "art-37-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "a investidura em cargo ou emprego público depende de aprovação prévia em concurso público de provas ou de provas e títulos, ressalvadas as nomeações para cargo em comissão declarado em lei de livre nomeação e exoneração;"
+   }
+  ],
+  "art-37-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "os cargos em comissão e as funções de confiança serão exercidos, preferencialmente, por servidores ocupantes de cargo de carreira técnica ou profissional, nos casos e condições previstos em lei;"
+   }
+  ],
+  "art-37-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "o direito de greve será exercido nos termos e nos limites definidos em lei complementar;"
+   }
+  ],
+  "art-37-inc-x": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "a revisão geral da remuneração dos servidores públicos, sem distinção de índices entre servidores públicos civis e militares, far-se-á sempre na mesma data;"
+   }
+  ],
+  "art-37-inc-xi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "a lei fixará o limite máximo e a relação de valores entre a maior e a menor remuneração dos servidores públicos, observados, como limites máximos e no âmbito dos respectivos Poderes, os valores percebidos como remuneração, em espécie, a qualquer título, por membros do Congresso Nacional, Ministros de Estado e Ministros do Supremo Tribunal Federal e seus correspondentes nos Estados, no Distrito Federal e nos Territórios, e, nos Municípios, os valores percebidos como remuneração, em espécie, pelo Prefeito;"
+   },
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 41/2003",
+    "texto": "a remuneração e o subsídio dos ocupantes de cargos, funções e empregos públicos da administração direta, autárquica e fundacional, dos membros de qualquer dos Poderes da União, dos Estados, do Distrito Federal e dos Municípios, dos detentores de mandato eletivo e dos demais agentes políticos e os proventos, pensões ou outra espécie remuneratória, percebidos cumulativamente ou não, incluídas as vantagens pessoais ou de qualquer outra natureza, não poderão exceder o subsídio mensal, em espécie, dos Ministros do Supremo Tribunal Federal;"
+   }
+  ],
+  "art-37-inc-xiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "é vedada a vinculação ou equiparação de vencimentos, para o efeito de remuneração de pessoal do serviço público, ressalvado o disposto no inciso anterior e no art. 39, § 1º;"
+   }
+  ],
+  "art-37-inc-xiv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "os acréscimos pecuniários percebidos por servidor público não serão computados nem acumulados, para fins de concessão de acréscimos ulteriores, sob o mesmo título ou idêntico fundamento;"
+   }
+  ],
+  "art-37-inc-xv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "os vencimentos dos servidores públicos, civis e militares, são irredutíveis e a remuneração observará o que dispõem os arts. 37, XI, XII, 150, II, 153, III, e 153, § 2º, I;"
+   },
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 19/1998",
+    "texto": "os vencimentos dos servidores públicos são irredutíveis, e a remuneração observará o que dispõem os arts. 37, XI e XII, 150, II, 153, III e § 2º, I;"
+   }
+  ],
+  "art-37-inc-xvi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "é vedada a acumulação remunerada de cargos públicos, exceto, quando houver compatibilidade de horários:"
+   }
+  ],
+  "art-37-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 138/2025",
+    "texto": "a de um cargo de professor com outro técnico ou científico;"
+   }
+  ],
+  "art-37-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 34/2001",
+    "texto": "a de dois cargos privativos de médico;"
+   }
+  ],
+  "art-37-inc-xvii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "a proibição de acumular estende-se a empregos e funções e abrange autarquias, empresas públicas, sociedades de economia mista e fundações mantidas pelo poder público;"
+   }
+  ],
+  "art-37-inc-xix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "somente por lei específica poderão ser criadas empresa pública, sociedade de economia mista, autarquia ou fundação pública;"
+   }
+  ],
+  "art-37-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "As reclamações relativas à prestação de serviços públicos serão disciplinadas em lei."
+   }
+  ],
+  "art-37-par-11": [
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 135/2024",
+    "texto": "Não serão computadas, para efeito dos limites remuneratórios de que trata o inciso XI do caput deste artigo, as parcelas de caráter indenizatório previstas em lei."
+   }
+  ],
+  "art-38": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Ao servidor público em exercício de mandato eletivo aplicam-se as seguintes disposições:"
+   }
+  ],
+  "art-38-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "para efeito de benefício previdenciário, no caso de afastamento, os valores serão determinados como se no exercício estivesse."
+   }
+  ],
+  "art-39-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "A lei assegurará, aos servidores da administração direta, isonomia de vencimentos para cargos de atribuições iguais ou assemelhados do mesmo Poder ou entre servidores dos Poderes Executivo, Legislativo e Judiciário, ressalvadas as vantagens de caráter individual e as relativas à natureza ou ao local de trabalho."
+   }
+  ],
+  "art-39-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Aplica-se a esses servidores o disposto no art. 7º, IV, VI, VII, VIII, IX, XII, XIII, XV, XVI, XVII, XVIII, XIX, XX, XXII, XXIII e XXX."
+   }
+  ],
+  "art-40": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "O servidor será aposentado:"
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Aos servidores titulares de cargos efetivos da União, dos Estados, do Distrito Federal e dos Municípios, incluídas suas autarquias e fundações, é assegurado regime de previdência de caráter contributivo, observados critérios que preservem o equilíbrio financeiro e atuarial e o disposto neste artigo."
+   }
+  ],
+  "art-40-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Lei complementar poderá estabelecer exceções ao disposto no inciso III, a e c, no caso de exercício de atividades consideradas penosas, insalubres ou perigosas."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Os servidores abrangidos pelo regime de previdência de que trata este artigo serão aposentados, calculados os seus proventos a partir dos valores fixados na forma do § 3º:"
+   }
+  ],
+  "art-40-inc-i": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "por invalidez permanente, sendo os proventos proporcionais ao tempo de contribuição, exceto se decorrente de acidente em serviço, moléstia profissional ou doença grave, contagiosa ou incurável, especificadas em lei;"
+   },
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "por invalidez permanente, sendo os proventos proporcionais ao tempo de contribuição, exceto se decorrente de acidente em serviço, moléstia profissional ou doença grave, contagiosa ou incurável, na forma da lei;"
+   }
+  ],
+  "art-40-inc-ii": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 88/2015",
+    "texto": "compulsoriamente, aos setenta anos de idade, com proventos proporcionais ao tempo de contribuição;"
+   }
+  ],
+  "art-40-inc-iii": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "voluntariamente, desde que cumprido tempo mínimo de dez anos de efetivo exercício no serviço público e cinco anos no cargo efetivo em que se dará a aposentadoria, observadas as seguintes condições:"
+   }
+  ],
+  "art-40-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "A lei disporá sobre a aposentadoria em cargos ou empregos temporários."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Os proventos de aposentadoria e as pensões, por ocasião de sua concessão, não poderão exceder a remuneração do respectivo servidor, no cargo efetivo em que se deu a aposentadoria ou que serviu de referência para a concessão da pensão."
+   }
+  ],
+  "art-40-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "O tempo de serviço público federal, estadual ou municipal será computado integralmente para os efeitos de aposentadoria e de disponibilidade."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Os proventos de aposentadoria, por ocasião da sua concessão, serão calculados com base na remuneração do servidor no cargo efetivo em que se der a aposentadoria e, na forma da lei, corresponderão à totalidade da remuneração."
+   }
+  ],
+  "art-40-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Os proventos da aposentadoria serão revistos, na mesma proporção e na mesma data, sempre que se modificar a remuneração dos servidores em atividade, sendo também estendidos aos inativos quaisquer benefícios ou vantagens posteriormente concedidos aos servidores em atividade, inclusive quando decorrentes da transformação ou reclassificação do cargo ou função em que se deu a aposentadoria, na forma da lei."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 47/2005",
+    "texto": "É vedada a adoção de requisitos e critérios diferenciados para a concessão de aposentadoria aos abrangidos pelo regime de que trata este artigo, ressalvados os casos de atividades exercidas exclusivamente sob condições especiais que prejudiquem a saúde ou a integridade física, definidos em lei complementar."
+   },
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "É vedada a adoção de requisitos e critérios diferenciados para a concessão de aposentadoria aos abrangidos pelo regime de que trata este artigo, ressalvados, nos termos definidos em leis complementares, os casos de servidores:"
+   },
+   {
+    "origem": "EC 103/2019",
+    "ate": "EC 140/2026",
+    "texto": "É vedada a adoção de requisitos ou critérios diferenciados para concessão de benefícios em regime próprio de previdência social, ressalvado o disposto nos §§ 4º-A, 4º-B, 4º-C e 5º."
+   }
+  ],
+  "art-40-par-5": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "O benefício da pensão por morte corresponderá à totalidade dos vencimentos ou proventos do servidor falecido, até o limite estabelecido em lei, observado o disposto no parágrafo anterior."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Os requisitos de idade e de tempo de contribuição serão reduzidos em cinco anos, em relação ao disposto no § 1º, III, a, para o professor que comprove exclusivamente tempo de efetivo exercício das funções de magistério na educação infantil e no ensino fundamental e médio."
+   }
+  ],
+  "art-40-par-6": [
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 20/1998",
+    "texto": "As aposentadorias e pensões dos servidores públicos federais serão custeadas com recursos provenientes da União e das contribuições dos servidores, na forma da lei."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Ressalvadas as aposentadorias decorrentes dos cargos acumuláveis na forma desta Constituição, é vedada a percepção de mais de uma aposentadoria à conta do regime de previdência previsto neste artigo."
+   }
+  ],
+  "art-40-par-7": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "Lei disporá sobre a concessão do benefício da pensão por morte, que será igual ao valor dos proventos do servidor falecido ou ao valor dos proventos a que teria direito o servidor em atividade na data de seu falecimento, observado o disposto no § 3º."
+   },
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "Lei disporá sobre a concessão do benefício de pensão por morte, que será igual:"
+   }
+  ],
+  "art-40-par-8": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "Observado o disposto no art. 37, XI, os proventos de aposentadoria e as pensões serão revistos na mesma proporção e na mesma data, sempre que se modificar a remuneração dos servidores em atividade, sendo também estendidos aos aposentados e aos pensionistas quaisquer benefícios ou vantagens posteriormente concedidos aos servidores em atividade, inclusive quando decorrentes da transformação ou reclassificação do cargo ou função em que se deu a aposentadoria ou que serviu de referência para a concessão da pensão, na forma da lei."
+   }
+  ],
+  "art-40-par-9": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "O tempo de contribuição federal, estadual ou municipal será contado para efeito de aposentadoria e o tempo de serviço correspondente para efeito de disponibilidade."
+   }
+  ],
+  "art-40-par-12": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Além do disposto neste artigo, o regime de previdência dos servidores públicos titulares de cargo efetivo observará, no que couber, os requisitos e critérios fixados para o regime geral de previdência social."
+   }
+  ],
+  "art-40-par-13": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Ao servidor ocupante, exclusivamente, de cargo em comissão declarado em lei de livre nomeação e exoneração bem como de outro cargo temporário ou de emprego público, aplica-se o regime geral de previdência social."
+   }
+  ],
+  "art-40-par-14": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "A União, os Estados, o Distrito Federal e os Municípios, desde que instituam regime de previdência complementar para os seus respectivos servidores titulares de cargo efetivo, poderão fixar, para o valor das aposentadorias e pensões a serem concedidas pelo regime de que trata este artigo, o limite máximo estabelecido para os benefícios do regime geral de previdência social de que trata o art. 201."
+   }
+  ],
+  "art-40-par-15": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "Observado o disposto no art. 202, lei complementar disporá sobre as normas gerais para a instituição de regime de previdência complementar pela União, Estados, Distrito Federal e Municípios, para atender aos seus respectivos servidores titulares de cargo efetivo."
+   },
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "O regime de previdência complementar de que trata o § 14 será instituído por lei de iniciativa do respectivo Poder Executivo, observado o disposto no art. 202 e seus parágrafos, no que couber, por intermédio de entidades fechadas de previdência complementar, de natureza pública, que oferecerão aos respectivos participantes planos de benefícios somente na modalidade de contribuição definida."
+   }
+  ],
+  "art-40-par-19": [
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "O servidor de que trata este artigo que tenha completado as exigências para aposentadoria voluntária estabelecidas no § 1º, III, a, e que opte por permanecer em atividade fará jus a um abono de permanência equivalente ao valor da sua contribuição previdenciária até completar as exigências para aposentadoria compulsória contidas no § 1º, II."
+   }
+  ],
+  "art-40-par-20": [
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "Fica vedada a existência de mais de um regime próprio de previdência social para os servidores titulares de cargos efetivos, e de mais de uma unidade gestora do respectivo regime em cada ente estatal, ressalvado o disposto no art. 142, § 3º, X."
+   }
+  ],
+  "art-40-par-21": [
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "A contribuição prevista no § 18 deste artigo incidirá apenas sobre as parcelas de proventos de aposentadoria e de pensão que superem o dobro do limite máximo estabelecido para os benefícios do regime geral de previdência social de que trata o art. 201 desta Constituição, quando o beneficiário, na forma da lei, for portador de doença incapacitante."
+   }
+  ],
+  "art-41": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "São estáveis, após dois anos de efetivo exercício, os servidores nomeados em virtude de concurso público."
+   }
+  ],
+  "art-41-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "O servidor público estável só perderá o cargo em virtude de sentença judicial transitada em julgado ou mediante processo administrativo em que lhe seja assegurada ampla defesa."
+   }
+  ],
+  "art-41-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Invalidada por sentença judicial a demissão do servidor estável, será ele reintegrado, e o eventual ocupante da vaga reconduzido ao cargo de origem, sem direito a indenização, aproveitado em outro cargo ou posto em disponibilidade."
+   }
+  ],
+  "art-41-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Extinto o cargo ou declarada sua desnecessidade, o servidor estável ficará em disponibilidade remunerada, até seu adequado aproveitamento em outro cargo."
+   }
+  ],
+  "art-42": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "São servidores militares federais os integrantes das Forças Armadas e servidores militares dos Estados, Territórios e Distrito Federal os integrantes de suas polícias militares e de seus corpos de bombeiros militares."
+   }
+  ],
+  "art-42-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "As patentes, com prerrogativas, direitos e deveres a elas inerentes, são asseguradas em plenitude aos oficiais da ativa, da reserva ou reformados das Forças Armadas, das polícias militares e dos corpos de bombeiros militares dos Estados, dos Territórios e do Distrito Federal, sendo-lhes privativos os títulos, postos e uniformes militares."
+   },
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 20/1998",
+    "texto": "Aplicam-se aos militares dos Estados, do Distrito Federal e dos Territórios, além do que vier a ser fixado em lei, as disposições do art. 14, § 8º; do art. 40, § 3º; e do art. 142, §§ 2º e 3º, cabendo a lei estadual específica dispor sobre as matérias do art. 142, 3º, inciso X, sendo as patentes dos oficiais conferidas pelos respectivos Governadores."
+   }
+  ],
+  "art-42-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "As patentes dos oficiais das Forças Armadas são conferidas pelo Presidente da República, e as dos oficiais das polícias militares e corpos de bombeiros militares dos Estados, Territórios e Distrito Federal, pelos respectivos Governadores."
+   },
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 20/1998",
+    "texto": "Aos militares dos Estados, do Distrito Federal e dos Territórios e a seus pensionistas aplica-se o disposto no art. 40, §§ 4º e 5º; e aos militares do Distrito Federal e dos Territórios, o disposto no art. 40, § 6º."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "Aos militares dos Estados, do Distrito Federal e dos Territórios e a seus pensionistas, aplica-se o disposto no art. 40, §§ 7º e 8º."
+   }
+  ],
+  "art-42-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "O militar da ativa que aceitar cargo, emprego ou função pública temporária, não eletiva, ainda que da administração indireta, ficará agregado ao respectivo quadro e somente poderá, enquanto permanecer nessa situação, ser promovido por antiguidade, contando-se-lhe o tempo de serviço apenas para aquela promoção e transferência para a reserva, sendo depois de dois anos de afastamento, contínuos ou não, transferido para a inatividade."
+   }
+  ],
+  "art-42-par-5": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "Ao militar são proibidas a sindicalização e a greve."
+   }
+  ],
+  "art-42-par-6": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "O militar, enquanto em efetivo serviço, não pode estar filiado a partidos políticos."
+   }
+  ],
+  "art-42-par-7": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "O oficial das Forças Armadas só perderá o posto e a patente se for julgado indigno do oficialato ou com ele incompatível, por decisão de tribunal militar de caráter permanente, em tempo de paz, ou de tribunal especial, em tempo de guerra."
+   }
+  ],
+  "art-42-par-8": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "O oficial condenado na justiça comum ou militar a pena privativa de liberdade superior a dois anos, por sentença transitada em julgado, será submetido ao julgamento previsto no parágrafo anterior."
+   }
+  ],
+  "art-42-par-9": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "A lei disporá sobre os limites de idade, a estabilidade e outras condições de transferência do servidor militar para a inatividade."
+   }
+  ],
+  "art-42-par-10": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "Aplica-se aos servidores a que se refere este artigo, e a seus pensionistas, o disposto no art. 40, §§ 4º e 5º."
+   },
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 18/1998",
+    "texto": "Aplica-se aos servidores a que se refere este artigo, e a seus pensionistas, o disposto no art. 40, §§ 4º, 5º e 6º."
+   }
+  ],
+  "art-42-par-11": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "Aplica-se aos servidores a que se refere este artigo o disposto no art. 7º, VIII, XII, XVII, XVIII e XIX."
+   }
+  ],
+  "art-48-inc-ix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 69/2012",
+    "texto": "organização administrativa, judiciária, do Ministério Público e da Defensoria Pública da União e dos Territórios e organização judiciária, do Ministério Público e da Defensoria Pública do Distrito Federal;"
+   }
+  ],
+  "art-48-inc-x": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "criação, transformação e extinção de cargos, empregos e funções públicas;"
+   }
+  ],
+  "art-48-inc-xi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "criação, estruturação e atribuições dos Ministérios e órgãos da administração pública;"
+   }
+  ],
+  "art-48-inc-xv": [
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 41/2003",
+    "texto": "fixação do subsídio dos Ministros do Supremo Tribunal Federal, por lei de iniciativa conjunta dos Presidentes da República, da Câmara dos Deputados, do Senado Federal e do Supremo Tribunal Federal, observado o que dispõem os arts. 39, § 4º, 150, II, 153, III, e 153, § 2º, I."
+   }
+  ],
+  "art-49-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "fixar idêntica remuneração para os Deputados Federais e os Senadores, em cada legislatura, para a subseqüente, observado o que dispõem os arts. 150, II, 153, III, e 153, § 2º, I;"
+   }
+  ],
+  "art-49-inc-viii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "fixar para cada exercício financeiro a remuneração do Presidente e do Vice-Presidente da República e dos Ministros de Estado, observado o que dispõem os arts. 150, II, 153, III, e 153, § 2º, I;"
+   }
+  ],
+  "art-50": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 2/1994",
+    "texto": "A Câmara dos Deputados e o Senado Federal, ou qualquer de suas comissões, poderão convocar Ministro de Estado para prestar, pessoalmente, informações sobre assunto previamente determinado, importando crime de responsabilidade a ausência sem justificação adequada."
+   },
+   {
+    "origem": "ECR 2/1994",
+    "ate": "EC 132/2023",
+    "texto": "A Câmara dos Deputados e o Senado Federal, ou qualquer de suas Comissões, poderão convocar Ministro de Estado ou quaisquer titulares de órgãos diretamente subordinados à Presidência da República para prestarem, pessoalmente, informações sobre assunto previamente determinado, importando em crime de responsabilidade a ausência sem justificação adequada."
+   }
+  ],
+  "art-50-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 2/1994",
+    "texto": "As Mesas da Câmara dos Deputados e do Senado Federal poderão encaminhar pedidos escritos de informação aos Ministros de Estado, importando crime de responsabilidade a recusa, ou o não-atendimento no prazo de trinta dias, bem como a prestação de informações falsas."
+   }
+  ],
+  "art-51-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "dispor sobre sua organização, funcionamento, polícia, criação, transformação ou extinção dos cargos, empregos e funções de seus serviços e fixação da respectiva remuneração, observados os parâmetros estabelecidos na lei de diretrizes orçamentárias;"
+   }
+  ],
+  "art-52-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 23/1999",
+    "texto": "processar e julgar o Presidente e o Vice-Presidente da República nos crimes de responsabilidade e os Ministros de Estado nos crimes da mesma natureza conexos com aqueles;"
+   }
+  ],
+  "art-52-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "processar e julgar os Ministros do Supremo Tribunal Federal, o Procurador-Geral da República e o Advogado-Geral da União nos crimes de responsabilidade;"
+   }
+  ],
+  "art-52-inc-xiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "dispor sobre sua organização, funcionamento, polícia, criação, transformação ou extinção dos cargos, empregos e funções de seus serviços e fixação da respectiva remuneração, observados os parâmetros estabelecidos na lei de diretrizes orçamentárias;"
+   }
+  ],
+  "art-53": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 35/2001",
+    "texto": "Os Deputados e Senadores são invioláveis por suas opiniões, palavras e votos."
+   }
+  ],
+  "art-55-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 76/2013",
+    "texto": "Nos casos dos incisos I, II e VI, a perda do mandato será decidida pela Câmara dos Deputados ou pelo Senado Federal, por voto secreto e maioria absoluta, mediante provocação da respectiva Mesa ou de partido político representado no Congresso Nacional, assegurada ampla defesa."
+   }
+  ],
+  "art-57": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 50/2006",
+    "texto": "O Congresso Nacional reunir-se-á, anualmente, na Capital Federal, de 15 de fevereiro a 30 de junho e de 1º de agosto a 15 de dezembro."
+   }
+  ],
+  "art-57-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 50/2006",
+    "texto": "Cada uma das Casas reunir-se-á em sessões preparatórias, a partir de 1º de fevereiro, no primeiro ano da legislatura, para a posse de seus membros e eleição das respectivas Mesas, para mandato de dois anos, vedada a recondução para o mesmo cargo na eleição imediatamente subseqüente."
+   }
+  ],
+  "art-57-inc-ii-757": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 50/2006",
+    "texto": "pelo Presidente da República, pelos Presidentes da Câmara dos Deputados e do Senado Federal, ou a requerimento da maioria dos membros de ambas as Casas, em caso de urgência ou interesse público relevante."
+   }
+  ],
+  "art-57-par-7": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Na sessão legislativa extraordinária, o Congresso Nacional somente deliberará sobre a matéria para a qual foi convocado."
+   },
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 32/2001",
+    "texto": "Na sessão legislativa extraordinária, o Congresso Nacional somente deliberará sobre a matéria para a qual foi convocado, vedado o pagamento de parcela indenizatória em valor superior ao do subsídio mensal."
+   },
+   {
+    "origem": "EC 32/2001",
+    "ate": "EC 50/2006",
+    "texto": "Na sessão legislativa extraordinária, o Congresso Nacional somente deliberará sobre a matéria para a qual foi convocado, ressalvada a hipótese do § 8º, vedado o pagamento de parcela indenizatória em valor superior ao subsídio mensal."
+   }
+  ],
+  "art-61-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 18/1998",
+    "texto": "servidores públicos da União e Territórios, seu regime jurídico, provimento de cargos, estabilidade e aposentadoria de civis, reforma e transferência de militares para a inatividade;"
+   }
+  ],
+  "art-61-al-e": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "criação, estruturação e atribuições dos Ministérios e órgãos da administração pública."
+   }
+  ],
+  "art-62": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "Em caso de relevância e urgência, o Presidente da República poderá adotar medidas provisórias, com força de lei, devendo submetê-las de imediato ao Congresso Nacional, que, estando em recesso, será convocado extraordinariamente para se reunir no prazo de cinco dias."
+   }
+  ],
+  "art-62-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "As medidas provisórias perderão eficácia, desde a edição, se não forem convertidas em lei no prazo de trinta dias, a partir de sua publicação, devendo o Congresso Nacional disciplinar as relações jurídicas delas decorrentes."
+   }
+  ],
+  "art-64-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "Se, no caso do parágrafo anterior, a Câmara dos Deputados e o Senado Federal não se manifestarem, cada qual, sucessivamente, em até quarenta e cinco dias, sobre a proposição, será esta incluída na ordem do dia, sobrestando-se a deliberação quanto aos demais assuntos, para que se ultime a votação."
+   }
+  ],
+  "art-66-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 76/2013",
+    "texto": "O veto será apreciado em sessão conjunta, dentro de trinta dias a contar de seu recebimento, só podendo ser rejeitado pelo voto da maioria absoluta dos Deputados e Senadores, em escrutínio secreto."
+   }
+  ],
+  "art-66-par-6": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "Esgotado sem deliberação o prazo estabelecido no § 4º, o veto será colocado na ordem do dia da sessão imediata, sobrestadas as demais proposições, até sua votação final, ressalvadas as matérias de que trata o art. 62, parágrafo único."
+   }
+  ],
+  "art-70-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Prestará contas qualquer pessoa física ou entidade pública que utilize, arrecade, guarde, gerencie ou administre dinheiros, bens e valores públicos ou pelos quais a União responda, ou que, em nome desta, assuma obrigações de natureza pecuniária."
+   }
+  ],
+  "art-73-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 122/2022",
+    "texto": "mais de trinta e cinco e menos de sessenta e cinco anos de idade;"
+   }
+  ],
+  "art-73-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Os Ministros do Tribunal de Contas da União terão as mesmas garantias, prerrogativas, impedimentos, vencimentos e vantagens dos Ministros do Superior Tribunal de Justiça e somente poderão aposentar-se com as vantagens do cargo quando o tiverem exercido efetivamente por mais de cinco anos."
+   }
+  ],
+  "art-75": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 139/2026",
+    "texto": "As normas estabelecidas nesta Seção aplicam-se, no que couber, à organização, composição e fiscalização dos Tribunais de Contas dos Estados e do Distrito Federal, bem como dos Tribunais e Conselhos de Contas dos Municípios."
+   }
+  ],
+  "art-77": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 16/1997",
+    "texto": "A eleição do Presidente e do Vice-Presidente da República realizar-se-á, simultaneamente, noventa dias antes do término do mandato presidencial vigente."
+   }
+  ],
+  "art-82": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "ECR 5/1994",
+    "texto": "O mandato do Presidente da República é de cinco anos, vedada a reeleição para o período subseqüente, e terá início em 1º de janeiro do ano seguinte ao da sua eleição."
+   },
+   {
+    "origem": "ECR 5/1994",
+    "ate": "EC 16/1997",
+    "texto": "O mandato do Presidente da República é de quatro anos, vedada a reeleição para o período subseqüente, e terá início em 1º de janeiro do ano seguinte ao da sua eleição."
+   },
+   {
+    "origem": "EC 16/1997",
+    "ate": "EC 111/2021",
+    "texto": "O mandato do Presidente da República é de quatro anos e terá início em primeiro de janeiro do ano seguinte ao da sua eleição."
+   }
+  ],
+  "art-84-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "dispor sobre a organização e o funcionamento da administração federal, na forma da lei;"
+   }
+  ],
+  "art-84-inc-xiii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 23/1999",
+    "texto": "exercer o comando supremo das Forças Armadas, promover seus oficiais-generais e nomeá-los para os cargos que lhes são privativos;"
+   }
+  ],
+  "art-88": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 32/2001",
+    "texto": "A lei disporá sobre a criação, estruturação e atribuições dos Ministérios."
+   }
+  ],
+  "art-91-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 23/1999",
+    "texto": "os Ministros militares;"
+   }
+  ],
+  "art-92-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "O Supremo Tribunal Federal e os Tribunais Superiores têm sede na Capital Federal e jurisdição em todo o território nacional."
+   }
+  ],
+  "art-93-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "ingresso na carreira, cujo cargo inicial será o de juiz substituto, através de concurso público de provas e títulos, com a participação da Ordem dos Advogados do Brasil em todas as suas fases, obedecendo-se, nas nomeações, à ordem de classificação;"
+   }
+  ],
+  "art-93-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "aferição do merecimento pelos critérios da presteza e segurança no exercício da jurisdição e pela freqüência e aproveitamento em cursos reconhecidos de aperfeiçoamento;"
+   }
+  ],
+  "art-93-al-d": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "na apuração da antiguidade, o tribunal somente poderá recusar o juiz mais antigo pelo voto de dois terços de seus membros, conforme procedimento próprio, repetindo-se a votação até fixar-se a indicação;"
+   }
+  ],
+  "art-93-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "o acesso aos tribunais de segundo grau far-se-á por antiguidade e merecimento, alternadamente, apurados na última entrância ou, onde houver, no Tribunal de Alçada, quando se tratar de promoção para o Tribunal de Justiça, de acordo com o inciso II e a classe de origem;"
+   }
+  ],
+  "art-93-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "previsão de cursos oficiais de preparação e aperfeiçoamento de magistrados como requisitos para ingresso e promoção na carreira;"
+   }
+  ],
+  "art-93-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "os vencimentos dos magistrados serão fixados com diferença não superior a dez por cento de uma para outra das categorias da carreira, não podendo, a título nenhum, exceder os dos Ministros do Supremo Tribunal Federal;"
+   }
+  ],
+  "art-93-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "a aposentadoria com proventos integrais é compulsória por invalidez ou aos setenta anos de idade, e facultativa aos trinta anos de serviço, após cinco anos de exercício efetivo na judicatura;"
+   }
+  ],
+  "art-93-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "o juiz titular residirá na respectiva comarca;"
+   }
+  ],
+  "art-93-inc-viii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "o ato de remoção, disponibilidade e aposentadoria do magistrado, por interesse público, fundar-se-á em decisão por voto de dois terços do respectivo tribunal, assegurada ampla defesa;"
+   },
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 103/2019",
+    "texto": "o ato de remoção, disponibilidade e aposentadoria do magistrado, por interesse público, fundar-se-á em decisão por voto da maioria absoluta do respectivo tribunal ou do Conselho Nacional de Justiça, assegurada ampla defesa;"
+   }
+  ],
+  "art-93-inc-viii-8071": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 130/2023",
+    "texto": "a remoção a pedido ou a permuta de magistrados de comarca de igual entrância atenderá, no que couber, ao disposto nas alíneas a, b, c e e do inciso II;"
+   }
+  ],
+  "art-93-inc-ix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "todos os julgamentos dos órgãos do Poder Judiciário serão públicos, e fundamentadas todas as decisões, sob pena de nulidade, podendo a lei, se o interesse público o exigir, limitar a presença, em determinados atos, às próprias partes e a seus advogados, ou somente a estes;"
+   }
+  ],
+  "art-93-inc-x": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "as decisões administrativas dos tribunais serão motivadas, sendo as disciplinares tomadas pelo voto da maioria absoluta de seus membros;"
+   }
+  ],
+  "art-93-inc-xi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "nos tribunais com número superior a vinte e cinco julgadores, poderá ser constituído órgão especial, com o mínimo de onze e o máximo de vinte e cinco membros, para o exercício das atribuições administrativas e jurisdicionais da competência do tribunal pleno."
+   }
+  ],
+  "art-95-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "irredutibilidade de vencimentos, observado, quanto à remuneração, o que dispõem os arts. 37, XI, 150, II, 153, III, e 153, § 2º, I."
+   }
+  ],
+  "art-96-al-b-1054": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "a criação e a extinção de cargos e a fixação de vencimentos de seus membros, dos juízes, inclusive dos tribunais inferiores, onde houver, dos serviços auxiliares e os dos juízos que lhes forem vinculados;"
+   },
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 41/2003",
+    "texto": "a criação e a extinção de cargos e a remuneração dos seus serviços auxiliares e dos juízos que lhes forem vinculados, bem como a fixação do subsídio de seus membros e dos juizes, inclusive dos tribunais inferiores, onde houver, ressalvado o disposto no art. 48, XV;"
+   }
+  ],
+  "art-100": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 62/2009",
+    "texto": "À exceção dos créditos de natureza alimentícia, os pagamentos devidos pela Fazenda Federal, Estadual ou Municipal, em virtude de sentença judiciária, far-se-ão exclusivamente na ordem cronológica de apresentação dos precatórios e à conta dos créditos respectivos, proibida a designação de casos ou de pessoas nas dotações orçamentárias e nos créditos adicionais abertos para este fim."
+   }
+  ],
+  "art-101": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 122/2022",
+    "texto": "O Supremo Tribunal Federal compõe-se de onze Ministros, escolhidos dentre cidadãos com mais de trinta e cinco e menos de sessenta e cinco anos de idade, de notável saber jurídico e reputação ilibada."
+   }
+  ],
+  "art-102-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "a ação direta de inconstitucionalidade de lei ou ato normativo federal ou estadual;"
+   }
+  ],
+  "art-102-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 23/1999",
+    "texto": "nas infrações penais comuns e nos crimes de responsabilidade, os Ministros de Estado, ressalvado o disposto no art. 52, I, os membros dos Tribunais Superiores, os do Tribunal de Contas da União e os chefes de missão diplomática de caráter permanente;"
+   }
+  ],
+  "art-102-al-h": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "a homologação das sentenças estrangeiras e a concessão do exequatur às cartas rogatórias, que podem ser conferidas pelo regimento interno a seu Presidente;"
+   }
+  ],
+  "art-102-al-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 22/1999",
+    "texto": "o habeas corpus, quando o coator ou o paciente for tribunal, autoridade ou funcionário cujos atos estejam sujeitos diretamente à jurisdição do Supremo Tribunal Federal, ou se trate de crime sujeito à mesma jurisdição em uma única instância;"
+   }
+  ],
+  "art-102-par-2": [
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 45/2004",
+    "texto": "As decisões definitivas de mérito, proferidas pelo Supremo Tribunal Federal, nas ações declaratórias de constitucionalidade de lei ou ato normativo federal, produzirão eficácia contra todos e efeito vinculante, relativamente aos demais órgãos do Poder Judiciário e ao Poder Executivo."
+   }
+  ],
+  "art-103": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Podem propor a ação de inconstitucionalidade:"
+   }
+  ],
+  "art-103-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "a Mesa de Assembléia Legislativa;"
+   }
+  ],
+  "art-103-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "o Governador de Estado;"
+   }
+  ],
+  "art-103-par-4": [
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 45/2004",
+    "texto": "A ação declaratória de constitucionalidade poderá ser proposta pelo Presidente da República, pela Mesa do Senado Federal, pela Mesa da Câmara dos Deputados ou pelo Procurador-Geral da República."
+   }
+  ],
+  "art-103-b": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 61/2009",
+    "texto": "O Conselho Nacional de Justiça compõe-se de quinze membros com mais de trinta e cinco e menos de sessenta e seis anos de idade, com mandato de dois anos, admitida uma recondução, sendo:"
+   }
+  ],
+  "art-103-b-inc-i": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 61/2009",
+    "texto": "um Ministro do Supremo Tribunal Federal, indicado pelo respectivo tribunal;"
+   }
+  ],
+  "art-103-b-par-1": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 61/2009",
+    "texto": "O Conselho será presidido pelo Ministro do Supremo Tribunal Federal, que votará em caso de empate, ficando excluído da distribuição de processos naquele tribunal."
+   }
+  ],
+  "art-103-b-par-2": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 61/2009",
+    "texto": "Os membros do Conselho serão nomeados pelo Presidente da República, depois de aprovada a escolha pela maioria absoluta do Senado Federal."
+   }
+  ],
+  "art-103-b-inc-iii-8871": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 103/2019",
+    "texto": "receber e conhecer das reclamações contra membros ou órgãos do Poder Judiciário, inclusive contra seus serviços auxiliares, serventias e órgãos prestadores de serviços notariais e de registro que atuem por delegação do poder público ou oficializados, sem prejuízo da competência disciplinar e correicional dos tribunais, podendo avocar processos disciplinares em curso e determinar a remoção, a disponibilidade ou a aposentadoria com subsídios ou proventos proporcionais ao tempo de serviço e aplicar outras sanções administrativas, assegurada ampla defesa;"
+   }
+  ],
+  "art-104-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Os Ministros do Superior Tribunal de Justiça serão nomeados pelo Presidente da República, dentre brasileiros com mais de trinta e cinco e menos de sessenta e cinco anos, de notável saber jurídico e reputação ilibada, depois de aprovada a escolha pelo Senado Federal, sendo:"
+   },
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 122/2022",
+    "texto": "Os Ministros do Superior Tribunal de Justiça serão nomeados pelo Presidente da República, dentre brasileiros com mais de trinta e cinco e menos de sessenta e cinco anos, de notável saber jurídico e reputação ilibada, depois de aprovada a escolha pela maioria absoluta do Senado Federal, sendo:"
+   }
+  ],
+  "art-105-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 23/1999",
+    "texto": "os mandados de segurança e os habeas data contra ato de Ministro de Estado ou do próprio Tribunal;"
+   }
+  ],
+  "art-105-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 22/1999",
+    "texto": "os habeas corpus, quando o coator ou o paciente for quaisquer das pessoas mencionadas na alínea a, ou quando o coator for Ministro de Estado, ressalvada a competência da Justiça Eleitoral;"
+   },
+   {
+    "origem": "EC 22/1999",
+    "ate": "EC 23/1999",
+    "texto": "os habeas corpus, quando o coator ou paciente for qualquer das pessoas mencionadas na alínea a, quando coator for tribunal, sujeito à sua jurisdição, ou Ministro de Estado, ressalvada a competência da Justiça Eleitoral;"
+   }
+  ],
+  "art-105-al-b-1141": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "julgar válida lei ou ato de governo local contestado em face de lei federal;"
+   }
+  ],
+  "art-105-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Funcionará junto ao Superior Tribunal de Justiça o Conselho da Justiça Federal, cabendo-lhe, na forma da lei, exercer a supervisão administrativa e orçamentária da Justiça Federal de primeiro e segundo graus."
+   }
+  ],
+  "art-107": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 122/2022",
+    "texto": "Os Tribunais Regionais Federais compõem-se de, no mínimo, sete juízes, recrutados, quando possível, na respectiva região e nomeados pelo Presidente da República dentre brasileiros com mais de trinta e menos de sessenta e cinco anos, sendo:"
+   }
+  ],
+  "art-109-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "Serão processadas e julgadas na Justiça estadual, no foro do domicílio dos segurados ou beneficiários, as causas em que forem parte instituição de previdência social e segurado, sempre que a comarca não seja sede de vara do juízo federal, e, se verificada essa condição, a lei poderá permitir que outras causas sejam também processadas e julgadas pela Justiça estadual."
+   }
+  ],
+  "art-111-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "as Juntas de Conciliação e Julgamento."
+   }
+  ],
+  "art-111-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "O Tribunal Superior do Trabalho compor-se-á de vinte e sete Ministros, escolhidos dentre brasileiros com mais de trinta e cinco e menos de sessenta e cinco anos, nomeados pelo Presidente da República após aprovação pelo Senado Federal, sendo:"
+   },
+   {
+    "origem": "EC 24/1999",
+    "ate": "EC 45/2004",
+    "texto": "O Tribunal Superior do Trabalho compor-se-á de dezessete Ministros, togados e vitalícios, escolhidos dentre brasileiros com mais de trinta e cinco e menos de sessenta e cinco anos, nomeados pelo Presidente da República, após aprovação pelo Senado Federal, dos quais onze escolhidos dentre juízes dos Tribunais Regionais do Trabalho, integrantes da carreira da magistratura trabalhista, três dentre advogados e três dentre membros do Ministério Público do Trabalho."
+   }
+  ],
+  "art-111-inc-i-69440": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "dezessete togados e vitalícios, dos quais onze escolhidos dentre juízes de carreira da magistratura trabalhista, três dentre advogados e três dentre membros do Ministério Público do Trabalho;"
+   }
+  ],
+  "art-111-inc-ii-69441": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "dez classistas temporários, com representação paritária dos trabalhadores e empregadores."
+   }
+  ],
+  "art-111-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "O Tribunal encaminhará ao Presidente da República listas tríplices, observando-se, quanto às vagas destinadas aos advogados e aos membros do Ministério Público, o disposto no art. 94, e, para as de classistas, o resultado de indicação de colégio eleitoral integrado pelas diretorias das confederações nacionais de trabalhadores ou empregadores, conforme o caso; as listas tríplices para o provimento de cargos destinados aos juízes da magistratura trabalhista de carreira deverão ser elaboradas pelos Ministros togados e vitalícios."
+   },
+   {
+    "origem": "EC 24/1999",
+    "ate": "EC 45/2004",
+    "texto": "O Tribunal encaminhará ao Presidente da República listas tríplices, observando-se, quanto às vagas destinadas aos advogados e aos membros do Ministério Público, o disposto no art. 94; as listas tríplices para o provimento de cargos destinados aos juízes da magistratura trabalhista de carreira deverão ser elaboradas pelos Ministros togados e vitalícios."
+   }
+  ],
+  "art-111-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "A lei disporá sobre a competência do Tribunal Superior do Trabalho."
+   }
+  ],
+  "art-111-a": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 92/2016",
+    "texto": "O Tribunal Superior do Trabalho compor-se-á de vinte e sete Ministros, escolhidos dentre brasileiros com mais de trinta e cinco e menos de sessenta e cinco anos, nomeados pelo Presidente da República após aprovação pela maioria absoluta do Senado Federal, sendo:"
+   },
+   {
+    "origem": "EC 92/2016",
+    "ate": "EC 122/2022",
+    "texto": "O Tribunal Superior do Trabalho compor-se-á de vinte e sete Ministros, escolhidos dentre brasileiros com mais de trinta e cinco anos e menos de sessenta e cinco anos, de notável saber jurídico e reputação ilibada, nomeados pelo Presidente da República após aprovação pela maioria absoluta do Senado Federal, sendo:"
+   }
+  ],
+  "art-112": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "Haverá pelo menos um Tribunal Regional do Trabalho em cada Estado e no Distrito Federal, e a lei instituirá as Juntas de Conciliação e Julgamento, podendo, nas comarcas onde não forem instituídas, atribuir sua jurisdição aos juízes de direito."
+   },
+   {
+    "origem": "EC 24/1999",
+    "ate": "EC 45/2004",
+    "texto": "Haverá pelo menos um Tribunal Regional do Trabalho em cada Estado e no Distrito Federal, e a lei instituirá as Varas do Trabalho, podendo, nas comarcas onde não forem instituídas, atribuir sua jurisdição aos juízes de direito."
+   }
+  ],
+  "art-113": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "A lei disporá sobre a constituição, investidura, jurisdição, competência, garantias e condições de exercício dos órgãos da Justiça do Trabalho, assegurada a paridade de representação de trabalhadores e empregadores."
+   }
+  ],
+  "art-114": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Compete à Justiça do Trabalho conciliar e julgar os dissídios individuais e coletivos entre trabalhadores e empregadores, abrangidos os entes de direito público externo e da administração pública direta e indireta dos Municípios, do Distrito Federal, dos Estados e da União, e, na forma da lei, outras controvérsias decorrentes da relação de trabalho, bem como os litígios que tenham origem no cumprimento de suas próprias sentenças, inclusive coletivas."
+   }
+  ],
+  "art-114-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Recusando-se qualquer das partes à negociação ou à arbitragem, é facultado aos respectivos sindicatos ajuizar dissídio coletivo, podendo a Justiça do Trabalho estabelecer normas e condições, respeitadas as disposições convencionais e legais mínimas de proteção ao trabalho."
+   }
+  ],
+  "art-114-par-3": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 45/2004",
+    "texto": "Compete ainda à Justiça do Trabalho executar, de ofício, as contribuições sociais previstas no art. 195, I, a, e II, e seus acréscimos legais, decorrentes das sentenças que proferir."
+   }
+  ],
+  "art-115": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "Os Tribunais Regionais do Trabalho serão compostos de juízes nomeados pelo Presidente da República, sendo dois terços de juízes togados vitalícios e um terço de juízes classistas temporários, observada, entre os juízes togados, a proporcionalidade estabelecida no art. 111, § 1º, I."
+   },
+   {
+    "origem": "EC 24/1999",
+    "ate": "EC 45/2004",
+    "texto": "Os Tribunais Regionais do Trabalho serão compostos de juízes nomeados pelo Presidente da República, observada a proporcionalidade estabelecida no § 2º do art. 111."
+   },
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 122/2022",
+    "texto": "Os Tribunais Regionais do Trabalho compõem-se de, no mínimo, sete juízes, recrutados, quando possível, na respectiva região, e nomeados pelo Presidente da República dentre brasileiros com mais de trinta e menos de sessenta e cinco anos, sendo:"
+   }
+  ],
+  "art-115-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Os magistrados dos Tribunais Regionais do Trabalho serão:"
+   }
+  ],
+  "art-116": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "A Junta de Conciliação e Julgamento será composta de um juiz do trabalho, que a presidirá, e dois juízes classistas temporários, representantes dos empregados e dos empregadores."
+   }
+  ],
+  "art-116-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "Os juízes classistas das Juntas de Conciliação e Julgamento serão nomeados pelo Presidente do Tribunal Regional do Trabalho, na forma da lei, permitida uma recondução."
+   }
+  ],
+  "art-117": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "O mandato dos representantes classistas, em todas as instâncias, é de três anos."
+   }
+  ],
+  "art-117-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 24/1999",
+    "texto": "Os representantes classistas terão suplentes."
+   }
+  ],
+  "art-125-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "A lei estadual poderá criar, mediante proposta do Tribunal de Justiça, a Justiça Militar estadual, constituída, em primeiro grau, pelos Conselhos de Justiça e, em segundo, pelo próprio Tribunal de Justiça, ou por Tribunal de Justiça Militar nos Estados em que o efetivo da polícia militar seja superior a vinte mil integrantes."
+   }
+  ],
+  "art-125-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Compete à Justiça Militar estadual processar e julgar os policiais militares e bombeiros militares nos crimes militares definidos em lei, cabendo ao tribunal competente decidir sobre a perda do posto e da patente dos oficiais e da graduação das praças."
+   }
+  ],
+  "art-126": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Para dirimir conflitos fundiários, o Tribunal de Justiça designará juízes de entrância especial, com competência exclusiva para questões agrárias."
+   }
+  ],
+  "art-127-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Ao Ministério Público é assegurada autonomia funcional e administrativa, podendo, observado o disposto no art. 169, propor ao Poder Legislativo a criação e extinção de seus cargos e serviços auxiliares, provendo-os por concurso público de provas e de provas e títulos; a lei disporá sobre sua organização e funcionamento."
+   }
+  ],
+  "art-128-al-b-1265": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "inamovibilidade, salvo por motivo de interesse público, mediante decisão do órgão colegiado competente do Ministério Público, por voto de dois terços de seus membros, assegurada ampla defesa;"
+   }
+  ],
+  "art-128-al-c-1266": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "irredutibilidade de vencimentos, observado, quanto à remuneração, o que dispõem os arts. 37, XI, 150, II, 153, III, 153, § 2º, I;"
+   }
+  ],
+  "art-128-al-e": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "exercer atividade político-partidária, salvo exceções previstas na lei."
+   }
+  ],
+  "art-129-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "As funções de Ministério Público só podem ser exercidas por integrantes da carreira, que deverão residir na comarca da respectiva lotação."
+   }
+  ],
+  "art-129-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "O ingresso na carreira far-se-á mediante concurso público de provas e títulos, assegurada participação da Ordem dos Advogados do Brasil em sua realização, e observada, nas nomeações, a ordem de classificação."
+   }
+  ],
+  "art-129-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Aplica-se ao Ministério Público, no que couber, o disposto no art. 93, II e VI."
+   }
+  ],
+  "art-130-a-inc-iii-8980": [
+   {
+    "origem": "EC 45/2004",
+    "ate": "EC 103/2019",
+    "texto": "receber e conhecer das reclamações contra membros ou órgãos do Ministério Público da União ou dos Estados, inclusive contra seus serviços auxiliares, sem prejuízo da competência disciplinar e correicional da instituição, podendo avocar processos disciplinares em curso, determinar a remoção, a disponibilidade ou a aposentadoria com subsídios ou proventos proporcionais ao tempo de serviço e aplicar outras sanções administrativas, assegurada ampla defesa;"
+   }
+  ],
+  "art-132": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Os Procuradores dos Estados e do Distrito Federal exercerão a representação judicial e a consultoria jurídica das respectivas unidades federadas, organizados em carreira, na qual o ingresso dependerá de concurso público de provas e títulos, observado o disposto no art. 135."
+   }
+  ],
+  "art-142-inc-ii": [
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 77/2014",
+    "texto": "o militar em atividade que tomar posse em cargo ou emprego público civil permanente será transferido para a reserva, nos termos da lei;"
+   }
+  ],
+  "art-142-inc-iii": [
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 77/2014",
+    "texto": "o militar da ativa que, de acordo com a lei, tomar posse em cargo, emprego ou função pública civil temporária, não eletiva, ainda que da administração indireta, ficará agregado ao respectivo quadro e somente poderá, enquanto permanecer nessa situação, ser promovido por antigüidade, contando-se-lhe o tempo de serviço apenas para aquela promoção e transferência para a reserva, sendo depois de dois anos de afastamento, contínuos ou não, transferido para a reserva, nos termos da lei;"
+   }
+  ],
+  "art-142-inc-viii": [
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 77/2014",
+    "texto": "aplica-se aos militares o disposto no art. 7º, incisos VIII, XII, XVII, XVIII, XIX e XXV e no art. 37, incisos XI, XIV e XV;"
+   }
+  ],
+  "art-142-inc-ix": [
+   {
+    "origem": "EC 18/1998",
+    "ate": "EC 20/1998",
+    "texto": "aplica-se aos militares e a seus pensionistas o disposto no art. 40, §§ 4º, 5º e 6º;"
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 41/2003",
+    "texto": "aplica-se aos militares e a seus pensionistas o disposto no art. 40, §§ 7º e 8º;"
+   }
+  ],
+  "art-144-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "A polícia ferroviária federal, órgão permanente, estruturado em carreira, destina-se, na forma da lei, ao patrulhamento ostensivo das ferrovias federais."
+   }
+  ],
+  "art-146-al-c": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "adequado tratamento tributário ao ato cooperativo praticado pelas sociedades cooperativas."
+   }
+  ],
+  "art-146-al-d": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 132/2023",
+    "texto": "definição de tratamento diferenciado e favorecido para as microempresas e para as empresas de pequeno porte, inclusive regimes especiais ou simplificados no caso do imposto previsto no art. 155, II, das contribuições previstas no art. 195, I e §§ 12 e 13, e da contribuição a que se refere o art. 239."
+   }
+  ],
+  "art-149-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 41/2003",
+    "texto": "Os Estados, o Distrito Federal e os Municípios poderão instituir contribuição, cobrada de seus servidores, para o custeio, em benefício destes, de sistemas de previdência e assistência social."
+   },
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 103/2019",
+    "texto": "Os Estados, o Distrito Federal e os Municípios instituirão contribuição, cobrada de seus servidores, para o custeio, em benefício destes, do regime previdenciário de que trata o art. 40, cuja alíquota não será inferior à da contribuição dos servidores titulares de cargos efetivos da União."
+   }
+  ],
+  "art-149-inc-ii": [
+   {
+    "origem": "EC 33/2001",
+    "ate": "EC 42/2003",
+    "texto": "poderão incidir sobre a importação de petróleo e seus derivados, gás natural e seus derivados e álcool combustível;"
+   }
+  ],
+  "art-149-inc-ii-1412": [
+   {
+    "origem": "EC 33/2001",
+    "ate": "EC 42/2003",
+    "texto": "poderão incidir sobre a importação de petróleo e seus derivados, gás natural e seus derivados e álcool combustível;"
+   }
+  ],
+  "art-149-a": [
+   {
+    "origem": "EC 39/2002",
+    "ate": "EC 132/2023",
+    "texto": "Os Municípios e o Distrito Federal poderão instituir contribuição, na forma das respectivas leis, para o custeio do serviço de iluminação pública, observado o disposto no art. 150, I e III."
+   }
+  ],
+  "art-150-al-b-1432": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "templos de qualquer culto;"
+   }
+  ],
+  "art-150-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 42/2003",
+    "texto": "A vedação do inciso III, b, não se aplica aos impostos previstos nos arts. 153, I, II, IV e V, e 154, II."
+   }
+  ],
+  "art-150-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "A vedação do inciso VI, a, é extensiva às autarquias e às fundações instituídas e mantidas pelo poder público, no que se refere ao patrimônio, à renda e aos serviços vinculados a suas finalidades essenciais ou às delas decorrentes."
+   }
+  ],
+  "art-150-par-6": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "Qualquer anistia ou remissão que envolva matéria tributária ou previdenciária só poderá ser concedida através de lei específica, federal, estadual ou municipal."
+   }
+  ],
+  "art-153-inc-ii-53170": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "não incidirá, nos termos e limites fixados em lei, sobre rendimentos provenientes de aposentadoria e pensão, pagos pela previdência social da União, dos Estados, do Distrito Federal e dos Municípios a pessoa com idade superior a sessenta e cinco anos, cuja renda total seja constituída, exclusivamente, de rendimentos do trabalho."
+   }
+  ],
+  "art-153-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 42/2003",
+    "texto": "O imposto previsto no inciso VI terá suas alíquotas fixadas de forma a desestimular a manutenção de propriedades improdutivas e não incidirá sobre pequenas glebas rurais, definidas em lei, quando as explore, só ou com sua família, o proprietário que não possua outro imóvel."
+   }
+  ],
+  "art-155": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "Compete aos Estados e ao Distrito Federal instituir:"
+   }
+  ],
+  "art-155-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "impostos sobre:"
+   }
+  ],
+  "art-155-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "adicional de até cinco por cento do que for pago à União por pessoas físicas ou jurídicas domiciliadas nos respectivos territórios, a título do imposto previsto no art. 153, III, incidente sobre lucros, ganhos e rendimentos de capital."
+   }
+  ],
+  "art-155-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "O imposto previsto no inciso I, a:"
+   }
+  ],
+  "art-155-inc-ii-1481": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "relativamente a bens móveis, títulos e créditos, compete ao Estado onde se processar o inventário ou arrolamento, ou tiver domicílio o doador, ou ao Distrito Federal;"
+   }
+  ],
+  "art-155-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "O imposto previsto no inciso I, b, atenderá ao seguinte:"
+   }
+  ],
+  "art-155-inc-vii-1497": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 87/2015",
+    "texto": "em relação às operações e prestações que destinem bens e serviços a consumidor final localizado em outro Estado, adotar-se-á:"
+   }
+  ],
+  "art-155-al-a-1498": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 87/2015",
+    "texto": "a alíquota interestadual, quando o destinatário for contribuinte do imposto;"
+   }
+  ],
+  "art-155-al-b-1499": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 87/2015",
+    "texto": "a alíquota interna, quando o destinatário não for contribuinte dele;"
+   }
+  ],
+  "art-155-inc-viii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 87/2015",
+    "texto": "na hipótese da alínea a do inciso anterior, caberá ao Estado da localização do destinatário o imposto correspondente à diferença entre a alíquota interna e a interestadual;"
+   }
+  ],
+  "art-155-al-a-1502": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 33/2001",
+    "texto": "sobre a entrada de mercadoria importada do exterior, ainda quando se tratar de bem destinado a consumo ou ativo fixo do estabelecimento, assim como sobre serviço prestado no exterior, cabendo o imposto ao Estado onde estiver situado o estabelecimento destinatário da mercadoria ou do serviço;"
+   }
+  ],
+  "art-155-al-a-1505": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 42/2003",
+    "texto": "sobre operações que destinem ao exterior produtos industrializados, excluídos os semi-elaborados definidos em lei complementar;"
+   }
+  ],
+  "art-155-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "À exceção dos impostos de que tratam o inciso I, b, do caput deste artigo e os arts. 153, I e II, e 156, III, nenhum outro tributo incidirá sobre operações relativas a energia elétrica, combustíveis líquidos e gasosos, lubrificantes e minerais do País."
+   },
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 33/2001",
+    "texto": "À exceção dos impostos de que tratam o inciso II do caput deste artigo e o art. 153, I e II, nenhum outro tributo poderá incidir sobre operações relativas a energia elétrica, serviços de telecomunicações, derivados de petróleo, combustíveis e minerais do País."
+   },
+   {
+    "origem": "EC 33/2001",
+    "ate": "EC 132/2023",
+    "texto": "À exceção dos impostos de que tratam o inciso II do caput deste artigo e o art. 153, I e II, nenhum outro imposto poderá incidir sobre operações relativas a energia elétrica, serviços de telecomunicações, derivados de petróleo, combustíveis e minerais do País."
+   }
+  ],
+  "art-155-inc-ii-1532": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 132/2023",
+    "texto": "poderá ter alíquotas diferenciadas em função do tipo e utilização."
+   }
+  ],
+  "art-156-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "vendas a varejo de combustíveis líquidos e gasosos, exceto óleo diesel;"
+   }
+  ],
+  "art-156-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "serviços de qualquer natureza, não compreendidos no art. 155, I, b, definidos em lei complementar."
+   }
+  ],
+  "art-156-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 29/2000",
+    "texto": "O imposto previsto no inciso I poderá ser progressivo, nos termos de lei municipal, de forma a assegurar o cumprimento da função social da propriedade."
+   }
+  ],
+  "art-156-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "O imposto previsto no inciso III não exclui a incidência do imposto estadual previsto no art. 155, I, b, sobre a mesma operação."
+   },
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 37/2002",
+    "texto": "Em relação ao imposto previsto no inciso III, cabe à lei complementar:"
+   }
+  ],
+  "art-156-inc-i-1545": [
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 37/2002",
+    "texto": "fixar as suas alíquotas máximas;"
+   }
+  ],
+  "art-156-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "Cabe à lei complementar:"
+   }
+  ],
+  "art-156-inc-i-53176": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "fixar as alíquotas máximas dos impostos previstos nos incisos III e IV;"
+   }
+  ],
+  "art-156-inc-ii-53178": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "excluir da incidência do imposto previsto no inciso IV exportações de serviços para o exterior."
+   }
+  ],
+  "art-158-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 42/2003",
+    "texto": "cinqüenta por cento do produto da arrecadação do imposto da União sobre a propriedade territorial rural, relativamente aos imóveis neles situados;"
+   }
+  ],
+  "art-158-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "cinqüenta por cento do produto da arrecadação do imposto do Estado sobre a propriedade de veículos automotores licenciados em seus territórios;"
+   }
+  ],
+  "art-158-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "vinte e cinco por cento do produto da arrecadação do imposto do Estado sobre operações relativas à circulação de mercadorias e sobre prestações de serviços de transporte interestadual e intermunicipal e de comunicação."
+   }
+  ],
+  "art-158-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "As parcelas de receita pertencentes aos Municípios, mencionadas no inciso IV, serão creditadas conforme os seguintes critérios:"
+   }
+  ],
+  "art-158-inc-i-1558": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 108/2020",
+    "texto": "três quartos, no mínimo, na proporção do valor adicionado nas operações relativas à circulação de mercadorias e nas prestações de serviços, realizadas em seus territórios;"
+   }
+  ],
+  "art-158-inc-ii-1559": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 108/2020",
+    "texto": "até um quarto, de acordo com o que dispuser lei estadual ou, no caso dos Territórios, lei federal."
+   }
+  ],
+  "art-159-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 55/2007",
+    "texto": "do produto da arrecadação dos impostos sobre renda e proventos de qualquer natureza e sobre produtos industrializados, quarenta e sete por cento na seguinte forma:"
+   },
+   {
+    "origem": "EC 55/2007",
+    "ate": "EC 84/2014",
+    "texto": "do produto da arrecadação dos impostos sobre renda e proventos de qualquer natureza e sobre produtos industrializados quarenta e oito por cento na seguinte forma:"
+   },
+   {
+    "origem": "EC 84/2014",
+    "ate": "EC 112/2021",
+    "texto": "do produto da arrecadação dos impostos sobre renda e proventos de qualquer natureza e sobre produtos industrializados, 49% (quarenta e nove por cento), na seguinte forma:"
+   },
+   {
+    "origem": "EC 112/2021",
+    "ate": "EC 132/2023",
+    "texto": "do produto da arrecadação dos impostos sobre renda e proventos de qualquer natureza e sobre produtos industrializados, 50% (cinquenta por cento), da seguinte forma:"
+   }
+  ],
+  "art-159-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "do produto da arrecadação do imposto sobre produtos industrializados, dez por cento aos Estados e ao Distrito Federal, proporcionalmente ao valor das respectivas exportações de produtos industrializados."
+   }
+  ],
+  "art-159-inc-iii": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 44/2004",
+    "texto": "do produto da arrecadação da contribuição de intervenção no domínio econômico prevista no art. 177, § 4º, vinte e cinco por cento para os Estados e o Distrito Federal, distribuídos na forma da lei, observada a destinação a que refere o inciso II, c, do referido parágrafo."
+   },
+   {
+    "origem": "EC 44/2004",
+    "ate": "EC 132/2023",
+    "texto": "do produto da arrecadação da contribuição de intervenção no domínio econômico prevista no art. 177, § 4º, 29% (vinte e nove por cento) para os Estados e o Distrito Federal, distribuídos na forma da lei, observada a destinação a que se refere o inciso II, c, do referido parágrafo."
+   }
+  ],
+  "art-159-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "Os Estados entregarão aos respectivos Municípios vinte e cinco por cento dos recursos que receberem nos termos do inciso II, observados os critérios estabelecidos no art. 158, parágrafo único, I e II."
+   }
+  ],
+  "art-160-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "Essa vedação não impede a União de condicionar a entrega de recursos ao pagamento de seus créditos."
+   },
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 29/2000",
+    "texto": "A vedação prevista neste artigo não impede a União e os Estados de condicionarem a entrega de recursos ao pagamento de seus créditos, inclusive de suas autarquias."
+   }
+  ],
+  "art-161-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 132/2023",
+    "texto": "definir valor adicionado para fins do disposto no art. 158, parágrafo único, I;"
+   }
+  ],
+  "art-163-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "fiscalização das instituições financeiras;"
+   }
+  ],
+  "art-165-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 109/2021",
+    "texto": "A lei de diretrizes orçamentárias compreenderá as metas e prioridades da administração pública federal, incluindo as despesas de capital para o exercício financeiro subseqüente, orientará a elaboração da lei orçamentária anual, disporá sobre as alterações na legislação tributária e estabelecerá a política de aplicação das agências financeiras oficiais de fomento."
+   }
+  ],
+  "art-165-inc-iii-69075": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "dispor sobre critérios para a execução equitativa, além de procedimentos que serão adotados quando houver impedimentos legais e técnicos, cumprimento de restos a pagar e limitação das programações de caráter obrigatório, para a realização do disposto no § 11 do art. 166."
+   }
+  ],
+  "art-166-par-9": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 126/2022",
+    "texto": "As emendas individuais ao projeto de lei orçamentária serão aprovadas no limite de 1,2% (um inteiro e dois décimos por cento) da receita corrente líquida prevista no projeto encaminhado pelo Poder Executivo, sendo que a metade deste percentual será destinada a ações e serviços públicos de saúde."
+   }
+  ],
+  "art-166-par-11": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 126/2022",
+    "texto": "É obrigatória a execução orçamentária e financeira das programações a que se refere o § 9º deste artigo, em montante correspondente a 1,2% (um inteiro e dois décimos por cento) da receita corrente líquida realizada no exercício anterior, conforme os critérios para a execução equitativa da programação definidos na lei complementar prevista no § 9º do art. 165."
+   }
+  ],
+  "art-166-par-12": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "As programações orçamentárias previstas no § 9º deste artigo não serão de execução obrigatória nos casos dos impedimentos de ordem técnica"
+   }
+  ],
+  "art-166-par-13": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "Quando a transferência obrigatória da União, para a execução da programação prevista nº §11 deste artigo, for destinada a Estados, ao Distrito Federal e a Municípios, independerá da adimplência do ente federativo destinatário e não integrará a base de cálculo da receita corrente líquida para fins de aplicação dos limites de despesa de pessoal de que trata o caput do art. 169."
+   }
+  ],
+  "art-166-par-14": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "No caso de impedimento de ordem técnica, no empenho de despesa que integre a programação, na forma do § 11 deste artigo, serão adotadas as seguintes medidas:"
+   }
+  ],
+  "art-166-inc-i-69082": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "até 120 (cento e vinte) dias após a publicação da lei orçamentária, o Poder Executivo, o Poder Legislativo, o Poder Judiciário, o Ministério Público e a Defensoria Pública enviarão ao Poder Legislativo as justificativas do impedimento;"
+   }
+  ],
+  "art-166-inc-ii-69083": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "até 30 (trinta) dias após o término do prazo previsto no inciso I, o Poder Legislativo indicará ao Poder Executivo o remanejamento da programação cujo impedimento seja insuperável;"
+   }
+  ],
+  "art-166-inc-iii-69095": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "até 30 de setembro ou até 30 (trinta) dias após o prazo previsto no inciso II, o Poder Executivo encaminhará projeto de lei sobre o remanejamento da programação cujo impedimento seja insuperável;"
+   }
+  ],
+  "art-166-inc-iv": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "se, até 20 de novembro ou até 30 (trinta) dias após o término do prazo previsto no inciso III, o Congresso Nacional não deliberar sobre o projeto, o remanejamento será implementado por ato do Poder Executivo, nos termos previstos na lei orçamentária"
+   }
+  ],
+  "art-166-par-15": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "Após o prazo previsto no inciso IV do § 14, as programações orçamentárias previstas no § 11 não serão de execução obrigatória nos casos dos impedimentos justificados na notificação prevista no inciso I do § 14."
+   }
+  ],
+  "art-166-par-16": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "Os restos a pagar poderão ser considerados para fins de cumprimento da execução financeira prevista no § 11 deste artigo, até o limite de 0,6% (seis décimos por cento) da receita corrente líquida realizada no exercício anterior."
+   }
+  ],
+  "art-166-par-17": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "Se for verificado que a reestimativa da receita e da despesa poderá resultar no não cumprimento da meta de resultado fiscal estabelecida na lei de diretrizes orçamentárias, o montante previsto no § 11 deste artigo poderá ser reduzido em até a mesma proporção da limitação incidente sobre o conjunto das despesas discricionárias."
+   },
+   {
+    "origem": "EC 100/2019",
+    "ate": "EC 126/2022",
+    "texto": "Os restos a pagar provenientes das programações orçamentárias previstas nos §§ 11 e 12 poderão ser considerados para fins de cumprimento da execução financeira até o limite de 0,6% (seis décimos por cento) da receita corrente líquida realizada no exercício anterior, para as programações das emendas individuais, e até o limite de 0,5% (cinco décimos por cento), para as programações das emendas de iniciativa de bancada de parlamentares de Estado ou do Distrito Federal."
+   }
+  ],
+  "art-166-par-18": [
+   {
+    "origem": "EC 86/2015",
+    "ate": "EC 100/2019",
+    "texto": "Considera-se equitativa a execução das programações de caráter obrigatório que atenda de forma igualitária e impessoal às emendas apresentadas, independentemente da autoria."
+   }
+  ],
+  "art-166-par-19": [
+   {
+    "origem": "EC 100/2019",
+    "ate": "EC 126/2022",
+    "texto": "Considera-se equitativa a execução das programações de caráter obrigatório que observe critérios objetivos e imparciais e que atenda de forma igualitária e impessoal às emendas apresentadas, independentemente da autoria."
+   }
+  ],
+  "art-167-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 3/1993",
+    "texto": "a vinculação de receita de impostos a órgão, fundo ou despesa, ressalvadas a repartição do produto da arrecadação dos impostos a que se referem os arts. 158 e 159, a destinação de recursos para manutenção e desenvolvimento do ensino, como determinado pelo art. 212, e a prestação de garantias às operações de crédito por antecipação de receita, previstas no art. 165, § 8º;"
+   },
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 29/2000",
+    "texto": "a vinculação de receita de impostos a órgão, fundo ou despesa, ressalvadas a repartição do produto da arrecadação dos impostos a que se referem os arts. 158 e 159, a destinação de recursos para manutenção e desenvolvimento do ensino, como determinado pelo art. 212, e a prestação de garantias às operações de crédito por antecipação de receita, previstas no art. 165, § 8º, bem assim o disposto no § 4º deste artigo;"
+   },
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 42/2003",
+    "texto": "a vinculação de receita de impostos a órgão, fundo ou despesa, ressalvadas a repartição do produto da arrecadação dos impostos a que se referem os arts. 158 e 159, a destinação de recursos para as ações e serviços públicos de saúde e para manutenção e desenvolvimento do ensino, como determinado, respectivamente, pelos arts. 198, § 2º, e 212, e a prestação de garantias às operações de crédito por antecipação de receita, previstas no art. 165, § 8º, bem como o disposto no § 4º deste artigo;"
+   }
+  ],
+  "art-167-par-4": [
+   {
+    "origem": "EC 3/1993",
+    "ate": "EC 109/2021",
+    "texto": "É permitida a vinculação de receitas próprias geradas pelos impostos a que se referem os arts. 155 e 156, e dos recursos de que tratam os arts. 157, 158 e 159, I, a e b, e II, para a prestação de garantia ou contragarantia à União e para pagamento de débitos para com esta."
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 132/2023",
+    "texto": "É permitida a vinculação das receitas a que se referem os arts. 155, 156, 157, 158 e as alíneas \"a\", \"b\", \"d\" e \"e\" do inciso I e o inciso II do caput do art. 159 desta Constituição para pagamento de débitos com a União e para prestar-lhe garantia ou contragarantia."
+   }
+  ],
+  "art-168": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 45/2004",
+    "texto": "Os recursos correspondentes às dotações orçamentárias, compreendidos os créditos suplementares e especiais, destinados aos órgãos dos Poderes Legislativo e Judiciário e do Ministério Público, ser-lhes-ão entregues até o dia 20 de cada mês, na forma da lei complementar a que se refere o art. 165, § 9º."
+   }
+  ],
+  "art-169": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 109/2021",
+    "texto": "A despesa com pessoal ativo e inativo da União, dos Estados, do Distrito Federal e dos Municípios não poderá exceder os limites estabelecidos em lei complementar."
+   }
+  ],
+  "art-169-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "A concessão de qualquer vantagem ou aumento de remuneração, a criação de cargos ou alteração de estrutura de carreiras, bem como a admissão de pessoal, a qualquer título, pelos órgãos e entidades da administração direta ou indireta, inclusive fundações instituídas e mantidas pelo poder público, só poderão ser feitas:"
+   }
+  ],
+  "art-170-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 42/2003",
+    "texto": "defesa do meio ambiente;"
+   }
+  ],
+  "art-170-inc-ix": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "tratamento favorecido para as empresas brasileiras de capital nacional de pequeno porte."
+   }
+  ],
+  "art-171": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "São consideradas:"
+   }
+  ],
+  "art-171-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "empresa brasileira a constituída sob as leis brasileiras e que tenha sua sede e administração no País;"
+   }
+  ],
+  "art-171-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "empresa brasileira de capital nacional aquela cujo controle efetivo esteja em caráter permanente sob a titularidade direta ou indireta de pessoas físicas domiciliadas e residentes no País ou de entidades de direito público interno, entendendo-se por controle efetivo da empresa a titularidade da maioria de seu capital votante e o exercício, de fato e de direito, do poder decisório para gerir suas atividades."
+   }
+  ],
+  "art-171-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "A lei poderá, em relação à empresa brasileira de capital nacional:"
+   }
+  ],
+  "art-171-inc-i-69475": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "conceder proteção e benefícios especiais temporários para desenvolver atividades consideradas estratégicas para a defesa nacional ou imprescindíveis ao desenvolvimento do País;"
+   }
+  ],
+  "art-171-inc-ii-69495": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "estabelecer, sempre que considerar um setor imprescindível ao desenvolvimento tecnológico nacional, entre outras condições e requisitos:"
+   }
+  ],
+  "art-171-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "a exigência de que o controle referido no inciso II do caput se estenda às atividades tecnológicas da empresa, assim entendido o exercício, de fato e de direito, do poder decisório para desenvolver ou absorver tecnologia;"
+   }
+  ],
+  "art-171-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "percentuais de participação, no capital, de pessoas físicas domiciliadas e residentes no País ou entidades de direito público interno."
+   }
+  ],
+  "art-171-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "Na aquisição de bens e serviços, o poder público dará tratamento preferencial, nos termos da lei, à empresa brasileira de capital nacional."
+   }
+  ],
+  "art-173-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "A empresa pública, a sociedade de economia mista e outras entidades que explorem atividade econômica sujeitam-se ao regime jurídico próprio das empresas privadas, inclusive quanto às obrigações trabalhistas e tributárias."
+   }
+  ],
+  "art-176-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 6/1995",
+    "texto": "A pesquisa e a lavra de recursos minerais e o aproveitamento dos potenciais a que se refere o caput deste artigo somente poderão ser efetuados mediante autorização ou concessão da União, no interesse nacional, por brasileiros ou empresa brasileira de capital nacional, na forma da lei, que estabelecerá as condições específicas quando essas atividades se desenvolverem em faixa de fronteira ou terras indígenas."
+   }
+  ],
+  "art-177-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 49/2006",
+    "texto": "a pesquisa, a lavra, o enriquecimento, o reprocessamento, a industrialização e o comércio de minérios e minerais nucleares e seus derivados."
+   }
+  ],
+  "art-177-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 9/1995",
+    "texto": "O monopólio previsto neste artigo inclui os riscos e resultados decorrentes das atividades nele mencionadas, sendo vedado à União ceder ou conceder qualquer tipo de participação, em espécie ou em valor, na exploração de jazidas de petróleo ou gás natural, ressalvado o disposto no art. 20, § 1º."
+   }
+  ],
+  "art-178": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 7/1995",
+    "texto": "A lei disporá sobre:"
+   }
+  ],
+  "art-192": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "O sistema financeiro nacional, estruturado de forma a promover o desenvolvimento equilibrado do País e a servir aos interesses da coletividade, será regulado em lei complementar, que disporá, inclusive, sobre:"
+   }
+  ],
+  "art-192-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "a autorização para o funcionamento das instituições financeiras, assegurado às instituições bancárias oficiais e privadas acesso a todos os instrumentos do mercado financeiro bancário, sendo vedada a essas instituições a participação em atividades não previstas na autorização de que trata este inciso;"
+   }
+  ],
+  "art-192-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 13/1996",
+    "texto": "autorização e funcionamento dos estabelecimentos de seguro, previdência e capitalização, bem como do órgão oficial fiscalizador e do órgão oficial ressegurador;"
+   },
+   {
+    "origem": "EC 13/1996",
+    "ate": "EC 40/2003",
+    "texto": "autorização e funcionamento dos estabelecimentos de seguro, resseguro, previdência e capitalização, bem como do órgão oficial fiscalizador."
+   }
+  ],
+  "art-192-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "as condições para a participação do capital estrangeiro nas instituições a que se referem os incisos anteriores, tendo em vista, especialmente:"
+   }
+  ],
+  "art-192-al-a": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "os interesses nacionais;"
+   }
+  ],
+  "art-192-al-b": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "os acordos internacionais;"
+   }
+  ],
+  "art-192-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "a organização, o funcionamento e as atribuições do Banco Central e demais instituições financeiras públicas e privadas;"
+   }
+  ],
+  "art-192-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "os requisitos para a designação de membros da diretoria do Banco Central e demais instituições financeiras, bem como seus impedimentos após o exercício do cargo;"
+   }
+  ],
+  "art-192-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "a criação de fundo ou seguro, com o objetivo de proteger a economia popular, garantindo créditos, aplicações e depósitos até determinado valor, vedada a participação de recursos da União;"
+   }
+  ],
+  "art-192-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "os critérios restritivos da transferência de poupança de regiões com renda inferior à média nacional para outras de maior desenvolvimento;"
+   }
+  ],
+  "art-192-inc-viii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "o funcionamento das cooperativas de crédito e os requisitos para que possam ter condições de operacionalidade e estruturação próprias das instituições financeiras."
+   }
+  ],
+  "art-192-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "A autorização a que se referem os incisos I e II será inegociável e intransferível, permitida a transmissão do controle da pessoa jurídica titular, e concedida sem ônus, na forma da lei do sistema financeiro nacional, a pessoa jurídica cujos diretores tenham capacidade técnica e reputação ilibada, e que comprove capacidade econômica compatível com o empreendimento."
+   }
+  ],
+  "art-192-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "Os recursos financeiros relativos a programas e projetos de caráter regional, de responsabilidade da União, serão depositados em suas instituições regionais de crédito e por elas aplicados."
+   }
+  ],
+  "art-192-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "As taxas de juros reais, nelas incluídas comissões e quaisquer outras remunerações direta ou indiretamente referidas à concessão de crédito, não poderão ser superiores a doze por cento ao ano; a cobrança acima deste limite será conceituada como crime de usura, punido, em todas as suas modalidades, nos termos que a lei determinar."
+   }
+  ],
+  "art-194-inc-vi": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "diversidade da base de financiamento;"
+   }
+  ],
+  "art-194-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "caráter democrático e descentralizado da gestão administrativa, com a participação da comunidade, em especial de trabalhadores, empresários e aposentados."
+   }
+  ],
+  "art-195-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "dos empregadores, incidente sobre a folha de salários, o faturamento e o lucro;"
+   }
+  ],
+  "art-195-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "dos trabalhadores;"
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "do trabalhador e dos demais segurados da previdência social, não incidindo contribuição sobre aposentadoria e pensão concedidas pelo regime geral de previdência social de que trata o art. 201;"
+   }
+  ],
+  "art-195-par-8": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "O produtor, o parceiro, o meeiro e o arrendatário rurais, o garimpeiro e o pescador artesanal, bem como os respectivos cônjuges, que exerçam suas atividades em regime de economia familiar, sem empregados permanentes, contribuirão para a seguridade social mediante a aplicação de uma alíquota sobre o resultado da comercialização da produção e farão jus aos benefícios nos termos da lei."
+   }
+  ],
+  "art-195-par-9": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 47/2005",
+    "texto": "As contribuições sociais previstas no inciso I deste artigo poderão ter alíquotas ou bases de cálculo diferenciadas, em razão da atividade econômica ou da utilização intensiva de mão-de-obra."
+   },
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "As contribuições sociais previstas no inciso I do caput deste artigo poderão ter alíquotas ou bases de cálculo diferenciadas, em razão da atividade econômica, da utilização intensiva de mão-de-obra, do porte da empresa ou da condição estrutural do mercado de trabalho."
+   }
+  ],
+  "art-195-par-11": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "É vedada a concessão de remissão ou anistia das contribuições sociais de que tratam os incisos I, a, e II deste artigo, para débitos em montante superior ao fixado em lei complementar."
+   }
+  ],
+  "art-195-par-13": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 103/2019",
+    "texto": "Aplica-se o disposto no § 12 inclusive na hipótese de substituição gradual, total ou parcial, da contribuição incidente na forma do inciso I, a, pela incidente sobre a receita ou o faturamento."
+   }
+  ],
+  "art-198-inc-i-1823": [
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 86/2015",
+    "texto": "no caso da União, na forma definida nos termos da lei complementar prevista no § 3º;"
+   }
+  ],
+  "art-198-inc-ii-1824": [
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 132/2023",
+    "texto": "no caso dos Estados e do Distrito Federal, o produto da arrecadação dos impostos a que se refere o art. 155 e dos recursos de que tratam os arts. 157 e 159, inciso I, alínea a, e inciso II, deduzidas as parcelas que forem transferidas aos respectivos Municípios;"
+   }
+  ],
+  "art-198-inc-iii-1825": [
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 132/2023",
+    "texto": "no caso dos Municípios e do Distrito Federal, o produto da arrecadação dos impostos a que se refere o art. 156 e dos recursos de que tratam os arts. 158 e 159, inciso I, alínea b e § 3º."
+   }
+  ],
+  "art-198-inc-i-1827": [
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 86/2015",
+    "texto": "os percentuais de que trata o § 2º;"
+   }
+  ],
+  "art-198-inc-iv-1830": [
+   {
+    "origem": "EC 29/2000",
+    "ate": "EC 86/2015",
+    "texto": "as normas de cálculo do montante a ser aplicado pela União."
+   }
+  ],
+  "art-198-par-5": [
+   {
+    "origem": "EC 51/2006",
+    "ate": "EC 63/2010",
+    "texto": "Lei federal disporá sobre o regime jurídico e a regulamentação das atividades de agente comunitário de saúde e agente de combate às endemias."
+   }
+  ],
+  "art-198-par-10": [
+   {
+    "origem": "EC 120/2022",
+    "ate": "EC 140/2026",
+    "texto": "Os agentes comunitários de saúde e os agentes de combate às endemias terão também, em razão dos riscos inerentes às funções desempenhadas, aposentadoria especial e, somado aos seus vencimentos, adicional de insalubridade."
+   }
+  ],
+  "art-200-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "incrementar em sua área de atuação o desenvolvimento científico e tecnológico;"
+   }
+  ],
+  "art-201": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Os planos de previdência social, mediante contribuição, atenderão, nos termos da lei, a:"
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "A previdência social será organizada sob a forma de regime geral, de caráter contributivo e de filiação obrigatória, observados critérios que preservem o equilíbrio financeiro e atuarial, e atenderá, nos termos da lei, a:"
+   }
+  ],
+  "art-201-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "cobertura dos eventos de doença, invalidez, morte, incluídos os resultantes de acidentes do trabalho, velhice e reclusão;"
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "cobertura dos eventos de doença, invalidez, morte e idade avançada;"
+   }
+  ],
+  "art-201-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "ajuda à manutenção dos dependentes dos segurados de baixa renda;"
+   }
+  ],
+  "art-201-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "proteção à maternidade, especialmente à gestante;"
+   }
+  ],
+  "art-201-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "proteção ao trabalhador em situação de desemprego involuntário;"
+   }
+  ],
+  "art-201-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "pensão por morte de segurado, homem ou mulher, ao cônjuge ou companheiro e dependentes, obedecido o disposto no § 5º e no art. 202."
+   }
+  ],
+  "art-201-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Qualquer pessoa poderá participar dos benefícios da previdência social, mediante contribuição na forma dos planos previdenciários."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 47/2005",
+    "texto": "É vedada a adoção de requisitos e critérios diferenciados para a concessão de aposentadoria aos beneficiários do regime geral de previdência social, ressalvados os casos de atividades exercidas sob condições especiais que prejudiquem a saúde ou a integridade física, definidos em lei complementar."
+   },
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "É vedada a adoção de requisitos e critérios diferenciados para a concessão de aposentadoria aos beneficiários do regime geral de previdência social, ressalvados os casos de atividades exercidas sob condições especiais que prejudiquem a saúde ou a integridade física e quando se tratar de segurados portadores de deficiência, nos termos definidos em lei complementar."
+   }
+  ],
+  "art-201-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "É assegurado o reajustamento dos benefícios para preservar-lhes, em caráter permanente, o valor real, conforme critérios definidos em lei."
+   }
+  ],
+  "art-201-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Todos os salários de contribuição considerados no cálculo de benefício serão corrigidos monetariamente."
+   }
+  ],
+  "art-201-par-4": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Os ganhos habituais do empregado, a qualquer título, serão incorporados ao salário para efeito de contribuição previdenciária e conseqüente repercussão em benefícios, nos casos e na forma da lei."
+   }
+  ],
+  "art-201-par-5": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Nenhum benefício que substitua o salário de contribuição ou o rendimento do trabalho do segurado terá valor mensal inferior ao salário mínimo."
+   }
+  ],
+  "art-201-par-7": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "A previdência social manterá seguro coletivo, de caráter complementar e facultativo, custeado por contribuições adicionais."
+   }
+  ],
+  "art-201-inc-i-1859": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "trinta e cinco anos de contribuição, se homem, e trinta anos de contribuição, se mulher;"
+   }
+  ],
+  "art-201-inc-ii-1860": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "sessenta e cinco anos de idade, se homem, e sessenta anos de idade, se mulher, reduzido em cinco anos o limite para os trabalhadores rurais de ambos os sexos e para os que exerçam suas atividades em regime de economia familiar, nestes incluídos o produtor rural, o garimpeiro e o pescador artesanal."
+   }
+  ],
+  "art-201-par-8": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "É vedado subvenção ou auxílio do poder público às entidades de previdência privada com fins lucrativos."
+   },
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Os requisitos a que se refere o inciso I do parágrafo anterior serão reduzidos em cinco anos, para o professor que comprove exclusivamente tempo de efetivo exercício das funções de magistério na educação infantil e no ensino fundamental e médio."
+   }
+  ],
+  "art-201-par-9": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Para efeito de aposentadoria, é assegurada a contagem recíproca do tempo de contribuição na administração pública e na atividade privada, rural e urbana, hipótese em que os diversos regimes de previdência social se compensarão financeiramente, segundo critérios estabelecidos em lei."
+   }
+  ],
+  "art-201-par-10": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Lei disciplinará a cobertura do risco de acidente do trabalho, a ser atendida concorrentemente pelo regime geral de previdência social e pelo setor privado."
+   }
+  ],
+  "art-201-par-12": [
+   {
+    "origem": "EC 41/2003",
+    "ate": "EC 47/2005",
+    "texto": "Lei disporá sobre sistema especial de inclusão previdenciária para trabalhadores de baixa renda, garantindo-lhes acesso a benefícios de valor igual a um salário-mínimo, exceto aposentadoria por tempo de contribuição."
+   },
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "Lei disporá sobre sistema especial de inclusão previdenciária para atender a trabalhadores de baixa renda e àqueles sem renda própria que se dediquem exclusivamente ao trabalho doméstico no âmbito de sua residência, desde que pertencentes a famílias de baixa renda, garantindo-lhes acesso a benefícios de valor igual a um salário-mínimo."
+   }
+  ],
+  "art-201-par-13": [
+   {
+    "origem": "EC 47/2005",
+    "ate": "EC 103/2019",
+    "texto": "O sistema especial de inclusão previdenciária de que trata o § 12 deste artigo terá alíquotas e carências inferiores às vigentes para os demais segurados do regime geral de previdência social."
+   }
+  ],
+  "art-202": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "É assegurada aposentadoria, nos termos da lei, calculando-se o benefício sobre a média dos trinta e seis últimos salários de contribuição, corrigidos monetariamente mês a mês, e comprovada a regularidade dos reajustes dos salários de contribuição de modo a preservar seus valores reais e obedecidas as seguintes condições:"
+   }
+  ],
+  "art-202-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "aos sessenta e cinco anos de idade, para o homem, e aos sessenta, para a mulher, reduzido em cinco anos o limite de idade para os trabalhadores rurais de ambos os sexos e para os que exerçam suas atividades em regime de economia familiar, neste incluídos o produtor rural, o garimpeiro e o pescador artesanal;"
+   }
+  ],
+  "art-202-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "após trinta e cinco anos de trabalho, ao homem, e, após trinta, à mulher, ou em tempo inferior, se sujeitos a trabalho sob condições especiais, que prejudiquem a saúde ou a integridade física, definidas em lei;"
+   }
+  ],
+  "art-202-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "após trinta anos, ao professor, e após vinte e cinco, à professora, por efetivo exercício de função de magistério."
+   }
+  ],
+  "art-202-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "É facultada aposentadoria proporcional, após trinta anos de trabalho, ao homem, e após vinte e cinco, à mulher."
+   }
+  ],
+  "art-202-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 20/1998",
+    "texto": "Para efeito de aposentadoria, é assegurada a contagem recíproca do tempo de contribuição na administração pública e na atividade privada, rural e urbana, hipótese em que os diversos sistemas de previdência social se compensarão financeiramente, segundo critérios estabelecidos em lei."
+   }
+  ],
+  "art-202-par-4": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "Lei complementar disciplinará a relação entre a União, Estados, Distrito Federal ou Municípios, inclusive suas autarquias, fundações, sociedades de economia mista e empresas controladas direta ou indiretamente, enquanto patrocinadoras de entidades fechadas de previdência privada, e suas respectivas entidades fechadas de previdência privada."
+   }
+  ],
+  "art-202-par-5": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "A lei complementar de que trata o parágrafo anterior aplicar-se-á, no que couber, às empresas privadas permissionárias ou concessionárias de prestação de serviços públicos, quando patrocinadoras de entidades fechadas de previdência privada."
+   }
+  ],
+  "art-202-par-6": [
+   {
+    "origem": "EC 20/1998",
+    "ate": "EC 103/2019",
+    "texto": "A lei complementar a que se refere o § 4º deste artigo estabelecerá os requisitos para a designação dos membros das diretorias das entidades fechadas de previdência privada e disciplinará a inserção dos participantes nos colegiados e instâncias de decisão em que seus interesses sejam objeto de discussão e deliberação."
+   }
+  ],
+  "art-206-inc-v": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "valorização dos profissionais do ensino, garantido, na forma da lei, plano de carreira para o magistério público, com piso salarial profissional e ingresso exclusivamente por concurso público de provas e títulos, assegurado regime jurídico único para todas as instituições mantidas pela União;"
+   },
+   {
+    "origem": "EC 19/1998",
+    "ate": "EC 53/2006",
+    "texto": "valorização dos profissionais do ensino, garantidos, na forma da lei, planos de carreira para o magistério público, com piso salarial profissional e ingresso exclusivamente por concurso público de provas e títulos;"
+   }
+  ],
+  "art-208-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "ensino fundamental, obrigatório e gratuito, inclusive para os que a ele não tiveram acesso na idade própria;"
+   },
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 59/2009",
+    "texto": "ensino fundamental obrigatório e gratuito, assegurada, inclusive, sua oferta gratuita para todos os que a ele não tiveram acesso na idade própria;"
+   }
+  ],
+  "art-208-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "progressiva extensão da obrigatoriedade e gratuidade ao ensino médio;"
+   }
+  ],
+  "art-208-inc-iv": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 53/2006",
+    "texto": "atendimento em creche e pré-escola às crianças de zero a seis anos de idade;"
+   }
+  ],
+  "art-208-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 59/2009",
+    "texto": "atendimento ao educando, no ensino fundamental, através de programas suplementares de material didático-escolar, transporte, alimentação e assistência à saúde."
+   }
+  ],
+  "art-211-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "A União organizará e financiará o sistema federal de ensino e o dos Territórios, e prestará assistência técnica e financeira aos Estados, ao Distrito Federal e aos Municípios para o desenvolvimento de seus sistemas de ensino e o atendimento prioritário à escolaridade obrigatória."
+   }
+  ],
+  "art-211-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "Os Municípios atuarão prioritariamente no ensino fundamental e pré-escolar."
+   }
+  ],
+  "art-211-par-4": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 59/2009",
+    "texto": "Na organização de seus sistemas de ensino, os Estados e os Municípios definirão formas de colaboração,de modo a assegurar a universalização do ensino obrigatório."
+   },
+   {
+    "origem": "EC 59/2009",
+    "ate": "EC 108/2020",
+    "texto": "Na organização de seus sistemas de ensino, a União, os Estados, o Distrito Federal e os Municípios definirão formas de colaboração, de modo a assegurar a universalização do ensino obrigatório."
+   }
+  ],
+  "art-212-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 59/2009",
+    "texto": "A distribuição dos recursos públicos assegurará prioridade ao atendimento das necessidades do ensino obrigatório, nos termos do plano nacional de educação."
+   }
+  ],
+  "art-212-par-5": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "O ensino fundamental público terá como fonte adicional de financiamento a contribuição social do salário-educação, recolhida, na forma da lei, pelas empresas, que dela poderão deduzir a aplicação realizada no ensino fundamental de seus empregados e dependentes."
+   },
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "O ensino fundamental público terá como fonte adicional de financiamento a contribuição social do salário-educação, recolhida pelas empresas, na forma da lei."
+   }
+  ],
+  "art-212-a-inc-ii": [
+   {
+    "origem": "EC 108/2020",
+    "ate": "EC 132/2023",
+    "texto": "os fundos referidos no inciso I do caput deste artigo serão constituídos por 20% (vinte por cento) dos recursos a que se referem os incisos I, II e III do caput do art. 155, o inciso II do caput do art. 157, os incisos II, III e IV do caput do art. 158 e as alíneas \"a\" e \"b\" do inciso I e o inciso II do caput do art. 159 desta Constituição;"
+   }
+  ],
+  "art-213-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "As atividades universitárias de pesquisa e extensão poderão receber apoio financeiro do poder público."
+   }
+  ],
+  "art-214": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 59/2009",
+    "texto": "A lei estabelecerá o plano nacional de educação, de duração plurianual, visando à articulação e ao desenvolvimento do ensino em seus diversos níveis e à integração das ações do poder público que conduzam à:"
+   }
+  ],
+  "art-218": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "O Estado promoverá e incentivará o desenvolvimento científico, a pesquisa e a capacitação tecnológicas."
+   }
+  ],
+  "art-218-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "A pesquisa científica básica receberá tratamento prioritário do Estado, tendo em vista o bem público e o progresso das ciências."
+   }
+  ],
+  "art-218-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 85/2015",
+    "texto": "O Estado apoiará a formação de recursos humanos nas áreas de ciência, pesquisa e tecnologia, e concederá aos que delas se ocupem meios e condições especiais de trabalho."
+   }
+  ],
+  "art-222": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 36/2002",
+    "texto": "A propriedade de empresa jornalística e de radiodifusão sonora e de sons e imagens é privativa de brasileiros natos ou naturalizados há mais de dez anos, aos quais caberá a responsabilidade por sua administração e orientação intelectual."
+   }
+  ],
+  "art-222-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 36/2002",
+    "texto": "É vedada a participação de pessoa jurídica no capital social de empresa jornalística ou de radiodifusão, exceto a de partido político e de sociedades cujo capital pertença exclusiva e nominalmente a brasileiros."
+   }
+  ],
+  "art-222-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 36/2002",
+    "texto": "A participação referida no parágrafo anterior só se efetuará através de capital sem direito a voto e não poderá exceder a trinta por cento do capital social."
+   }
+  ],
+  "art-225-inc-viii": [
+   {
+    "origem": "EC 123/2022",
+    "ate": "EC 132/2023",
+    "texto": "manter regime fiscal favorecido para os biocombustíveis destinados ao consumo final, na forma de lei complementar, a fim de assegurar-lhes tributação inferior à incidente sobre os combustíveis fósseis, capaz de garantir diferencial competitivo em relação a estes, especialmente em relação às contribuições de que tratam a alínea \"b\" do inciso I e o inciso IV do caput do art. 195 e o art. 239 e ao imposto a que se refere o inciso II do caput do art. 155 desta Constituição."
+   }
+  ],
+  "art-226-par-6": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 66/2010",
+    "texto": "O casamento civil pode ser dissolvido pelo divórcio, após prévia separação judicial por mais de um ano nos casos expressos em lei, ou comprovada separação de fato por mais de dois anos."
+   }
+  ],
+  "art-227": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 65/2010",
+    "texto": "É dever da família, da sociedade e do Estado assegurar à criança e ao adolescente, com absoluta prioridade, o direito à vida, à saúde, à alimentação, à educação, ao lazer, à profissionalização, à cultura, à dignidade, ao respeito, à liberdade e à convivência familiar e comunitária, além de colocá-los a salvo de toda forma de negligência, discriminação, exploração, violência, crueldade e opressão."
+   }
+  ],
+  "art-227-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 65/2010",
+    "texto": "O Estado promoverá programas de assistência integral à saúde da criança e do adolescente, admitida a participação de entidades não governamentais e obedecendo aos seguintes preceitos:"
+   }
+  ],
+  "art-227-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 65/2010",
+    "texto": "criação de programas de prevenção e atendimento especializado para os portadores de deficiência física, sensorial ou mental, bem como de integração social do adolescente portador de deficiência, mediante o treinamento para o trabalho e a convivência, e a facilitação do acesso aos bens e serviços coletivos, com a eliminação de preconceitos e obstáculos arquitetônicos."
+   }
+  ],
+  "art-227-inc-iii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 65/2010",
+    "texto": "garantia de acesso do trabalhador adolescente à escola;"
+   }
+  ],
+  "art-227-inc-vii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 65/2010",
+    "texto": "programas de prevenção e atendimento especializado à criança e ao adolescente dependente de entorpecentes e drogas afins."
+   }
+  ],
+  "art-233": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "Para efeito do art. 7º, XXIX, o empregador rural comprovará, de cinco em cinco anos, perante a Justiça do Trabalho, o cumprimento das suas obrigações trabalhistas para com o empregado rural, na presença deste e de seu representante sindical."
+   }
+  ],
+  "art-233-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "Uma vez comprovado o cumprimento das obrigações mencionadas neste artigo, fica o empregador isento de qualquer ônus decorrente daquelas obrigações no período respectivo. Caso o empregado e seu representante não concordem com a comprovação do empregador, caberá à Justiça do Trabalho a solução da controvérsia."
+   }
+  ],
+  "art-233-par-2": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "Fica ressalvado ao empregado, em qualquer hipótese, o direito de postular, judicialmente, os créditos que entender existir, relativamente aos últimos cinco anos."
+   }
+  ],
+  "art-233-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 28/2000",
+    "texto": "A comprovação mencionada neste artigo poderá ser feita em prazo inferior a cinco anos, a critério do empregador."
+   }
+  ],
+  "art-239": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "A arrecadação decorrente das contribuições para o Programa de Integração Social, criado pela Lei Complementar nº 7, de 7 de setembro de 1970, e para o Programa de Formação do Patrimônio do Servidor Público, criado pela Lei Complementar nº 8, de 3 de dezembro de 1970, passa, a partir da promulgação desta Constituição, a financiar, nos termos que a lei dispuser, o programa do seguro-desemprego e o abono de que trata o § 3º deste artigo."
+   }
+  ],
+  "art-239-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 103/2019",
+    "texto": "Dos recursos mencionados no caput deste artigo, pelo menos quarenta por cento serão destinados a financiar programas de desenvolvimento econômico, através do Banco Nacional de Desenvolvimento Econômico e Social, com critérios de remuneração que lhes preservem o valor."
+   }
+  ],
+  "art-239-par-3": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 135/2024",
+    "texto": "Aos empregados que percebam de empregadores que contribuem para o Programa de Integração Social ou para o Programa de Formação do Patrimônio do Servidor Público, até dois salários mínimos de remuneração mensal, é assegurado o pagamento de um salário mínimo anual, computado neste valor o rendimento das contas individuais, no caso daqueles que já participavam dos referidos programas, até a data da promulgação desta Constituição."
+   }
+  ],
+  "art-241": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 19/1998",
+    "texto": "Aos delegados de polícia de carreira aplica-se o princípio do art. 39, § 1º, correspondente às carreiras disciplinadas no art. 135 desta Constituição."
+   }
+  ],
+  "art-243": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 81/2014",
+    "texto": "As glebas de qualquer região do País onde forem localizadas culturas ilegais de plantas psicotrópicas serão imediatamente expropriadas e especificamente destinadas ao assentamento de colonos, para o cultivo de produtos alimentícios e medicamentosos, sem qualquer indenização ao proprietário e sem prejuízo de outras sanções previstas em lei."
+   }
+  ],
+  "art-243-par-unico": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 81/2014",
+    "texto": "Todo e qualquer bem de valor econômico apreendido em decorrência do tráfico ilícito de entorpecentes e drogas afins será confiscado e reverterá em benefício de instituições e pessoal especializados no tratamento e recuperação de viciados e no aparelhamento e custeio de atividades de fiscalização, controle, prevenção e repressão do crime de tráfico dessas substâncias."
+   }
+  ],
+  "art-246": [
+   {
+    "origem": "EC 6/1995",
+    "ate": "EC 32/2001",
+    "texto": "É vedada a adoção de medida provisória na regulamentação de artigo da Constituição cuja redação tenha sido alterada por meio de emenda promulgada a partir de 1995."
+   }
+  ],
+  "adct-art-42": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 43/2004",
+    "texto": "Durante quinze anos, a União aplicará, dos recursos destinados à irrigação:"
+   },
+   {
+    "origem": "EC 43/2004",
+    "ate": "EC 89/2015",
+    "texto": "Durante 25 (vinte e cinco) anos, a União aplicará, dos recursos destinados à irrigação:"
+   }
+  ],
+  "adct-art-42-inc-i": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 89/2015",
+    "texto": "vinte por cento na Região Centro-Oeste;"
+   }
+  ],
+  "adct-art-42-inc-ii": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 89/2015",
+    "texto": "cinqüenta por cento na Região Nordeste, preferencialmente no Semi-Árido."
+   }
+  ],
+  "adct-art-52": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 40/2003",
+    "texto": "Até que sejam fixadas as condições a que se refere o art. 192, III, são vedados:"
+   }
+  ],
+  "adct-art-60": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "Nos dez primeiros anos da promulgação da Constituição, o poder público desenvolverá esforços, com a mobilização de todos os setores organizados da sociedade e com a aplicação de, pelo menos, cinqüenta por cento dos recursos a que se refere o art. 212 da Constituição, para eliminar o analfabetismo e universalizar o ensino fundamental."
+   },
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "Nos dez primeiros anos da promulgação desta Emenda, os Estados, o Distrito Federal e os Municípios destinarão não menos de sessenta por cento dos recursos a que se refere o caput do art. 212 da Constituição Federal, à manutenção e ao desenvolvimento do ensino fundamental, com o objetivo de assegurar a universalização de seu atendimento e a remuneração condigna do magistério."
+   },
+   {
+    "origem": "EC 53/2006",
+    "ate": "EC 108/2020",
+    "texto": "Até o 14º (décimo quarto) ano a partir da promulgação desta Emenda Constitucional, os Estados, o Distrito Federal e os Municípios destinarão parte dos recursos a que se refere o caput do art. 212 da Constituição Federal à manutenção e desenvolvimento da educação básica e à remuneração condigna dos trabalhadores da educação, respeitadas as seguintes disposições:"
+   }
+  ],
+  "adct-art-60-inc-i": [
+   {
+    "origem": "EC 53/2006",
+    "ate": "EC 108/2020",
+    "texto": "a distribuição dos recursos e de responsabilidades entre o Distrito Federal, os Estados e seus Municípios é assegurada mediante a criação, no âmbito de cada Estado e do Distrito Federal, de um Fundo de Manutenção e Desenvolvimento da Educação Básica e de Valorização dos Profissionais da Educação - FUNDEB, de natureza contábil;"
+   }
+  ],
+  "adct-art-60-inc-ii": [
+   {
+    "origem": "EC 53/2006",
+    "ate": "EC 108/2020",
+    "texto": "os Fundos referidos no inciso I do caput deste artigo serão constituídos por 20% (vinte por cento) dos recursos a que se referem os incisos I, II e III do art. 155; o inciso II do caput do art. 157; os incisos II, III e IV do caput do art. 158; e as alíneas a e b do inciso I e o inciso II do caput do art. 159, todos da Constituição Federal, e distribuídos entre cada Estado e seus Municípios, proporcionalmente ao número de alunos das diversas etapas e modalidades da educação básica presencial, matriculados nas respectivas redes, nos respectivos âmbitos de atuação prioritária estabelecidos nos §§ 2º e 3º do art. 211 da Constituição Federal;"
+   }
+  ],
+  "adct-art-60-inc-iii": [
+   {
+    "origem": "EC 53/2006",
+    "ate": "EC 108/2020",
+    "texto": "observadas as garantias estabelecidas nos incisos I, II, III e IV do caput do art. 208 da Constituição Federal e as metas de universalização da educação básica estabelecidas no Plano Nacional de Educação, a lei disporá sobre:"
+   }
+  ],
+  "adct-art-60-par-1": [
+   {
+    "origem": "Texto de 1988",
+    "ate": "EC 14/1996",
+    "texto": "Em igual prazo, as universidades públicas descentralizarão suas atividades, de modo a estender suas unidades de ensino superior às cidades de maior densidade populacional."
+   },
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "A distribuição de responsabilidades e recursos entre os Estados e seus Municípios a ser concretizada com parte dos recursos definidos neste artigo, na forma do disposto no art. 211 da Constituição Federal, é assegurada mediante a criação, no âmbito de cada Estado e do Distrito Federal, de um Fundo de Manutenção e Desenvolvimento do Ensino Fundamental e de Valorização do Magistério, de natureza contábil."
+   }
+  ],
+  "adct-art-60-par-2": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "O Fundo referido no parágrafo anterior será constituído por, pelo menos, quinze por cento dos recursos a que se referem os arts. 155, inciso II; 158, inciso IV; e 159, inciso I, alíneas a e b; e inciso II, da Constituição Federal, e será distribuído entre cada Estado e seus Municípios, proporcionalmente ao número de alunos nas respectivas redes de ensino fundamental."
+   }
+  ],
+  "adct-art-60-par-3": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "A União complementará os recursos dos Fundos a que se refere o § 1º, sempre que, em cada Estado e no Distrito Federal, seu valor por aluno não alcançar o mínimo definido nacionalmente."
+   }
+  ],
+  "adct-art-60-par-4": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "A União, os Estados, o Distrito Federal e os Municípios ajustarão progressivamente, em um prazo de cinco anos, suas contribuições ao Fundo, de forma a garantir um valor por aluno correspondente a um padrão mínimo de qualidade de ensino, definido nacionalmente."
+   }
+  ],
+  "adct-art-60-par-5": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "Uma proporção não inferior a sessenta por cento dos recursos de cada Fundo referido no § 1º será destinada ao pagamento dos professores do ensino fundamental em efetivo exercício no magistério."
+   }
+  ],
+  "adct-art-60-par-6": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "A União aplicará na erradicação do analfabetismo e na manutenção e no desenvolvimento do ensino fundamental, inclusive na complementação a que se refere o § 3º, nunca menos que o equivalente a trinta por cento dos recursos a que se refere o caput do art. 212 da Constituição Federal."
+   }
+  ],
+  "adct-art-60-par-7": [
+   {
+    "origem": "EC 14/1996",
+    "ate": "EC 53/2006",
+    "texto": "A lei disporá sobre a organização dos Fundos, a distribuição proporcional de seus recursos, sua fiscalização e controle, bem como sobre a forma de cálculo do valor mínimo nacional por aluno."
+   }
+  ],
+  "adct-art-71": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "Fica instituído, nos exercícios financeiros de 1994 e 1995, o Fundo Social de Emergência, com o objetivo de saneamento financeiro da Fazenda Pública Federal e de estabilização econômica, cujos recursos serão aplicados no custeio das ações dos sistemas de saúde e educação, benefícios previdenciários e auxílios assistenciais de prestação continuada, inclusive liquidação de passivo previdenciário, e outros programas de relevante interesse econômico e social."
+   },
+   {
+    "origem": "EC 10/1996",
+    "ate": "EC 17/1997",
+    "texto": "Fica instituído, nos exercícios financeiros de 1994 e 1995, bem assim no período de 1º de janeiro de 1996 a 30 de junho de 1997, o Fundo Social de Emergência, com o objetivo de saneamento financeiro da Fazenda Pública Federal e de estabilização econômica, cujos recursos serão aplicados prioritariamente no custeio das ações dos sistemas de saúde e educação, benefícios previdenciários e auxílios assistenciais de prestação continuada, inclusive liquidação de passivo previdenciário, e despesas orçamentárias associadas a programas de relevante interesse econômico e social."
+   }
+  ],
+  "adct-art-71-par-1": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "Ao fundo criado por este artigo não se aplica, no exercício financeiro de 1994, o disposto na parte final do inciso II do § 9º do art. 165 da Constituição."
+   }
+  ],
+  "adct-art-72-inc-ii": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "a parcela do produto da arrecadação do imposto sobre propriedade territorial rural, do imposto sobre renda e proventos de qualquer natureza e do imposto sobre operações de crédito, câmbio e seguro, ou relativas a títulos ou valores mobiliários, decorrente das alterações produzidas pela Medida Provisória nº 419 e pelas Leis nºs 8.847, 8.849, e 8.848, todas de 28 de janeiro de 1994, estendendo-se a vigência da última delas até 31 de dezembro de 1995;"
+   }
+  ],
+  "adct-art-72-inc-iii": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "a parcela do produto da arrecadação resultante da elevação da alíquota da contribuição social sobre o lucro dos contribuintes a que se refere o § 1º do art. 22 da Lei nº 8.212, de 24 de julho de 1991, a qual, nos exercícios financeiros de 1994 e 1995, passa a ser de trinta por cento, mantidas as demais normas da Lei nº 7.689, de 15 de dezembro de 1988;"
+   }
+  ],
+  "adct-art-72-inc-iv": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "vinte por cento do produto da arrecadação de todos os impostos e contribuições da União, excetuado o previsto nos incisos I, II e III;"
+   }
+  ],
+  "adct-art-72-inc-v": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "a parcela do produto da arrecadação da contribuição de que trata a Lei Complementar nº 7, de 7 de setembro de 1970, devida pelas pessoas jurídicas a que se refere o inciso III deste artigo, a qual será calculada, nos exercícios financeiros de 1994 e 1995, mediante a aplicação da alíquota de setenta e cinco centésimos por cento sobre a receita bruta operacional, como definida na legislação do imposto sobre renda e proventos de qualquer natureza;"
+   },
+   {
+    "origem": "EC 10/1996",
+    "ate": "EC 17/1997",
+    "texto": "a parcela do produto da arrecadação da contribuição de que trata a Lei Complementar nº 7, de 7 de setembro de 1970, devida pelas pessoas jurídicas a que se refere o inciso III deste artigo, a qual será calculada, nos exercícios financeiros de 1994 e 1995, bem assim no período de 1º de janeiro de 1996 a 30 de junho de 1997, mediante a aplicação da alíquota de setenta e cinco centésimos por cento, sujeita a alteração por lei ordinária, sobre a receita bruta operacional, como definida na legislação do imposto sobre renda e proventos de qualquer natureza; e"
+   }
+  ],
+  "adct-art-72-par-2": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "As parcelas de que tratam os incisos I, II, III e V serão previamente deduzidas da base de cálculo de qualquer vinculação ou participação constitucional ou legal, não se lhes aplicando o disposto nos arts. 158, II, 159, 212 e 239 da Constituição."
+   }
+  ],
+  "adct-art-72-par-3": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "A parcela de que trata o inciso IV será previamente deduzida da base de cálculo das vinculações ou participações constitucionais previstas nos arts. 153, § 5º, 157, II, 158, II, 212 e 239 da Constituição."
+   }
+  ],
+  "adct-art-72-par-4": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "O disposto no parágrafo anterior não se aplica aos recursos previstos no art. 159 da Constituição."
+   }
+  ],
+  "adct-art-72-par-5": [
+   {
+    "origem": "ECR 1/1994",
+    "ate": "EC 10/1996",
+    "texto": "A parcela dos recursos provenientes do imposto sobre propriedade territorial rural e do imposto sobre renda e proventos de qualquer natureza, destinada ao Fundo Social de Emergência, nos termos do inciso II deste artigo, não poderá exceder:"
+   }
+  ],
+  "adct-art-76": [
+   {
+    "origem": "EC 27/2000",
+    "ate": "EC 42/2003",
+    "texto": "É desvinculado de órgão, fundo ou despesa, no período de 2000a 2003, vinte por cento da arrecadação de impostos e contribuições sociais da União, já instituídos ou que vierem a ser criados no referido período, seus adicionais e respectivos acréscimos legais."
+   },
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 56/2007",
+    "texto": "É desvinculado de órgão, fundo ou despesa, no período de 2003 a 2007, vinte por cento da arrecadação da União de impostos, contribuições sociais e de intervenção no domínio econômico, já instituídos ou que vierem a ser criados no referido período, seus adicionais e respectivos acréscimos legais."
+   },
+   {
+    "origem": "EC 56/2007",
+    "ate": "EC 68/2011",
+    "texto": "É desvinculado de órgão, fundo ou despesa, até 31 de dezembro de 2011, 20% (vinte por cento) da arrecadação da União de impostos, contribuições sociais e de intervenção no domínio econômico, já instituídos ou que vierem a ser criados até a referida data, seus adicionais e respectivos acréscimos legais."
+   },
+   {
+    "origem": "EC 68/2011",
+    "ate": "EC 93/2016",
+    "texto": "São desvinculados de órgão, fundo ou despesa, até 31 de dezembro de 2015, 20% (vinte por cento) da arrecadação da União de impostos, contribuições sociais e de intervenção no domínio econômico, já instituídos ou que vierem a ser criados até a referida data, seus adicionais e respectivos acréscimos legais."
+   },
+   {
+    "origem": "EC 93/2016",
+    "ate": "EC 126/2022",
+    "texto": "São desvinculados de órgão, fundo ou despesa, até 31 de dezembro de 2023, 30% (trinta por cento) da arrecadação da União relativa às contribuições sociais, sem prejuízo do pagamento das despesas do Regime Geral da Previdência Social, às contribuições de intervenção no domínio econômico e às taxas, já instituídas ou que vierem a ser criadas até a referida data."
+   },
+   {
+    "origem": "EC 126/2022",
+    "ate": "EC 135/2024",
+    "texto": "São desvinculados de órgão, fundo ou despesa, até 31 de dezembro de 2024, 30% (trinta por cento) da arrecadação da União relativa às contribuições sociais, sem prejuízo do pagamento das despesas do Regime Geral de Previdência Social, às contribuições de intervenção no domínio econômico e às taxas, já instituídas ou que vierem a ser criadas até a referida data."
+   }
+  ],
+  "adct-art-76-par-1": [
+   {
+    "origem": "EC 27/2000",
+    "ate": "EC 42/2003",
+    "texto": "O disposto no caput deste artigo não reduzirá a base de cálculo das transferências a Estados, Distrito Federal e Municípios na forma dos arts. 153, § 5º; 157, I; 158, I e II; e 159, I, a e b, e II, da Constituição, bem como a base de cálculo das aplicações em programas de financiamento ao setor produtivo das regiões Norte, Nordeste e Centro-Oeste a que se refere o art. 159, I, c, da Constituição."
+   },
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 68/2011",
+    "texto": "O disposto no caput deste artigo não reduzirá a base de cálculo das transferências a Estados, Distrito Federal e Municípios na forma dos arts. 153, § 5º; 157, I; 158, I e II; e 159, I, a e b; e II, da Constituição, bem como a base de cálculo das destinações a que se refere o art. 159, I, c, da Constituição."
+   },
+   {
+    "origem": "EC 68/2011",
+    "ate": "EC 93/2016",
+    "texto": "O disposto no caput não reduzirá a base de cálculo das transferências a Estados, Distrito Federal e Municípios, na forma do § 5º do art. 153, do inciso I do art. 157, dos incisos I e II do art. 158 e das alíneas a, b e d do inciso I e do inciso II do art. 159 da Constituição Federal, nem a base de cálculo das destinações a que se refere a alínea c do inciso I do art. 159 da Constituição Federal."
+   }
+  ],
+  "adct-art-76-par-2": [
+   {
+    "origem": "EC 27/2000",
+    "ate": "EC 68/2011",
+    "texto": "Excetua-se da desvinculação de que trata o caput deste artigo a arrecadação da contribuição social do salário - educação a que se refere o art. 212, § 5º, da Constituição."
+   }
+  ],
+  "adct-art-76-par-3": [
+   {
+    "origem": "EC 59/2009",
+    "ate": "EC 68/2011",
+    "texto": "Para efeito do cálculo dos recursos para manutenção e desenvolvimento do ensino de que trata o art. 212 da Constituição, o percentual referido no caput deste artigo será de 12,5 % (doze inteiros e cinco décimos por cento) no exercício de 2009, 5% (cinco por cento) no exercício de 2010, e nulo no exercício de 2011."
+   },
+   {
+    "origem": "EC 68/2011",
+    "ate": "EC 93/2016",
+    "texto": "Para efeito do cálculo dos recursos para manutenção e desenvolvimento do ensino de que trata o art. 212 da Constituição Federal, o percentual referido no caput será nulo."
+   }
+  ],
+  "adct-art-76-b": [
+   {
+    "origem": "EC 93/2016",
+    "ate": "EC 132/2023",
+    "texto": "São desvinculados de órgão, fundo ou despesa, até 31 de dezembro de 2023, 30% (trinta por cento) das receitas dos Municípios relativas a impostos, taxas e multas, já instituídos ou que vierem a ser criados até a referida data, seus adicionais e respectivos acréscimos legais, e outras receitas correntes."
+   },
+   {
+    "origem": "EC 132/2023",
+    "ate": "EC 136/2025",
+    "texto": "São desvinculados de órgão, fundo ou despesa, até 31 de dezembro de 2032, 30% (trinta por cento) das receitas dos Municípios relativas a impostos, taxas e multas, já instituídos ou que vierem a ser criados até a referida data, seus adicionais e respectivos acréscimos legais, e outras receitas correntes."
+   }
+  ],
+  "adct-art-76-b-par-1": [
+   {
+    "origem": "EC 93/2016",
+    "ate": "EC 136/2025",
+    "texto": "Excetuam-se da desvinculação de que trata o caput:"
+   }
+  ],
+  "adct-art-76-b-inc-i-73601": [
+   {
+    "origem": "EC 93/2016",
+    "ate": "EC 136/2025",
+    "texto": "recursos destinados ao financiamento das ações e serviços públicos de saúde e à manutenção e desenvolvimento do ensino de que tratam, respectivamente, os incisos II e III do § 2º do art. 198 e o art. 212 da Constituição Federal;"
+   }
+  ],
+  "adct-art-83": [
+   {
+    "origem": "EC 31/2000",
+    "ate": "EC 42/2003",
+    "texto": "Lei federal definirá os produtos e serviços supérfluos a que se referem os arts. 80, inciso II, e 82, § 1º e 2º."
+   }
+  ],
+  "adct-art-84-inc-ii-53219": [
+   {
+    "origem": "EC 37/2002",
+    "ate": "EC 42/2003",
+    "texto": "oito centésimos por cento, no exercício financeiro de 2004, quando será integralmente destinada ao Fundo de Combate e Erradicação da Pobreza, de que tratam os arts. 80 e 81 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-89": [
+   {
+    "origem": "EC 38/2002",
+    "ate": "EC 60/2009",
+    "texto": "Os integrantes da carreira policial militar do ex-Território Federal de Rondônia, que comprovadamente se encontravam no exercício regular de suas funções prestando serviços àquele ex-Território na data em que foi transformado em Estado, bem como os Policiais Militares admitidos por força de lei federal, custeados pela União, constituirão quadro em extinção da administração federal, assegurados os direitos e vantagens a eles inerentes, vedado o pagamento, a qualquer título, de diferenças remuneratórias, bem como ressarcimentos ou indenizações de qualquer espécie, anteriores à promulgação desta Emenda."
+   }
+  ],
+  "adct-art-89-par-unico": [
+   {
+    "origem": "EC 38/2002",
+    "ate": "EC 60/2009",
+    "texto": "Os servidores da carreira policial militar continuarão prestando serviços ao Estado de Rondônia na condição de cedidos, submetidos às disposições legais e regulamentares a que estão sujeitas as corporações da respectiva Polícia Militar, observadas as atribuições de função compatíveis com seu grau hierárquico."
+   }
+  ],
+  "adct-art-91": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 109/2021",
+    "texto": "A União entregará aos Estados e ao Distrito Federal o montante definido em lei complementar, de acordo com critérios, prazos e condições nela determinados, podendo considerar as exportações para o exterior de produtos primários e semi-elaborados, a relação entre as exportações e as importações, os créditos decorrentes de aquisições destinadas ao ativo permanente e a efetiva manutenção e aproveitamento do crédito do imposto a que se refere o art. 155, § 2º, X, a."
+   }
+  ],
+  "adct-art-91-par-1": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 109/2021",
+    "texto": "Do montante de recursos que cabe a cada Estado, setenta e cinco por cento pertencem ao próprio Estado, e vinte e cinco por cento, aos seus Municípios, distribuídos segundo os critérios a que se refere o art. 158, parágrafo único, da Constituição."
+   }
+  ],
+  "adct-art-91-par-2": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 109/2021",
+    "texto": "A entrega de recursos prevista neste artigo perdurará, conforme definido em lei complementar, até que o imposto a que se refere o art. 155, II, tenha o produto de sua arrecadação destinado predominantemente, em proporção não inferior a oitenta por cento, ao Estado onde ocorrer o consumo das mercadorias, bens ou serviços."
+   }
+  ],
+  "adct-art-91-par-3": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 109/2021",
+    "texto": "Enquanto não for editada a lei complementar de que trata o caput, em substituição ao sistema de entrega de recursos nele previsto, permanecerá vigente o sistema de entrega de recursos previsto no art. 31 e Anexo da Lei Complementar nº 87, de 13 de setembro de 1996, com a redação dada pela Lei Complementar nº 115, de 26 de dezembro de 2002."
+   }
+  ],
+  "adct-art-91-par-4": [
+   {
+    "origem": "EC 42/2003",
+    "ate": "EC 109/2021",
+    "texto": "Os Estados e o Distrito Federal deverão apresentar à União, nos termos das instruções baixadas pelo Ministério da Fazenda, as informações relativas ao imposto de que trata o art. 155, II, declaradas pelos contribuintes que realizarem operações ou prestações com destino ao exterior."
+   }
+  ],
+  "adct-art-97-par-16": [
+   {
+    "origem": "EC 62/2009",
+    "ate": "EC 136/2025",
+    "texto": "A partir da promulgação desta Emenda Constitucional, a atualização de valores de requisitórios, até o efetivo pagamento, independentemente de sua natureza, será feita pelo índice oficial de remuneração básica da caderneta de poupança, e, para fins de compensação da mora, incidirão juros simples no mesmo percentual de juros incidentes sobre a caderneta de poupança, ficando excluída a incidência de juros compensatórios."
+   }
+  ],
+  "adct-art-101": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "Os Estados, o Distrito Federal e os Municípios que, em 25 de março de 2015, estiverem em mora com o pagamento de seus precatórios quitarão até 31 de dezembro de 2020 seus débitos vencidos e os que vencerão dentro desse período, depositando, mensalmente, em conta especial do Tribunal de Justiça local, sob única e exclusiva administração desse, 1/12 (um doze avos) do valor calculado percentualmente sobre as respectivas receitas correntes líquidas, apuradas no segundo mês anterior ao mês de pagamento, em percentual suficiente para a quitação de seus débitos e, ainda que variável, nunca inferior, em cada exercício, à média do comprometimento percentual da receita corrente líquida no período de 2012 a 2014, em conformidade com plano de pagamento a ser anualmente apresentado ao Tribunal de Justiça local."
+   },
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "Os Estados, o Distrito Federal e os Municípios que, em 25 de março de 2015, se encontravam em mora no pagamento de seus precatórios quitarão, até 31 de dezembro de 2024, seus débitos vencidos e os que vencerão dentro desse período, atualizados pelo Índice Nacional de Preços ao Consumidor Amplo Especial (IPCA-E), ou por outro índice que venha a substituí-lo, depositando mensalmente em conta especial do Tribunal de Justiça local, sob única e exclusiva administração deste, 1/12 (um doze avos) do valor calculado percentualmente sobre suas receitas correntes líquidas apuradas no segundo mês anterior ao mês de pagamento, em percentual suficiente para a quitação de seus débitos e, ainda que variável, nunca inferior, em cada exercício, ao percentual praticado na data da entrada em vigor do regime especial a que se refere este artigo, em conformidade com plano de pagamento a ser anualmente apresentado ao Tribunal de Justiça local."
+   }
+  ],
+  "adct-art-101-par-2": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "O débito de precatórios poderá ser pago mediante a utilização de recursos orçamentários próprios e dos seguintes instrumentos:"
+   }
+  ],
+  "adct-art-101-inc-i-74100": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "até 75% (setenta e cinco por cento) do montante dos depósitos judiciais e dos depósitos administrativos em dinheiro referentes a processos judiciais ou administrativos, tributários ou não tributários, nos quais o Estado, o Distrito Federal ou os Municípios, ou suas autarquias, fundações e empresas estatais dependentes, sejam parte;"
+   }
+  ],
+  "adct-art-101-inc-ii-74101": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "até 20% (vinte por cento) dos demais depósitos judiciais da localidade, sob jurisdição do respectivo Tribunal de Justiça, excetuados os destinados à quitação de créditos de natureza alimentícia, mediante instituição de fundo garantidor composto pela parcela restante dos depósitos judiciais, destinando-se:"
+   }
+  ],
+  "adct-art-101-al-b": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "no caso dos Estados, 50% (cinquenta por cento) desses recursos ao próprio Estado e 50% (cinquenta por cento) a seus Municípios;"
+   }
+  ],
+  "adct-art-101-inc-iii": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 99/2017",
+    "texto": "contratação de empréstimo, excetuado dos limites de endividamento de que tratam os incisos VI e VII do art. 52 da Constituição Federal e de quaisquer outros limites de endividamento previstos, não se aplicando a esse empréstimo a vedação de vinculação de receita prevista no inciso IV do art. 167 da Constituição Federal."
+   }
+  ],
+  "adct-art-101-par-4": [
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "No prazo de até seis meses contados da entrada em vigor do regime especial a que se refere este artigo, a União, diretamente, ou por intermédio das instituições financeiras oficiais sob seu controle, disponibilizará aos Estados, ao Distrito Federal e aos Municípios, bem como às respectivas autarquias, fundações e empresas estatais dependentes, linha de crédito especial para pagamento dos precatórios submetidos ao regime especial de pagamento de que trata este artigo, observadas as seguintes condições:"
+   }
+  ],
+  "adct-art-101-inc-i-77322": [
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "no financiamento dos saldos remanescentes de precatórios a pagar a que se refere este parágrafo serão adotados os índices e critérios de atualização que incidem sobre o pagamento de precatórios, nos termos do § 12 do art. 100 da Constituição Federal;"
+   }
+  ],
+  "adct-art-101-inc-ii-77323": [
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "o financiamento dos saldos remanescentes de precatórios a pagar a que se refere este parágrafo será feito em parcelas mensais suficientes à satisfação da dívida assim constituída;"
+   }
+  ],
+  "adct-art-101-inc-iii-77324": [
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "o valor de cada parcela a que se refere o inciso II deste parágrafo será calculado percentualmente sobre a receita corrente líquida, respectivamente, do Estado, do Distrito Federal e do Município, no segundo mês anterior ao pagamento, em percentual equivalente à média do comprometimento percentual mensal de 2012 até o final do período referido no caput deste artigo, considerados para esse fim somente os recursos próprios de cada ente da Federação aplicados no pagamento de precatórios;"
+   }
+  ],
+  "adct-art-101-inc-iv-77339": [
+   {
+    "origem": "EC 99/2017",
+    "ate": "EC 109/2021",
+    "texto": "nos empréstimos a que se refere este parágrafo não se aplicam os limites de endividamento de que tratam os incisos VI e VII do caput do art. 52 da Constituição Federal e quaisquer outros limites de endividamento previstos em lei."
+   }
+  ],
+  "adct-art-104-inc-iv": [
+   {
+    "origem": "EC 94/2016",
+    "ate": "EC 132/2023",
+    "texto": "os Estados reterão os repasses previstos no parágrafo único do art. 158 da Constituição Federal e os depositarão na conta especial referida no art. 101 deste Ato das Disposições Constitucionais Transitórias, para utilização como nele previsto."
+   }
+  ],
+  "adct-art-106": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Fica instituído o Novo Regime Fiscal no âmbito dos Orçamentos Fiscal e da Seguridade Social da União, que vigorará por vinte exercícios financeiros, nos termos dos arts. 107 a 114 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-107": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Ficam estabelecidos, para cada exercício, limites individualizados para as despesas primárias:"
+   }
+  ],
+  "adct-art-107-inc-i": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "do Poder Executivo;"
+   }
+  ],
+  "adct-art-107-inc-ii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "do Supremo Tribunal Federal, do Superior Tribunal de Justiça, do Conselho Nacional de Justiça, da Justiça do Trabalho, da Justiça Federal, da Justiça Militar da União, da Justiça Eleitoral e da Justiça do Distrito Federal e Territórios, no âmbito do Poder Judiciário;"
+   }
+  ],
+  "adct-art-107-inc-iii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "do Senado Federal, da Câmara dos Deputados e do Tribunal de Contas da União, no âmbito do Poder Legislativo;"
+   }
+  ],
+  "adct-art-107-inc-iv": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "do Ministério Público da União e do Conselho Nacional do Ministério Público; e"
+   }
+  ],
+  "adct-art-107-inc-v": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "da Defensoria Pública da União."
+   }
+  ],
+  "adct-art-107-par-1": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Cada um dos limites a que se refere o caput deste artigo equivalerá:"
+   }
+  ],
+  "adct-art-107-inc-i-74179": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "para o exercício de 2017, à despesa primária paga no exercício de 2016, incluídos os restos a pagar pagos e demais operações que afetam o resultado primário, corrigida em 7,2% (sete inteiros e dois décimos por cento); e"
+   }
+  ],
+  "adct-art-107-inc-ii-74180": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 113/2021",
+    "texto": "para os exercícios posteriores, ao valor do limite referente ao exercício imediatamente anterior, corrigido pela variação do Índice Nacional de Preços ao Consumidor Amplo - IPCA, publicado pelo Instituto Brasileiro de Geografia e Estatística, ou de outro índice que vier a substituí-lo, para o período de doze meses encerrado em junho do exercício anterior a que se refere a lei orçamentária."
+   },
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 126/2022",
+    "texto": "para os exercícios posteriores, ao valor do limite referente ao exercício imediatamente anterior, corrigido pela variação do Índice Nacional de Preços ao Consumidor Amplo (IPCA), publicado pela Fundação Instituto Brasileiro de Geografia e Estatística, ou de outro índice que vier a substituí-lo, apurado no exercício anterior a que se refere a lei orçamentária."
+   }
+  ],
+  "adct-art-107-par-2": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Os limites estabelecidos na forma do inciso IV do caput do art. 51, do inciso XIII do caput do art. 52, do § 1º do art. 99, do § 3º do art. 127 e do § 3º do art. 134 da Constituição Federal não poderão ser superiores aos estabelecidos nos termos deste artigo."
+   }
+  ],
+  "adct-art-107-par-3": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "A mensagem que encaminhar o projeto de lei orçamentária demonstrará os valores máximos de programação compatíveis com os limites individualizados calculados na forma do § 1º deste artigo, observados os §§ 7º a 9º deste artigo."
+   }
+  ],
+  "adct-art-107-par-4": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "As despesas primárias autorizadas na lei orçamentária anual sujeitas aos limites de que trata este artigo não poderão exceder os valores máximos demonstrados nos termos do § 3º deste artigo."
+   }
+  ],
+  "adct-art-107-par-5": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "É vedada a abertura de crédito suplementar ou especial que amplie o montante total autorizado de despesa primária sujeita aos limites de que trata este artigo."
+   }
+  ],
+  "adct-art-107-par-6": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Não se incluem na base de cálculo e nos limites estabelecidos neste artigo:"
+   }
+  ],
+  "adct-art-107-inc-i-74184": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 108/2020",
+    "texto": "transferências constitucionais estabelecidas no § 1º do art. 20, no inciso III do parágrafo único do art. 146, no § 5º do art. 153, no art. 157, nos incisos I e II do art. 158, no art. 159 e no § 6º do art. 212, as despesas referentes ao inciso XIV do caput do art. 21, todos da Constituição Federal, e as complementações de que tratam os incisos V e VII do caput do art. 60, deste Ato das Disposições Constitucionais Transitórias;"
+   },
+   {
+    "origem": "EC 108/2020",
+    "ate": "EC 126/2022",
+    "texto": "transferências constitucionais estabelecidas no § 1º do art. 20, no inciso III do parágrafo único do art. 146, no § 5º do art. 153, no art. 157, nos incisos I e II do caput do art. 158, no art. 159 e no § 6º do art. 212, as despesas referentes ao inciso XIV do caput do art. 21 e as complementações de que tratam os incisos IV e V do caput do art. 212-A, todos da Constituição Federal;"
+   }
+  ],
+  "adct-art-107-inc-ii-74185": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "créditos extraordinários a que se refere o § 3º do art. 167 da Constituição Federal;"
+   }
+  ],
+  "adct-art-107-inc-iii-74186": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "despesas não recorrentes da Justiça Eleitoral com a realização de eleições; e"
+   }
+  ],
+  "adct-art-107-inc-iv-74187": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "despesas com aumento de capital de empresas estatais não dependentes."
+   }
+  ],
+  "adct-art-107-par-7": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Nos três primeiros exercícios financeiros da vigência do Novo Regime Fiscal, o Poder Executivo poderá compensar com redução equivalente na sua despesa primária, consoante os valores estabelecidos no projeto de lei orçamentária encaminhado pelo Poder Executivo no respectivo exercício, o excesso de despesas primárias em relação aos limites de que tratam os incisos II a V do caput deste artigo."
+   }
+  ],
+  "adct-art-107-par-8": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "A compensação de que trata o § 7º deste artigo não excederá a 0,25% (vinte e cinco centésimos por cento) do limite do Poder Executivo."
+   }
+  ],
+  "adct-art-107-par-9": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Respeitado o somatório em cada um dos incisos de II a IV do caput deste artigo, a lei de diretrizes orçamentárias poderá dispor sobre a compensação entre os limites individualizados dos órgãos elencados em cada inciso."
+   }
+  ],
+  "adct-art-107-par-10": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Para fins de verificação do cumprimento dos limites de que trata este artigo, serão consideradas as despesas primárias pagas, incluídos os restos a pagar pagos e demais operações que afetam o resultado primário no exercício."
+   }
+  ],
+  "adct-art-107-par-11": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "O pagamento de restos a pagar inscritos até 31 de dezembro de 2015 poderá ser excluído da verificação do cumprimento dos limites de que trata este artigo, até o excesso de resultado primário dos Orçamentos Fiscal e da Seguridade Social do exercício em relação à meta fixada na lei de diretrizes orçamentárias."
+   }
+  ],
+  "adct-art-107-par-12": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 126/2022",
+    "texto": "Para fins da elaboração do projeto de lei orçamentária anual, o Poder Executivo considerará o valor realizado até junho do índice previsto no inciso II do § 1º deste artigo, relativo ao ano de encaminhamento do projeto, e o valor estimado até dezembro desse mesmo ano."
+   }
+  ],
+  "adct-art-107-par-13": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 126/2022",
+    "texto": "A estimativa do índice a que se refere o § 12 deste artigo, juntamente com os demais parâmetros macroeconômicos, serão elaborados mensalmente pelo Poder Executivo e enviados à comissão mista de que trata o § 1º do art. 166 da Constituição Federal."
+   }
+  ],
+  "adct-art-107-par-14": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 126/2022",
+    "texto": "O resultado da diferença aferida entre as projeções referidas nos §§ 12 e 13 deste artigo e a efetiva apuração do índice previsto no inciso II do § 1º deste artigo será calculado pelo Poder Executivo, para fins de definição da base de cálculo dos respectivos limites do exercício seguinte, a qual será comunicada aos demais Poderes por ocasião da elaboração do projeto de lei orçamentária."
+   }
+  ],
+  "adct-art-107-a": [
+   {
+    "origem": "EC 114/2021",
+    "ate": "EC 126/2022",
+    "texto": "Até o fim de 2026, fica estabelecido, para cada exercício financeiro, limite para alocação na proposta orçamentária das despesas com pagamentos em virtude de sentença judiciária de que trata o art. 100 da Constituição Federal, equivalente ao valor da despesa paga no exercício de 2016, incluídos os restos a pagar pagos, corrigido na forma do § 1º do art. 107 deste Ato das Disposições Constitucionais Transitórias, devendo o espaço fiscal decorrente da diferença entre o valor dos precatórios expedidos e o respectivo limite ser destinado ao programa previsto no parágrafo único do art. 6º e à seguridade social, nos termos do art. 194, ambos da Constituição Federal, a ser calculado da seguinte forma:"
+   }
+  ],
+  "adct-art-108": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 113/2021",
+    "texto": "O Presidente da República poderá propor, a partir do décimo exercício da vigência do Novo Regime Fiscal, projeto de lei complementar para alteração do método de correção dos limites a que se refere o inciso II do § 1º do art. 107 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-108-par-unico": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 113/2021",
+    "texto": "Será admitida apenas uma alteração do método de correção dos limites por mandato presidencial."
+   }
+  ],
+  "adct-art-109": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "No caso de descumprimento de limite individualizado, aplicam-se, até o final do exercício de retorno das despesas aos respectivos limites, ao Poder Executivo ou a órgão elencado nos incisos II a V do caput do art. 107 deste Ato das Disposições Constitucionais Transitórias que o descumpriu, sem prejuízo de outras medidas, as seguintes vedações:"
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "Se verificado, na aprovação da lei orçamentária, que, no âmbito das despesas sujeitas aos limites do art. 107 deste Ato das Disposições Constitucionais Transitórias, a proporção da despesa obrigatória primária em relação à despesa primária total foi superior a 95% (noventa e cinco por cento), aplicam-se ao respectivo Poder ou órgão, até o final do exercício a que se refere a lei orçamentária, sem prejuízo de outras medidas, as seguintes vedações:"
+   }
+  ],
+  "adct-art-109-inc-i": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "concessão, a qualquer título, de vantagem, aumento, reajuste ou adequação de remuneração de membros de Poder ou de órgão, de servidores e empregados públicos e militares, exceto dos derivados de sentença judicial transitada em julgado ou de determinação legal decorrente de atos anteriores à entrada em vigor desta Emenda Constitucional;"
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "concessão, a qualquer título, de vantagem, aumento, reajuste ou adequação de remuneração de membros de Poder ou de órgão, de servidores e empregados públicos e de militares, exceto dos derivados de sentença judicial transitada em julgado ou de determinação legal anterior ao início da aplicação das medidas de que trata este artigo;"
+   }
+  ],
+  "adct-art-109-inc-ii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "criação de cargo, emprego ou função que implique aumento de despesa;"
+   }
+  ],
+  "adct-art-109-inc-iii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "alteração de estrutura de carreira que implique aumento de despesa;"
+   }
+  ],
+  "adct-art-109-inc-iv": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "admissão ou contratação de pessoal, a qualquer título, ressalvadas as reposições de cargos de chefia e de direção que não acarretem aumento de despesa e aquelas decorrentes de vacâncias de cargos efetivos ou vitalícios;"
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "admissão ou contratação de pessoal, a qualquer título, ressalvadas:"
+   }
+  ],
+  "adct-art-109-al-a": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "as reposições de cargos de chefia e de direção que não acarretem aumento de despesa;"
+   }
+  ],
+  "adct-art-109-al-b": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "as reposições decorrentes de vacâncias de cargos efetivos ou vitalícios;"
+   }
+  ],
+  "adct-art-109-al-c": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "as contratações temporárias de que trata o inciso IX do caput do art. 37 da Constituição Federal; e"
+   }
+  ],
+  "adct-art-109-al-d": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "as reposições de temporários para prestação de serviço militar e de alunos de órgãos de formação de militares;"
+   }
+  ],
+  "adct-art-109-inc-v": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "realização de concurso público, exceto para as reposições de vacâncias previstas no inciso IV;"
+   }
+  ],
+  "adct-art-109-inc-vi": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "criação ou majoração de auxílios, vantagens, bônus, abonos, verbas de representação ou benefícios de qualquer natureza em favor de membros de Poder, do Ministério Público ou da Defensoria Pública e de servidores e empregados públicos e militares;"
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "criação ou majoração de auxílios, vantagens, bônus, abonos, verbas de representação ou benefícios de qualquer natureza, inclusive os de cunho indenizatório, em favor de membros de Poder, do Ministério Público ou da Defensoria Pública, de servidores e empregados públicos e de militares, ou ainda de seus dependentes, exceto quando derivados de sentença judicial transitada em julgado ou de determinação legal anterior ao início da aplicação das medidas de que trata este artigo;"
+   }
+  ],
+  "adct-art-109-inc-vii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "criação de despesa obrigatória; e"
+   }
+  ],
+  "adct-art-109-inc-viii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "adoção de medida que implique reajuste de despesa obrigatória acima da variação da inflação, observada a preservação do poder aquisitivo referida no inciso IV do caput do art. 7º da Constituição Federal."
+   }
+  ],
+  "adct-art-109-inc-ix": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "aumento do valor de benefícios de cunho indenizatório destinados a qualquer membro de Poder, servidor ou empregado da administração pública e a seus dependentes, exceto quando derivado de sentença judicial transitada em julgado ou de determinação legal anterior ao início da aplicação das medidas de que trata este artigo."
+   }
+  ],
+  "adct-art-109-par-1": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "As vedações previstas nos incisos I, III e VI do caput, quando descumprido qualquer dos limites individualizados dos órgãos elencados nos incisos II, III e IV do caput do art. 107 deste Ato das Disposições Constitucionais Transitórias, aplicamse ao conjunto dos órgãos referidos em cada inciso."
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "As vedações previstas nos incisos I, III e VI do caput deste artigo, quando acionadas as vedações para qualquer dos órgãos elencados nos incisos II, III e IV do caput do art. 107 deste Ato das Disposições Constitucionais Transitórias, aplicam-se ao conjunto dos órgãos referidos em cada inciso."
+   }
+  ],
+  "adct-art-109-par-2": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "Adicionalmente ao disposto no caput, no caso de descumprimento do limite de que trata o inciso I do caput do art. 107 deste Ato das Disposições Constitucionais Transitórias, ficam vedadas:"
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "Caso as vedações de que trata o caput deste artigo sejam acionadas para o Poder Executivo, ficam vedadas:"
+   }
+  ],
+  "adct-art-109-inc-i-74206": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "a criação ou expansão de programas e linhas de financiamento, bem como a remissão, renegociação ou refinanciamento de dívidas que impliquem ampliação das despesas com subsídios e subvenções; e"
+   }
+  ],
+  "adct-art-109-inc-ii-74207": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "a concessão ou a ampliação de incentivo ou benefício de natureza tributária."
+   }
+  ],
+  "adct-art-109-par-3": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "No caso de descumprimento de qualquer dos limites individualizados de que trata o caput do art. 107 deste Ato das Disposições Constitucionais Transitórias, fica vedada a concessão da revisão geral prevista no inciso X do caput do art. 37 da Constituição Federal."
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "Caso as vedações de que trata o caput deste artigo sejam acionadas, fica vedada a concessão da revisão geral prevista no inciso X do caput do art. 37 da Constituição Federal."
+   }
+  ],
+  "adct-art-109-par-4": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 109/2021",
+    "texto": "As vedações previstas neste artigo aplicam-se também a proposições legislativas."
+   },
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "As disposições deste artigo:"
+   }
+  ],
+  "adct-art-109-inc-i-89326": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "não constituem obrigação de pagamento futuro pela União ou direitos de outrem sobre o erário;"
+   }
+  ],
+  "adct-art-109-inc-ii-89327": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "não revogam, dispensam ou suspendem o cumprimento de dispositivos constitucionais e legais que disponham sobre metas fiscais ou limites máximos de despesas; e"
+   }
+  ],
+  "adct-art-109-inc-iii-89328": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "aplicam-se também a proposições legislativas."
+   }
+  ],
+  "adct-art-109-par-5": [
+   {
+    "origem": "EC 109/2021",
+    "ate": "EC 126/2022",
+    "texto": "O disposto nos incisos II, IV, VII e VIII do caput e no § 2º deste artigo não se aplica a medidas de combate a calamidade pública nacional cuja vigência e efeitos não ultrapassem a sua duração."
+   }
+  ],
+  "adct-art-110": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "Na vigência do Novo Regime Fiscal, as aplicações mínimas em ações e serviços públicos de saúde e em manutenção e desenvolvimento do ensino equivalerão:"
+   }
+  ],
+  "adct-art-110-inc-i": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "no exercício de 2017, às aplicações mínimas calculadas nos termos do inciso I do § 2º do art. 198 e do caput do art. 212, da Constituição Federal; e"
+   }
+  ],
+  "adct-art-110-inc-ii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "nos exercícios posteriores, aos valores calculados para as aplicações mínimas do exercício imediatamente anterior, corrigidos na forma estabelecida pelo inciso II do § 1º do art. 107 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-111": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "A partir do exercício financeiro de 2018, até o último exercício de vigência do Novo Regime Fiscal, a aprovação e a execução previstas nos §§ 9º e 11 do art. 166 da Constituição Federal corresponderão ao montante de execução obrigatória para o exercício de 2017, corrigido na forma estabelecida pelo inciso II do § 1º do art. 107 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-112": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "As disposições introduzidas pelo Novo Regime Fiscal:"
+   }
+  ],
+  "adct-art-112-inc-i": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "não constituirão obrigação de pagamento futuro pela União ou direitos de outrem sobre o erário; e"
+   }
+  ],
+  "adct-art-112-inc-ii": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "não revogam, dispensam ou suspendem o cumprimento de dispositivos constitucionais e legais que disponham sobre metas fiscais ou limites máximos de despesas."
+   }
+  ],
+  "adct-art-114": [
+   {
+    "origem": "EC 95/2016",
+    "ate": "EC 126/2022",
+    "texto": "A tramitação de proposição elencada no caput do art. 59 da Constituição Federal, ressalvada a referida no seu inciso V, quando acarretar aumento de despesa ou renúncia de receita, será suspensa por até vinte dias, a requerimento de um quinto dos membros da Casa, nos termos regimentais, para análise de sua compatibilidade com o Novo Regime Fiscal."
+   }
+  ],
+  "adct-art-115": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "Fica excepcionalmente autorizado o parcelamento das contribuições previdenciárias e dos demais débitos dos Municípios, incluídas suas autarquias e fundações, com os respectivos regimes próprios de previdência social, com vencimento até 31 de outubro de 2021, inclusive os parcelados anteriormente, no prazo máximo de 240 (duzentos e quarenta) prestações mensais, mediante autorização em lei municipal específica, desde que comprovem ter alterado a legislação do regime próprio de previdência social para atendimento das seguintes condições, cumulativamente:"
+   }
+  ],
+  "adct-art-115-par-1": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "Ato do Ministério do Trabalho e Previdência, no âmbito de suas competências, definirá os critérios para o parcelamento previsto neste artigo, inclusive quanto ao cumprimento do disposto nos incisos I, II, III e IV do caput deste artigo, bem como disponibilizará as informações aos Municípios sobre o montante das dívidas, as formas de parcelamento, os juros e os encargos incidentes, de modo a possibilitar o acompanhamento da evolução desses débitos."
+   }
+  ],
+  "adct-art-116": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "Fica excepcionalmente autorizado o parcelamento dos débitos decorrentes de contribuições previdenciárias dos Municípios, incluídas suas autarquias e fundações, com o Regime Geral de Previdência Social, com vencimento até 31 de outubro de 2021, ainda que em fase de execução fiscal ajuizada, inclusive os decorrentes do descumprimento de obrigações acessórias e os parcelados anteriormente, no prazo máximo de 240 (duzentos e quarenta) prestações mensais."
+   }
+  ],
+  "adct-art-116-par-1": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "Os Municípios que possuam regime próprio de previdência social deverão comprovar, para fins de formalização do parcelamento com o Regime Geral de Previdência Social, de que trata este artigo, terem atendido as condições estabelecidas nos incisos I, II, III e IV do caput do art. 115 deste Ato das Disposições Constitucionais Transitórias."
+   }
+  ],
+  "adct-art-116-par-3": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "O valor de cada parcela será acrescido de juros equivalentes à taxa referencial do Sistema Especial de Liquidação e de Custódia (Selic), acumulada mensalmente, calculados a partir do mês subsequente ao da consolidação até o mês anterior ao do pagamento."
+   }
+  ],
+  "adct-art-117": [
+   {
+    "origem": "EC 113/2021",
+    "ate": "EC 136/2025",
+    "texto": "A formalização dos parcelamentos de que tratam os arts. 115 e 116 deste Ato das Disposições Constitucionais Transitórias deverá ocorrer até 30 de junho de 2022 e ficará condicionada à autorização de vinculação do Fundo de Participação dos Municípios para fins de pagamento das prestações acordadas nos termos de parcelamento, observada a seguinte ordem de preferência:"
+   }
+  ]
+ }
+}

@@ -47,7 +47,7 @@
 
       {% set nomes_abas = {
         'geral': 'Visão geral', 'estudados': 'Estudados', 'cadernos': 'Cadernos', 'trilhas': 'Trilhas por edital', 'grifos': 'Grifos',
-        'notas': 'Anotações', 'erros': 'Caderno de Erros', 'flashcards': 'Flashcards',
+        'notas': 'Anotações', 'erros': 'Caderno de Erros', 'flashcards': 'Flashcards', 'lacunas': 'Lacunas', 'simulado': 'Simulado',
         'discursivas': 'Discursivas', 'favoritos': 'Favoritos', 'alertas': 'Alertas',
         'privacidade': 'Privacidade e LGPD',
       } %}
@@ -64,8 +64,10 @@
             <a href="{{ url_for('pagina_conta_trilhas') }}"{% if aba_ativa == 'trilhas' %} aria-current="page"{% endif %}>Trilhas por edital ({{ totais.trilhas_edital }})</a>
             <a href="{{ url_for('pagina_conta_grifos') }}"{% if aba_ativa == 'grifos' %} aria-current="page"{% endif %}>Grifos ({{ totais.marcacoes }})</a>
             <a href="{{ url_for('pagina_conta_notas') }}"{% if aba_ativa == 'notas' %} aria-current="page"{% endif %}>Anotações ({{ totais.notas }})</a>
+            <a href="{{ url_for('pagina_conta_simulado') }}"{% if aba_ativa == 'simulado' %} aria-current="page"{% endif %}>Simulado</a>
             <a href="{{ url_for('pagina_conta_erros') }}"{% if aba_ativa == 'erros' %} aria-current="page"{% endif %}>Caderno de Erros ({{ totais.erros_treino }})</a>
             <a href="{{ url_for('pagina_conta_flashcards') }}"{% if aba_ativa == 'flashcards' %} aria-current="page"{% endif %}>Flashcards ({{ totais.flashcards }})</a>
+            <a href="{{ url_for('pagina_conta_lacunas') }}"{% if aba_ativa == 'lacunas' %} aria-current="page"{% endif %}>Lacunas ({{ totais.lacunas }})</a>
             <a href="{{ url_for('pagina_conta_discursivas') }}"{% if aba_ativa == 'discursivas' %} aria-current="page"{% endif %}>Discursivas ({{ totais.discursivas }})</a>
             <a href="{{ url_for('pagina_conta_favoritos') }}"{% if aba_ativa == 'favoritos' %} aria-current="page"{% endif %}>Favoritos ({{ totais.favoritos }})</a>
           </div>
@@ -87,13 +89,14 @@
       {% set meta_ok = ritmo_estudo.hoje.meta_atingida %}
       {% set n_erros = fila_hoje.erros if fila_hoje else 0 %}
       {% set n_cards = fila_hoje.flashcards if fila_hoje else 0 %}
+      {% set n_lacunas = fila_hoje.lacunas if fila_hoje else 0 %}
       {% set n_trilha = trilha_hoje.pendentes_hoje if trilha_hoje else 0 %}
       <section class="conta-hoje" id="plano-hoje" aria-labelledby="titulo-plano-hoje">
         <div class="conta-hoje-topo">
           <p class="leitor-kicker">Plano de hoje</p>
-          <h2 id="titulo-plano-hoje">{% if n_erros or n_cards or n_trilha or not meta_ok %}Sua próxima sessão de estudo{% else %}Tudo em dia hoje{% endif %}</h2>
+          <h2 id="titulo-plano-hoje">{% if n_erros or n_cards or n_lacunas or n_trilha or not meta_ok %}Sua próxima sessão de estudo{% else %}Tudo em dia hoje{% endif %}</h2>
         </div>
-        <ol class="conta-hoje-lista{{ ' com-trilha' if trilha_hoje else '' }}">
+        <ol class="conta-hoje-lista">
           <li data-pendente="{{ 'sim' if n_erros else 'nao' }}">
             <a href="{{ url_for('pagina_conta_erros') }}?fila=hoje">
               <strong>{{ n_erros }}</strong>
@@ -106,6 +109,14 @@
               {{ 'flashcard para revisar' if n_cards == 1 else 'flashcards para revisar' }}
             </a>
           </li>
+          {% if n_lacunas %}
+          <li data-pendente="sim">
+            <a href="{{ url_for('pagina_conta_lacunas') }}">
+              <strong>{{ n_lacunas }}</strong>
+              {{ 'dispositivo com lacunas para rever' if n_lacunas == 1 else 'dispositivos com lacunas para rever' }}
+            </a>
+          </li>
+          {% endif %}
           {% if trilha_hoje %}
           <li data-pendente="{{ 'sim' if n_trilha else 'nao' }}">
             <a href="{{ url_for('pagina_conta_trilhas') }}">
@@ -125,6 +136,8 @@
         <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_erros') }}?fila=hoje">Começar pelos erros →</a>
         {% elif n_cards %}
         <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_flashcards') }}">Começar pelos flashcards →</a>
+        {% elif n_lacunas %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_lacunas') }}">Começar pelas lacunas →</a>
         {% elif n_trilha %}
         <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('ver_dispositivo', slug_dispositivo=trilha_hoje.proximo) }}">Continuar a trilha →</a>
         {% elif not meta_ok %}
@@ -725,6 +738,12 @@
         {% endif %}
       </section>
 
+      {% elif aba_ativa == 'simulado' %}
+      {% include '_conta_simulado.html' %}
+
+      {% elif aba_ativa == 'lacunas' %}
+      {% include '_conta_lacunas.html' %}
+
       {% elif aba_ativa == 'flashcards' %}
       <section class="conta-secao">
         <div class="conta-secao-topo">
@@ -919,6 +938,7 @@
   </main>
 
   <script src="{{ asset_url('js/conta.js') }}" defer></script>
+  {% if aba_ativa == 'simulado' %}<script src="{{ asset_url('js/simulado.js') }}" defer></script>{% endif %}
   {% if aba_ativa == 'trilhas' %}<script src="{{ asset_url('js/trilhas.js') }}" defer></script>{% endif %}
 </body>
 </html>

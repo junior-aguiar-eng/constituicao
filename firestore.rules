@@ -157,6 +157,12 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /lacunas/{slug} {
+        // Acertos e agenda das lacunas (LGPD): escrita exclusiva via backend Flask Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
       match /flashcards/{cardId} {
         // Flashcards privados SM-2 (LGPD): escrita exclusiva via backend Flask Admin SDK.
         allow read: if isOwner(uid);

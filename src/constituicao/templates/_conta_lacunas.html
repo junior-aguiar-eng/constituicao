@@ -1,0 +1,27 @@
+{% set vencidas = lacunas | selectattr('proxima_revisao_em', 'le', hoje_iso) | list %}
+<section class="conta-secao" id="lacunas">
+  <div class="conta-secao-topo">
+    <h2>Lacunas para revisar</h2>
+    <span class="conta-badge-limite">{{ vencidas|length }} para hoje de {{ lacunas|length }}</span>
+  </div>
+  {% if not lacunas %}
+  <p>Você ainda não respondeu lacunas. Abra um título, ligue o Modo Lacunas e toque em Responder. Cada dispositivo respondido volta aqui na data da revisão.</p>
+  <a class="btn-proximo-titulo" href="{{ url_for('ver_titulo', slug='titulo-1') }}?lacunas=inicio">Começar pelo Título I →</a>
+  {% else %}
+  <p>Acertou todas, o intervalo cresce. Errou, o dispositivo volta no dia seguinte.</p>
+  {% if vencidas %}
+  <a class="btn-proximo-titulo" href="{{ url_for('ver_titulo', slug=vencidas[0].secao_id) }}?lacunas={{ vencidas[0].dispositivo_slug }}">Revisar {{ vencidas|length }} agora →</a>
+  {% endif %}
+  <ul class="conta-lista-cards">
+    {% for r in lacunas %}
+    <li class="conta-item-card">
+      <div>
+        <a href="{{ url_for('ver_titulo', slug=r.secao_id) }}?lacunas={{ r.dispositivo_slug }}"><strong>{{ r.dispositivo_rotulo }}</strong></a>
+        <p class="conta-item-meta">Última rodada: {{ r.acertos }} de {{ r.total }} {{ 'certa' if r.total == 1 else 'certas' }} · {% if r.proxima_revisao_em <= hoje_iso %}para hoje{% else %}volta em {{ r.proxima_revisao_em[8:10] }}/{{ r.proxima_revisao_em[5:7] }}/{{ r.proxima_revisao_em[:4] }}{% endif %}</p>
+      </div>
+      <button type="button" class="btn-acao-discreta" data-remover-lacunas="{{ r.dispositivo_slug }}" aria-label="Tirar {{ r.dispositivo_rotulo }} da revisão">Tirar</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

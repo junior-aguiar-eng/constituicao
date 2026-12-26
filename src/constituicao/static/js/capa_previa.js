@@ -36,6 +36,11 @@
     campo('flashcards').textContent = String(cards);
     campo('flashcards-rotulo').textContent = plural(cards, 'flashcard para revisar', 'flashcards para revisar');
     item('flashcards').dataset.pendente = cards ? 'sim' : 'nao';
+    const lacunas = Number(dados.lacunas) || 0;
+    campo('lacunas').textContent = String(lacunas);
+    campo('lacunas-rotulo').textContent = plural(lacunas, 'dispositivo com lacunas para rever', 'dispositivos com lacunas para rever');
+    item('lacunas').dataset.pendente = 'sim';
+    item('lacunas').hidden = !lacunas;
     const trilha = dados.trilha;
     const naTrilha = trilha ? Number(trilha.pendentes_hoje) || 0 : 0;
     if (trilha) {
@@ -48,7 +53,7 @@
     campo('meta-rotulo').textContent = metaOk ? 'meta diária cumprida' : 'da meta diária de leitura';
     item('meta').dataset.pendente = metaOk ? 'nao' : 'sim';
     campo('barra').style.width = `${Math.min(100, Math.round((minutos / meta) * 100))}%`;
-    campo('titulo').textContent = erros || cards || naTrilha || !metaOk ? 'Sua próxima sessão de estudo' : 'Tudo em dia hoje';
+    campo('titulo').textContent = erros || cards || lacunas || naTrilha || !metaOk ? 'Sua próxima sessão de estudo' : 'Tudo em dia hoje';
 
     const comecar = campo('comecar');
     const continuar = document.getElementById('link-continuar-leitura');
@@ -58,6 +63,9 @@
     } else if (cards) {
       comecar.href = item('flashcards').querySelector('a').getAttribute('href');
       comecar.textContent = 'Começar pelos flashcards →';
+    } else if (lacunas) {
+      comecar.href = item('lacunas').querySelector('a').getAttribute('href');
+      comecar.textContent = 'Começar pelas lacunas →';
     } else if (naTrilha && trilha.proximo) {
       comecar.href = `/cf/${encodeURIComponent(trilha.proximo)}`;
       comecar.textContent = 'Continuar a trilha →';

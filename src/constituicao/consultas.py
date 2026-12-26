@@ -1414,7 +1414,7 @@ def obter_remissoes_dispositivo(
     with conectar(caminho_banco, somente_leitura=True) as db:
         disp = db.execute(
             """
-            SELECT id, slug, secao_id, rotulo_completo
+            SELECT id, slug, secao_id, rotulo_completo, texto
             FROM dispositivos
             WHERE id = ? OR slug = ?
             LIMIT 1
@@ -1528,6 +1528,7 @@ def obter_remissoes_dispositivo(
             'slug': disp['slug'],
             'secao_id': disp['secao_id'],
             'rotulo_completo': disp['rotulo_completo'],
+            'texto': disp['texto'],
         },
         'citados': citados,
         'citado_por': citado_por,

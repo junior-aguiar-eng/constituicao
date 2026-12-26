@@ -1156,6 +1156,8 @@ class ReporteQuestaoIA:
 
 TIPOS_FLASHCARD_VALIDOS: frozenset[str] = frozenset({'pergunta_resposta', 'omissao_cloze'})
 QUALIDADES_SM2: dict[str, int] = {'errei': 1, 'dificil': 3, 'bom': 4, 'facil': 5}
+LIMITE_LACUNAS_DISPOSITIVO = 200
+FRACAO_LACUNAS_DIFICIL = 0.8
 
 
 @dataclasses.dataclass(slots=True)
@@ -1217,12 +1219,12 @@ class FlashcardEstudo:
         )
 
 
-def aplicar_revisao_sm2(
-    card: FlashcardEstudo,
+def aplicar_revisao_sm2[T: (FlashcardEstudo, RevisaoLacunas)](
+    card: T,
     qualidade: str,
     *,
     hoje: dt.date | None = None,
-) -> FlashcardEstudo:
+) -> T:
     """Aplica o algoritmo determinístico SuperMemo-2 (SM-2) retornando o card atualizado."""
     chave = qualidade.strip().lower()
     if chave not in QUALIDADES_SM2:
@@ -1259,6 +1261,56 @@ def aplicar_revisao_sm2(
     card.proxima_revisao_em = prox_data
     card.atualizado_em = agora_utc_iso()
     return card
+
+
+@dataclasses.dataclass(slots=True)
+class RevisaoLacunas:
+    """Acertos e agenda das lacunas de um dispositivo (`usuarios/{uid}/lacunas/{slug}`)."""
+
+    dispositivo_slug: str
+    dispositivo_rotulo: str
+    secao_id: str
+    total: int = 0
+    acertos: int = 0
+    rodadas: int = 0
+    facilidade: float = 2.5
+    intervalo_dias: int = 0
+    repeticoes: int = 0
+    proxima_revisao_em: str = dataclasses.field(default_factory=data_hoje_iso)
+    ultima_revisao_em: str = ''
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def registrar_rodada(self, *, total: int, acertos: int, hoje: dt.date | None = None) -> None:
+        """Guarda a rodada e reagenda.
+
+        Repetir no mesmo dia não mexe na agenda. Acerto antes da data também não: o intervalo
+        só cresce quando a memória foi testada no prazo. Erro antes da data traz a revisão de volta.
+        """
+        if not 1 <= total <= LIMITE_LACUNAS_DISPOSITIVO or not 0 <= acertos <= total:
+            raise ValueError('Resultado de lacunas inválido.')
+        ref = hoje or dt.date.fromisoformat(data_hoje_iso())
+        self.total, self.acertos = total, acertos
+        self.rodadas += 1
+        self.atualizado_em = agora_utc_iso()
+        if self.ultima_revisao_em == ref.isoformat():
+            return
+        if acertos == total:
+            qualidade = 'bom'
+        else:
+            qualidade = 'dificil' if acertos / total >= FRACAO_LACUNAS_DIFICIL else 'errei'
+        if qualidade != 'errei' and self.proxima_revisao_em > ref.isoformat():
+            return
+        self.ultima_revisao_em = ref.isoformat()
+        aplicar_revisao_sm2(self, qualidade, hoje=ref)
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> RevisaoLacunas:
+        campos = {c.name for c in dataclasses.fields(cls)}
+        return cls(**{k: v for k, v in dados.items() if k in campos})
 
 
 @dataclasses.dataclass(slots=True)

@@ -63,6 +63,7 @@ from .contas.servicos_conta import (
     obter_notificador_alertas_env,
 )
 from .db import SchemaIncompativelError, caminho_banco_padrao, conectar
+from .editorial.redacoes import mudancas_do_dispositivo
 from .embeddings import (
     IndiceVetorialReadOnly,
     ProvedorEmbeddingVertex,
@@ -1317,6 +1318,10 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
             ), 404
         dados['leis'] = leis_do_dispositivo(dados['dispositivo']['slug'])
         dados['total'] += len(dados['leis'])
+        dados['redacoes'] = mudancas_do_dispositivo(
+            dados['dispositivo']['slug'], dados['dispositivo']['texto']
+        )
+        dados['total'] += len((dados['redacoes'] or {}).get('mudancas', ()))
         return jsonify(dados)
 
     @app.get('/api/leis/<id_lei>')

@@ -157,6 +157,7 @@
           <span class="barra-lacunas-contador" id="lacunas-contador">Reveladas 0 de 0</span>
           <span class="sr-only" id="lacunas-anuncio" role="status"></span>
           <div class="barra-lacunas-acoes">
+            <button type="button" class="btn-acao-discreta" id="btn-lacunas-responder" aria-expanded="false" aria-controls="painel-lacuna">Responder</button>
             <button type="button" class="btn-acao-discreta" id="btn-lacunas-revelar">Revelar todas</button>
             <button type="button" class="btn-acao-discreta" id="btn-lacunas-reiniciar">Reiniciar</button>
             <button type="button" class="btn-acao-discreta" id="btn-lacunas-sair">Sair</button>
@@ -256,6 +257,24 @@
     </main>
   </div>
 
+  <section class="painel-lacuna" id="painel-lacuna" aria-labelledby="painel-lacuna-titulo" hidden>
+    <div class="painel-lacuna-topo">
+      <h2 id="painel-lacuna-titulo">Lacuna</h2>
+      <button type="button" class="btn-acao-discreta" id="painel-lacuna-fechar">Fechar</button>
+    </div>
+    <form class="painel-lacuna-form" id="painel-lacuna-form" autocomplete="off">
+      <label for="painel-lacuna-campo">Que termo completa o texto?</label>
+      <input type="text" id="painel-lacuna-campo" maxlength="120" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <button type="submit" class="btn-acao-discreta btn-principal">Conferir</button>
+      <button type="button" class="btn-acao-discreta" id="painel-lacuna-mostrar">Mostrar e me avaliar</button>
+    </form>
+    <div class="painel-lacuna-correcao" id="painel-lacuna-correcao" hidden>
+      <p id="painel-lacuna-resultado"></p>
+      <div class="painel-lacuna-acoes" id="painel-lacuna-acoes"></div>
+    </div>
+    <p class="painel-lacuna-placar" id="painel-lacuna-placar" role="status"></p>
+  </section>
+
   <nav class="barra-inferior" aria-label="Atalhos do leitor">
     <button type="button" id="btn-toc-mobile" aria-expanded="false" aria-controls="sumario-cf"><svg class="icone" aria-hidden="true"><use href="#i-sumario"/></svg>Sumário</button>
     <button type="button" id="btn-busca-mobile" aria-expanded="false" aria-controls="busca-global"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>Buscar</button>
@@ -269,6 +288,7 @@
   <script src="{{ asset_url('js/app.js') }}" defer></script>
   <script src="{{ asset_url('js/grifos.js') }}" defer></script>
   <script src="{{ asset_url('js/leis.js') }}" defer></script>
+  <script src="{{ asset_url('js/redacoes.js') }}" defer></script>
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
   <script src="{{ asset_url('js/cronometro.js') }}" defer></script>
   <script src="{{ asset_url('js/lacunas.js') }}" defer></script>
