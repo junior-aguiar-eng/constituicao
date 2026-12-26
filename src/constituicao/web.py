@@ -667,6 +667,7 @@ def criar_app(config: dict[str, Any] | None = None) -> Flask:
         if dispositivo_alvo and dispositivo_alvo['total_julgados'] > 0:
             timeline_inicial = obter_timeline_dispositivo(
                 dispositivo_alvo['id'],
+                categoria='inicial',
                 offset=0,
                 limit=6,
                 ordem='desc',

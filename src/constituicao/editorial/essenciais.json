@@ -1,0 +1,769 @@
+{
+  "proposto_em": "2026-12-26",
+  "responsavel": "responsável do projeto",
+  "aprovado_em": "2026-12-26",
+  "dispositivos": {
+    "art-1-inc-iii": [
+      {
+        "julgado": "adi-4277-e-adpf-132",
+        "motivo": "Dignidade como base do reconhecimento da união homoafetiva."
+      },
+      {
+        "julgado": "adpf-779",
+        "motivo": "Afasta a tese da legítima defesa da honra."
+      },
+      {
+        "julgado": "adi-3510",
+        "motivo": "Pesquisa com células-tronco embrionárias não viola a dignidade."
+      },
+      {
+        "julgado": "re-670422",
+        "motivo": "Alteração de nome e gênero no registro civil sem cirurgia nem decisão judicial."
+      },
+      {
+        "julgado": "are-1309642",
+        "motivo": "Separação de bens após os 70 anos pode ser afastada pelo casal."
+      },
+      {
+        "julgado": "re-580252",
+        "motivo": "Estado indeniza o preso por condições degradantes."
+      },
+      {
+        "julgado": "adpf-976-mc-ref",
+        "motivo": "População em situação de rua e estado de coisas inconstitucional."
+      },
+      {
+        "julgado": "sv-11",
+        "motivo": "Limites ao uso de algemas."
+      },
+      {
+        "julgado": "sv-56",
+        "motivo": "Falta de vaga não permite manter o condenado em regime mais gravoso."
+      }
+    ],
+    "art-2": [
+      {
+        "julgado": "re-684612",
+        "motivo": "Parâmetros da intervenção judicial em políticas públicas."
+      },
+      {
+        "julgado": "re-592581",
+        "motivo": "Judiciário pode impor obras emergenciais em presídios."
+      },
+      {
+        "julgado": "re-1297884-ed",
+        "motivo": "Interpretação de norma regimental é matéria interna do Legislativo."
+      },
+      {
+        "julgado": "ms-23452",
+        "motivo": "Controle judicial de abusos não fere a separação dos poderes."
+      },
+      {
+        "julgado": "adi-3343",
+        "motivo": "Reserva de administração como limite à lei de iniciativa parlamentar."
+      },
+      {
+        "julgado": "adi-1642",
+        "motivo": "Legislativo não aprova dirigentes de empresas estatais."
+      },
+      {
+        "julgado": "adi-1949",
+        "motivo": "Demissão de dirigente de agência não pode depender só do Legislativo."
+      },
+      {
+        "julgado": "sv-37",
+        "motivo": "Judiciário não aumenta vencimentos com base em isonomia."
+      }
+    ],
+    "art-5": [
+      {
+        "julgado": "adpf-186",
+        "motivo": "Cotas raciais nas universidades e igualdade material."
+      },
+      {
+        "julgado": "adc-41",
+        "motivo": "Cotas raciais em concursos públicos."
+      },
+      {
+        "julgado": "adi-4277-e-adpf-132",
+        "motivo": "Sexo não é fator de desigualação jurídica."
+      },
+      {
+        "julgado": "adpf-54",
+        "motivo": "Interrupção da gestação de feto anencéfalo."
+      },
+      {
+        "julgado": "adi-3510",
+        "motivo": "Alcance da proteção constitucional à vida."
+      },
+      {
+        "julgado": "ms-23452",
+        "motivo": "Direitos fundamentais não são absolutos."
+      },
+      {
+        "julgado": "adpf-334",
+        "motivo": "Prisão especial por diploma de nível superior viola a isonomia."
+      }
+    ],
+    "art-5-inc-x": [
+      {
+        "julgado": "adi-6387-mc-ref-adi-6388-mc-ref-adi-6389-mc-ref-adi-6390-mc-ref-eadi-6393-mc-ref",
+        "motivo": "Proteção de dados e autodeterminação informativa."
+      },
+      {
+        "julgado": "adi-6649-e-adpf-695",
+        "motivo": "Condições para o compartilhamento de dados entre órgãos públicos."
+      },
+      {
+        "julgado": "re-601314",
+        "motivo": "Fisco acessa dados bancários sem ordem judicial, com dever de sigilo."
+      },
+      {
+        "julgado": "are-1042075",
+        "motivo": "Acesso aos dados de celular apreendido."
+      },
+      {
+        "julgado": "re-635659",
+        "motivo": "Porte de maconha para consumo pessoal não é infração penal."
+      },
+      {
+        "julgado": "re-1037396",
+        "motivo": "Responsabilidade das plataformas por conteúdo de terceiros."
+      },
+      {
+        "julgado": "re-1075412-ed",
+        "motivo": "Responsabilidade do jornal por acusação feita pelo entrevistado."
+      },
+      {
+        "julgado": "adpf-130",
+        "motivo": "Liberdade de imprensa e reparação posterior."
+      },
+      {
+        "julgado": "re-670422",
+        "motivo": "Identidade de gênero no registro civil."
+      }
+    ],
+    "art-5-inc-xi": [
+      {
+        "julgado": "re-603616",
+        "motivo": "Entrada sem mandado exige fundadas razões justificadas depois."
+      },
+      {
+        "julgado": "ms-23452",
+        "motivo": "Busca domiciliar está sob reserva de jurisdição."
+      },
+      {
+        "julgado": "inq-2424",
+        "motivo": "Ingresso noturno em escritório para instalar escuta autorizada pelo juiz."
+      },
+      {
+        "julgado": "adi-6138",
+        "motivo": "Afastamento do agressor por autoridade policial na Lei Maria da Penha."
+      },
+      {
+        "julgado": "re-418416",
+        "motivo": "Apreensão de computador e sigilo das comunicações de dados."
+      }
+    ],
+    "art-5-inc-xii": [
+      {
+        "julgado": "re-625263",
+        "motivo": "Renovações sucessivas de interceptação exigem motivação concreta."
+      },
+      {
+        "julgado": "re-1055941",
+        "motivo": "Compartilhamento de dados da UIF e da Receita com o Ministério Público."
+      },
+      {
+        "julgado": "re-601314",
+        "motivo": "Acesso do Fisco a dados bancários."
+      },
+      {
+        "julgado": "hc-75338",
+        "motivo": "Gravação feita por um dos interlocutores diante de investida criminosa."
+      },
+      {
+        "julgado": "inq-2424-qo-qo",
+        "motivo": "Uso da interceptação como prova emprestada em processo disciplinar."
+      },
+      {
+        "julgado": "inq-2424",
+        "motivo": "Prorrogação da interceptação em caso complexo."
+      }
+    ],
+    "art-5-inc-xxxv": [
+      {
+        "julgado": "re-631240",
+        "motivo": "Pedido prévio ao INSS e interesse de agir."
+      },
+      {
+        "julgado": "adi-2139-e-adi-2160",
+        "motivo": "Comissão de Conciliação Prévia não é etapa obrigatória."
+      },
+      {
+        "julgado": "se-5206-agr",
+        "motivo": "Arbitragem é compatível com o acesso à Justiça."
+      },
+      {
+        "julgado": "re-233582",
+        "motivo": "Ação judicial do contribuinte encerra a via administrativa."
+      },
+      {
+        "julgado": "are-1327576",
+        "motivo": "Limite territorial do foro da execução fiscal."
+      },
+      {
+        "julgado": "sv-28",
+        "motivo": "Depósito prévio não condiciona ação sobre crédito tributário."
+      },
+      {
+        "julgado": "sumula-667",
+        "motivo": "Taxa judiciária sem limite viola o acesso à Justiça."
+      }
+    ],
+    "art-5-inc-xxxvi": [
+      {
+        "julgado": "adi-493",
+        "motivo": "Retroatividade mínima e lei de ordem pública."
+      },
+      {
+        "julgado": "re-563965",
+        "motivo": "Não há direito adquirido a regime jurídico."
+      },
+      {
+        "julgado": "re-630501",
+        "motivo": "Direito adquirido ao melhor benefício previdenciário."
+      },
+      {
+        "julgado": "re-363889",
+        "motivo": "Relativização da coisa julgada na investigação de paternidade."
+      },
+      {
+        "julgado": "re-730462",
+        "motivo": "Decisão do STF não desfaz sozinha a sentença anterior."
+      },
+      {
+        "julgado": "re-611503",
+        "motivo": "Título judicial contrário à interpretação do STF."
+      },
+      {
+        "julgado": "re-949297",
+        "motivo": "Coisa julgada tributária em relações de trato sucessivo."
+      },
+      {
+        "julgado": "ar-2876-qo",
+        "motivo": "Prazo e efeitos da rescisória fundada em precedente do STF."
+      },
+      {
+        "julgado": "sv-1",
+        "motivo": "Validade do acordo da LC 110/2001."
+      }
+    ],
+    "art-5-inc-liv": [
+      {
+        "julgado": "adi-1511-mc",
+        "motivo": "Devido processo legal substantivo e razoabilidade."
+      },
+      {
+        "julgado": "re-565048",
+        "motivo": "Vedação de sanção política para cobrar tributo."
+      },
+      {
+        "julgado": "re-860631",
+        "motivo": "Execução extrajudicial na alienação fiduciária de imóvel."
+      },
+      {
+        "julgado": "hc-127483",
+        "motivo": "Delatado não impugna o acordo de colaboração, mas confronta seu conteúdo."
+      },
+      {
+        "julgado": "re-602527-rg-qo",
+        "motivo": "Não existe prescrição antecipada da pretensão punitiva."
+      },
+      {
+        "julgado": "adpf-378-mc",
+        "motivo": "Garantias do acusado no processo de impeachment."
+      },
+      {
+        "julgado": "sv-24",
+        "motivo": "Crime tributário material exige lançamento definitivo."
+      }
+    ],
+    "art-5-inc-lv": [
+      {
+        "julgado": "re-594296",
+        "motivo": "Anular ato com efeitos concretos exige processo administrativo."
+      },
+      {
+        "julgado": "re-635145",
+        "motivo": "Citação por hora certa no processo penal."
+      },
+      {
+        "julgado": "re-1387795",
+        "motivo": "Empresa do grupo econômico na execução trabalhista."
+      },
+      {
+        "julgado": "sv-3",
+        "motivo": "Contraditório nos processos do TCU."
+      },
+      {
+        "julgado": "sv-5",
+        "motivo": "Processo disciplinar sem advogado."
+      },
+      {
+        "julgado": "sv-14",
+        "motivo": "Acesso do defensor aos elementos já documentados."
+      },
+      {
+        "julgado": "sv-21",
+        "motivo": "Recurso administrativo sem depósito prévio."
+      },
+      {
+        "julgado": "sumula-523",
+        "motivo": "Falta e deficiência de defesa no processo penal."
+      }
+    ],
+    "art-5-inc-lvii": [
+      {
+        "julgado": "adc-43-adc-44-e-adc-54",
+        "motivo": "Cumprimento da pena só depois do trânsito em julgado."
+      },
+      {
+        "julgado": "re-591054",
+        "motivo": "Processos em curso não são maus antecedentes."
+      },
+      {
+        "julgado": "adpf-395-e-adpf-444",
+        "motivo": "Condução coercitiva para interrogatório."
+      },
+      {
+        "julgado": "adc-29-adc-30-e-adi-4578",
+        "motivo": "Ficha Limpa e presunção de inocência."
+      },
+      {
+        "julgado": "re-1038925-rg",
+        "motivo": "Lei não pode vedar liberdade provisória em abstrato."
+      },
+      {
+        "julgado": "are-848107",
+        "motivo": "Início da prescrição da pretensão executória."
+      }
+    ],
+    "art-5-inc-lxviii": [
+      {
+        "julgado": "hc-85185",
+        "motivo": "Exceção à Súmula 691."
+      },
+      {
+        "julgado": "hc-102422",
+        "motivo": "Trancamento da ação penal por falta de justa causa."
+      },
+      {
+        "julgado": "hc-72391-qo",
+        "motivo": "Qualquer pessoa, inclusive estrangeiro, pode impetrar."
+      },
+      {
+        "julgado": "sumula-693",
+        "motivo": "Sem cabimento quando a pena é só de multa."
+      },
+      {
+        "julgado": "sumula-694",
+        "motivo": "Sem cabimento contra exclusão de militar."
+      },
+      {
+        "julgado": "sumula-695",
+        "motivo": "Sem cabimento após a extinção da pena."
+      }
+    ],
+    "art-5-inc-lxix": [
+      {
+        "julgado": "adi-4296",
+        "motivo": "Atos de gestão comercial ficam fora do mandado de segurança."
+      },
+      {
+        "julgado": "ms-24667-agr",
+        "motivo": "Parlamentar defende o devido processo legislativo."
+      },
+      {
+        "julgado": "re-669367",
+        "motivo": "Desistência sem anuência da outra parte."
+      },
+      {
+        "julgado": "re-576847",
+        "motivo": "Não cabe contra interlocutória dos juizados especiais."
+      },
+      {
+        "julgado": "sumula-266",
+        "motivo": "Não cabe contra lei em tese."
+      },
+      {
+        "julgado": "sumula-269",
+        "motivo": "Não substitui ação de cobrança."
+      },
+      {
+        "julgado": "sumula-430",
+        "motivo": "Pedido de reconsideração não interrompe o prazo."
+      },
+      {
+        "julgado": "sumula-625",
+        "motivo": "Controvérsia de direito não impede a ordem."
+      },
+      {
+        "julgado": "sumula-632",
+        "motivo": "Prazo decadencial é constitucional."
+      }
+    ],
+    "art-22-inc-i": [
+      {
+        "julgado": "sv-46",
+        "motivo": "Crimes de responsabilidade são matéria da União."
+      },
+      {
+        "julgado": "adi-6298-adi-6299-adi-6300-e-adi-6305",
+        "motivo": "Juiz das garantias e competência sobre processo penal."
+      },
+      {
+        "julgado": "adi-2212",
+        "motivo": "Reclamação em tribunal local não invade a competência da União."
+      },
+      {
+        "julgado": "adi-6423",
+        "motivo": "Lei estadual não reduz mensalidade escolar."
+      },
+      {
+        "julgado": "adi-4701",
+        "motivo": "Lei estadual não regula contrato de plano de saúde."
+      },
+      {
+        "julgado": "adi-451",
+        "motivo": "Lei estadual não impõe segurança em estacionamento privado."
+      },
+      {
+        "julgado": "hc-90900",
+        "motivo": "Lei estadual não cria interrogatório por videoconferência."
+      },
+      {
+        "julgado": "adi-3896",
+        "motivo": "Lei estadual não dá prerrogativa processual a delegado."
+      }
+    ],
+    "art-37": [
+      {
+        "julgado": "sv-13",
+        "motivo": "Vedação ao nepotismo."
+      },
+      {
+        "julgado": "re-579951",
+        "motivo": "Vedação ao nepotismo decorre direto da Constituição."
+      },
+      {
+        "julgado": "rcl-6650-mc-agr",
+        "motivo": "Nepotismo e cargo de natureza política."
+      },
+      {
+        "julgado": "re-570392",
+        "motivo": "Lei antinepotismo pode ter iniciativa parlamentar."
+      },
+      {
+        "julgado": "are-652777",
+        "motivo": "Publicação nominal da remuneração de servidores."
+      },
+      {
+        "julgado": "re-589998",
+        "motivo": "Dispensa de empregado dos Correios exige motivação."
+      },
+      {
+        "julgado": "re-633782",
+        "motivo": "Delegação do poder de polícia a estatal."
+      },
+      {
+        "julgado": "re-1249095",
+        "motivo": "Símbolos religiosos em prédios públicos."
+      },
+      {
+        "julgado": "sumula-473",
+        "motivo": "Anulação e revogação dos próprios atos."
+      }
+    ],
+    "art-37-inc-ii": [
+      {
+        "julgado": "sv-43",
+        "motivo": "Vedação ao provimento derivado em outra carreira."
+      },
+      {
+        "julgado": "re-598099",
+        "motivo": "Direito à nomeação dentro das vagas do edital."
+      },
+      {
+        "julgado": "re-837311",
+        "motivo": "Candidato fora das vagas e preterição."
+      },
+      {
+        "julgado": "re-632853",
+        "motivo": "Limite do controle judicial de questões de prova."
+      },
+      {
+        "julgado": "re-635739",
+        "motivo": "Cláusula de barreira."
+      },
+      {
+        "julgado": "re-560900",
+        "motivo": "Inquérito ou ação penal em curso não exclui o candidato."
+      },
+      {
+        "julgado": "re-608482",
+        "motivo": "Fato consumado não garante cargo obtido por liminar."
+      },
+      {
+        "julgado": "re-886131",
+        "motivo": "Posse de quem teve doença grave."
+      },
+      {
+        "julgado": "re-1058333",
+        "motivo": "Remarcação do teste físico da gestante."
+      },
+      {
+        "julgado": "re-766304",
+        "motivo": "Preterição precisa ocorrer na validade do concurso."
+      }
+    ],
+    "art-37-par-6": [
+      {
+        "julgado": "re-1027633",
+        "motivo": "Vítima aciona o Estado, não o agente."
+      },
+      {
+        "julgado": "re-841526",
+        "motivo": "Morte de detento e dever específico de proteção."
+      },
+      {
+        "julgado": "re-580252",
+        "motivo": "Danos por condições degradantes na prisão."
+      },
+      {
+        "julgado": "re-608880",
+        "motivo": "Crime de foragido e nexo causal direto."
+      },
+      {
+        "julgado": "re-591874",
+        "motivo": "Concessionária responde também perante não usuário."
+      },
+      {
+        "julgado": "are-1385315",
+        "motivo": "Morte em operação policial e ônus da prova."
+      },
+      {
+        "julgado": "re-1209429",
+        "motivo": "Jornalista ferido em cobertura de manifestação."
+      },
+      {
+        "julgado": "re-662405",
+        "motivo": "Fraude em concurso e responsabilidade subsidiária."
+      },
+      {
+        "julgado": "re-1298647",
+        "motivo": "Encargos trabalhistas da contratada e ônus da prova."
+      },
+      {
+        "julgado": "re-632115",
+        "motivo": "Imunidade parlamentar afasta a responsabilidade do Estado."
+      }
+    ],
+    "art-93-inc-ix": [
+      {
+        "julgado": "ai-791292-qo-rg",
+        "motivo": "Fundamentação sucinta é suficiente."
+      },
+      {
+        "julgado": "re-635729-rg",
+        "motivo": "Turma recursal pode adotar os fundamentos da sentença."
+      },
+      {
+        "julgado": "re-575144",
+        "motivo": "Direito de conhecer a motivação do julgamento."
+      },
+      {
+        "julgado": "adi-4414",
+        "motivo": "Segredo de justiça não pode ser imposto em abstrato."
+      },
+      {
+        "julgado": "sv-26",
+        "motivo": "Exame criminológico exige decisão fundamentada."
+      }
+    ],
+    "art-102-al-a": [
+      {
+        "julgado": "adi-2",
+        "motivo": "Lei anterior à Constituição se resolve por revogação."
+      },
+      {
+        "julgado": "adi-815",
+        "motivo": "Não há norma constitucional originária inconstitucional."
+      },
+      {
+        "julgado": "adi-1946-mc",
+        "motivo": "Emenda à Constituição pode ser objeto de ADI."
+      },
+      {
+        "julgado": "adi-4048-mc",
+        "motivo": "Lei de efeito concreto admite controle abstrato."
+      },
+      {
+        "julgado": "adi-2158-e-adi-2189",
+        "motivo": "Não existe constitucionalidade superveniente."
+      },
+      {
+        "julgado": "adi-4180-mc-ref",
+        "motivo": "Fungibilidade entre ADI e ADPF."
+      },
+      {
+        "julgado": "adi-3659",
+        "motivo": "ADI no STF e no tribunal de justiça sobre a mesma lei."
+      },
+      {
+        "julgado": "adi-5749-agr",
+        "motivo": "Causa de pedir aberta."
+      },
+      {
+        "julgado": "adi-594",
+        "motivo": "Súmula não é objeto de ADI."
+      },
+      {
+        "julgado": "sumula-642",
+        "motivo": "Lei do DF de natureza municipal."
+      }
+    ],
+    "art-102-al-l": [
+      {
+        "julgado": "rcl-4374",
+        "motivo": "Reclamação permite reinterpretar a decisão paradigma."
+      },
+      {
+        "julgado": "rcl-7101",
+        "motivo": "Ministério Público estadual pode reclamar no STF."
+      },
+      {
+        "julgado": "adi-2480",
+        "motivo": "Reclamação pode ser prevista na Constituição estadual."
+      },
+      {
+        "julgado": "rcl-6078-agr",
+        "motivo": "Precedente de efeito subjetivo só serve às partes."
+      },
+      {
+        "julgado": "rcl-4058-agr",
+        "motivo": "Não há reclamação preventiva."
+      },
+      {
+        "julgado": "rcl-3284-agr",
+        "motivo": "Súmula sem efeito vinculante não funda reclamação."
+      },
+      {
+        "julgado": "sumula-734",
+        "motivo": "Não cabe após o trânsito em julgado."
+      }
+    ],
+    "art-102-inc-iii": [
+      {
+        "julgado": "sumula-279",
+        "motivo": "Vedação ao reexame de prova."
+      },
+      {
+        "julgado": "sumula-280",
+        "motivo": "Vedação ao exame de direito local."
+      },
+      {
+        "julgado": "sumula-281",
+        "motivo": "Esgotamento das instâncias ordinárias."
+      },
+      {
+        "julgado": "sumula-282",
+        "motivo": "Prequestionamento."
+      },
+      {
+        "julgado": "sumula-356",
+        "motivo": "Embargos de declaração e prequestionamento."
+      },
+      {
+        "julgado": "sumula-636",
+        "motivo": "Ofensa reflexa à legalidade."
+      },
+      {
+        "julgado": "sumula-640",
+        "motivo": "Cabimento contra decisão de turma recursal."
+      },
+      {
+        "julgado": "sumula-735",
+        "motivo": "Não cabe contra acórdão que concede liminar."
+      }
+    ],
+    "art-196": [
+      {
+        "julgado": "re-855178-ed",
+        "motivo": "Responsabilidade solidária dos entes federados."
+      },
+      {
+        "julgado": "re-566471",
+        "motivo": "Medicamento registrado e não incorporado ao SUS."
+      },
+      {
+        "julgado": "re-657718",
+        "motivo": "Medicamento sem registro na Anvisa."
+      },
+      {
+        "julgado": "re-1366243-ed",
+        "motivo": "Competência e custeio das ações de medicamentos."
+      },
+      {
+        "julgado": "are-1267879",
+        "motivo": "Vacinação obrigatória."
+      },
+      {
+        "julgado": "re-1212272",
+        "motivo": "Recusa de tratamento por motivo religioso."
+      },
+      {
+        "julgado": "re-581488",
+        "motivo": "Vedação à diferença de classe no SUS."
+      },
+      {
+        "julgado": "sv-61",
+        "motivo": "Observância obrigatória do Tema 6."
+      }
+    ],
+    "art-225": [
+      {
+        "julgado": "ms-22164",
+        "motivo": "Meio ambiente como direito de terceira geração."
+      },
+      {
+        "julgado": "adpf-708",
+        "motivo": "Dever de executar os recursos do Fundo Clima."
+      },
+      {
+        "julgado": "adpf-760-e-ado-54",
+        "motivo": "Dever estatal de combater o desmatamento da Amazônia."
+      },
+      {
+        "julgado": "adi-4757",
+        "motivo": "Cooperação entre os entes na proteção ambiental."
+      },
+      {
+        "julgado": "adi-4529",
+        "motivo": "Dispensa de licenciamento por norma estadual."
+      },
+      {
+        "julgado": "adi-3378",
+        "motivo": "Compensação ambiental."
+      },
+      {
+        "julgado": "adpf-748",
+        "motivo": "Limites do poder normativo do CONAMA."
+      },
+      {
+        "julgado": "adi-7184",
+        "motivo": "Vedação ao retrocesso ambiental."
+      }
+    ]
+  }
+}

@@ -255,7 +255,7 @@
 
   function trocarEscopo(bloco, escopo) {
     estado.escopo = escopo;
-    estado.filtroCategoria = 'todas';
+    estado.filtroCategoria = 'inicial';
     estado.focoProva = false;
     estado.buscaLocal = '';
     estado.destaqueJulgado = null;
@@ -316,6 +316,8 @@
         'aria-label': artigo ? 'Filtrar julgados deste artigo' : 'Filtrar julgados deste dispositivo',
         oninput: (e) => {
           estado.buscaLocal = e.target.value;
+          // Quem busca quer o dispositivo inteiro, não só a seleção.
+          if (estado.filtroCategoria === 'essenciais') estado.filtroCategoria = 'todas';
           estado.destaqueJulgado = null;
           clearTimeout(estado.timerBuscaLocal);
           estado.timerBuscaLocal = setTimeout(() => {
@@ -342,6 +344,7 @@
 
     controles.append(filtrosEl);
     if (barraBusca.hasChildNodes()) controles.append(barraBusca);
+    controles.append(criar('p', { class: 'tl-selecao', role: 'status', hidden: true }));
 
     const corpoEl = criar('div', { class: 'inline-tl-corpo' });
     const rodapeEl = criar('div', { class: 'inline-tl-rodape', hidden: true });
@@ -369,6 +372,22 @@
     if (!filtrosEl) return;
     const id = bloco.dataset.dispositivoId;
     filtrosEl.replaceChildren();
+    const chipCategoria = (op) =>
+      criar('button', {
+        type: 'button',
+        class: `chip-filtro${op.vinculante ? ' vinc' : ''}`,
+        'aria-pressed': !estado.focoProva && estado.filtroCategoria === op.chave ? 'true' : 'false',
+        text: op.rotulo,
+        onclick: () => {
+          estado.focoProva = false;
+          estado.filtroCategoria = op.chave;
+          estado.destaqueJulgado = null;
+          carregarTimeline(id, { anexar: false, limit: LOTE_INICIAL });
+        },
+      });
+
+    const [primeira, ...demais] = estado.categoriasAtuais;
+    if (primeira?.chave === 'essenciais') filtrosEl.append(chipCategoria(primeira));
 
     if (estado.categoriasAtuais.some((op) => op.vinculante)) {
       filtrosEl.append(
@@ -388,22 +407,54 @@
       );
     }
 
-    for (const op of estado.categoriasAtuais) {
-      filtrosEl.append(
-        criar('button', {
-          type: 'button',
-          class: `chip-filtro${op.vinculante ? ' vinc' : ''}`,
-          'aria-pressed': !estado.focoProva && estado.filtroCategoria === op.chave ? 'true' : 'false',
-          text: op.rotulo,
-          onclick: () => {
-            estado.focoProva = false;
-            estado.filtroCategoria = op.chave;
-            estado.destaqueJulgado = null;
-            carregarTimeline(id, { anexar: false, limit: LOTE_INICIAL });
-          },
-        }),
-      );
+    for (const op of primeira?.chave === 'essenciais' ? demais : estado.categoriasAtuais) {
+      filtrosEl.append(chipCategoria(op));
     }
+  }
+
+  function renderAvisoSelecao(bloco) {
+    const aviso = bloco.querySelector('.tl-selecao');
+    if (!aviso) return;
+    const ativo = estado.filtroCategoria === 'essenciais' && !estado.focoProva;
+    aviso.hidden = !ativo;
+    aviso.textContent = ativo
+      ? `Comece por estes ${estado.totalFiltrado} de ${estado.totalDispositivo} julgados. Seleção editorial do site.`
+      : '';
+  }
+
+  // Situação do precedente com o trecho oficial que a comprova (ADR-0014).
+  function construirSituacao(s) {
+    const alerta = s.tipo === 'superado' || s.tipo === 'superado_em_parte';
+    const origem = criar('p', { class: 'tl-situacao-origem' });
+    if (s.mesmo_julgado) {
+      origem.append('Trecho deste julgado.');
+    } else {
+      origem.append(
+        criar('a', { class: 'tl-fonte-link', href: s.href, text: [s.titulo, s.julgamento && `j. ${s.julgamento}`].filter(Boolean).join(', ') }),
+      );
+      if (s.fonte_url) {
+        origem.append(
+          criar('a', {
+            class: 'tl-fonte-link',
+            href: s.fonte_url,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            'aria-label': `${s.titulo} no site do STF`,
+            text: 'Ver no STF ↗',
+          }),
+        );
+      }
+    }
+    return criar(
+      'div',
+      { class: `tl-situacao${alerta ? ' alerta' : ''}` },
+      criar('p', {}, criar('strong', { text: `${s.rotulo}. ` }), s.nota),
+      criar('blockquote', { text: `“${s.trecho}”` }),
+      s.inferida
+        ? criar('p', { text: 'O acórdão citado não declara a superação. A conclusão é da revisão editorial, pelo contraste entre os dois textos.' })
+        : null,
+      origem,
+    );
   }
 
   function dataConferida(d) {
@@ -579,12 +630,18 @@
               { class: 'tl-card-topo' },
               criar('span', { class: `badge-cat${j.vinculante ? ' vinc' : ''}`, text: rotuloBadge }),
               j.anterior_ec ? criar('span', { class: 'badge-cat anterior-ec', text: j.anterior_ec }) : null,
+              ...(j.situacoes || []).map((s) =>
+                criar('span', { class: `badge-cat situacao ${s.tipo}`, text: s.rotulo }),
+              ),
               metaTopo ? criar('span', { class: 'tl-card-data', text: metaTopo }) : null,
               estado.escopo === 'artigo' && j.origem
                 ? criar('span', { class: 'badge-cat origem', text: j.origem.rotulo })
                 : null,
             ),
             criar('span', { class: 'tl-card-titulo', text: j.titulo }),
+            j.essencial
+              ? criar('span', { class: 'tl-card-motivo' }, criar('strong', { text: 'Essencial: ' }), j.essencial)
+              : null,
             criar('span', { class: 'tl-card-preview', text: j.tese || j.sintese }),
             criar('span', { class: 'tl-expandir', 'aria-hidden': 'true', text: '+' }),
           ),
@@ -593,6 +650,7 @@
         const ficha = criar(
           'div',
           { class: 'tl-ficha' },
+          ...(j.situacoes || []).map(construirSituacao),
           j.tese
             ? criar('blockquote', { class: 'tl-tese' }, criar('strong', { text: 'Tese' }), j.tese)
             : null,
@@ -752,6 +810,7 @@
   }
 
   function aplicarDadosTimeline(bloco, dados, { anexar = false } = {}) {
+    estado.filtroCategoria = dados.categoria || estado.filtroCategoria;
     estado.categoriasAtuais = dados.categorias || [];
     estado.marcosEmendaAtuais = dados.marcos_emenda || [];
     estado.totalDispositivo = dados.total_dispositivo || 0;
@@ -771,6 +830,7 @@
     }
     Mesa.contagem(bloco, 'julgados', estado.totalDispositivo);
     renderChipsCategorias(bloco);
+    renderAvisoSelecao(bloco);
     renderListaTimeline(bloco, { anexar });
     Mesa.emitir('cf:timeline-carregada', { bloco });
   }
@@ -889,7 +949,7 @@
     bloco.querySelector('.inline-tl')?.remove();
 
     estado.abertoId = dispositivoId;
-    estado.filtroCategoria = 'todas';
+    estado.filtroCategoria = 'inicial';
     estado.focoProva = false;
     estado.buscaLocal = '';
     estado.ordem = 'desc';

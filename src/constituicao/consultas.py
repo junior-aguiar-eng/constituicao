@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from .db import conectar
+from .editorial import ROTULOS_SITUACAO as ROTULOS_PRECEDENTE
+from .editorial import motivo_essencial, situacoes_do_julgado
 from .forca_precedente import (
     MERITO_JULGADO,
     ROTULOS_SITUACAO,
@@ -369,6 +371,56 @@ def extrair_tese(titulo: str, sintese: str) -> str | None:
     return tese or None
 
 
+def _situacoes_precedente(
+    db: sqlite3.Connection, pares: list[tuple[str, str | None]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Avisos de situação por julgado, com o acórdão que os comprova e a fonte oficial."""
+    registros = {julgado: situacoes_do_julgado(julgado, slug) for julgado, slug in pares}
+    ids = list({s['evidencia']['julgado'] for itens in registros.values() for s in itens})
+    if not ids:
+        return {}
+    acordaos: dict[str, sqlite3.Row] = {}
+    for r in db.execute(
+        f"""
+        SELECT j.id_canonico, j.titulo, j.data_julgamento, d.slug
+        FROM julgados j
+        JOIN vinculos v ON v.julgado_id = j.id_canonico
+        JOIN dispositivos d ON d.id = v.dispositivo_id
+        WHERE j.id_canonico IN ({','.join('?' for _ in ids)})
+        ORDER BY d.ordem
+        """,
+        ids,
+    ):
+        acordaos.setdefault(r['id_canonico'], r)
+    fontes = _buscar_fontes_por_julgados(db, ids)
+    saida: dict[str, list[dict[str, Any]]] = {}
+    for julgado, itens in registros.items():
+        avisos = []
+        for item in itens:
+            evidencia = acordaos.get(item['evidencia']['julgado'])
+            # Sem o acórdão que comprova, o aviso não aparece.
+            if evidencia is None:
+                continue
+            links = fontes.get(evidencia['id_canonico'], [])
+            avisos.append(
+                {
+                    'tipo': item['tipo'],
+                    'rotulo': ROTULOS_PRECEDENTE[item['tipo']],
+                    'nota': item['nota'],
+                    'trecho': item['evidencia']['trecho'],
+                    'inferida': bool(item.get('inferida')),
+                    'mesmo_julgado': evidencia['id_canonico'] == julgado,
+                    'titulo': evidencia['titulo'],
+                    'julgamento': _formatar_data_br(evidencia['data_julgamento']),
+                    'href': f'/cf/{evidencia["slug"]}?julgado={evidencia["id_canonico"]}',
+                    'fonte_url': links[0]['url'] if links else None,
+                }
+            )
+        if avisos:
+            saida[julgado] = avisos
+    return saida
+
+
 def ids_do_artigo(db: sqlite3.Connection, artigo_id: str) -> list[str]:
     """Ids do artigo e de todos os seus parágrafos, incisos, alíneas e itens."""
     return [
@@ -427,6 +479,9 @@ def obter_timeline_dispositivo(
 
     Com `escopo='artigo'`, reúne os julgados do caput e de todos os seus descendentes, cada
     julgado uma só vez, no primeiro dispositivo do artigo em que ele incide.
+
+    `categoria='inicial'` abre nos essenciais do dispositivo quando existem, salvo se o destaque
+    pedido estiver fora deles.
     """
     if escopo not in {'dispositivo', 'artigo'}:
         raise ValueError("Parâmetro 'escopo' deve ser 'dispositivo' ou 'artigo'.")
@@ -499,6 +554,26 @@ def obter_timeline_dispositivo(
                 primeiros.setdefault(r['julgado_id'], r)
             rows = list(primeiros.values())
 
+        # No artigo completo a seleção cobriria só parte dos incisos; por isso fica de fora.
+        essenciais = (
+            {
+                r['julgado_id']: motivo
+                for r in rows
+                if (motivo := motivo_essencial(r['origem_slug'], r['julgado_id']))
+            }
+            if escopo == 'dispositivo'
+            else {}
+        )
+        if categoria == 'inicial':
+            alvo = _normalizar_busca(destaque or '')
+            titulos = {
+                _normalizar_busca(r['titulo']) for r in rows if r['julgado_id'] in essenciais
+            }
+            abre_nos_essenciais = essenciais and (
+                not alvo or alvo in titulos or alvo in {_normalizar_busca(j) for j in essenciais}
+            )
+            categoria = 'essenciais' if abre_nos_essenciais else 'todas'
+
         contagens_cat: Counter[str] = Counter()
         categorias_vinculantes: set[str] = set()
         total_vinculantes = 0
@@ -511,6 +586,15 @@ def obter_timeline_dispositivo(
         categorias: list[dict[str, Any]] = [
             {'chave': 'todas', 'rotulo': f'Todos ({len(rows)})', 'vinculante': False}
         ]
+        if essenciais:
+            categorias.insert(
+                0,
+                {
+                    'chave': 'essenciais',
+                    'rotulo': f'Essenciais ({len(essenciais)})',
+                    'vinculante': False,
+                },
+            )
         if 0 < total_vinculantes < len(rows):
             categorias.append(
                 {
@@ -551,7 +635,12 @@ def obter_timeline_dispositivo(
         for r in rows:
             if (categoria == 'vinculantes' or foco_prova) and not r['vinculante']:
                 continue
-            if categoria not in {'todas', 'vinculantes', ''} and r['cat_curto'] != categoria:
+            if categoria == 'essenciais' and r['julgado_id'] not in essenciais:
+                continue
+            if (
+                categoria not in {'todas', 'vinculantes', 'essenciais', ''}
+                and r['cat_curto'] != categoria
+            ):
                 continue
             if relator_norm and (
                 relator_norm not in _normalizar_busca(r['relator'] or '')
@@ -605,6 +694,9 @@ def obter_timeline_dispositivo(
             ordenados.sort(key=lambda r: r['cat_curto'] != SUMULA_VINCULANTE)
 
         destaque_norm = _normalizar_busca(destaque) if destaque else ''
+        if categoria == 'essenciais' and offset == 0:
+            # A seleção é curta e aparece inteira, sem "Mostrar mais".
+            limit = max(limit, len(essenciais))
         fim_fatia = offset + limit
         if destaque_norm and offset == 0:
             for idx_item, r in enumerate(ordenados):
@@ -618,6 +710,8 @@ def obter_timeline_dispositivo(
 
         pagina = ordenados[offset:fim_fatia]
         julgado_ids = list({r['julgado_id'] for r in pagina})
+
+        situacoes = _situacoes_precedente(db, [(r['julgado_id'], r['origem_slug']) for r in pagina])
 
         fontes_por_julgado: dict[str, list[dict[str, Any]]] = defaultdict(list)
         cruzados_por_julgado: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -727,6 +821,8 @@ def obter_timeline_dispositivo(
                 'tema': r['tema_rg'],
                 'situacao_rg': _rotulo_situacao_rg(r),
                 'tipo_ato': r['tipo_ato'],
+                'essencial': essenciais.get(r['julgado_id']),
+                'situacoes': situacoes.get(r['julgado_id'], []),
                 'anterior_ec': (
                     f'Anterior à {marco_item["rotulo"]}'
                     if (
@@ -748,6 +844,7 @@ def obter_timeline_dispositivo(
     restantes = max(0, len(ordenados) - (offset + len(julgados_saida)))
     return {
         'dispositivo': dispositivo,
+        'categoria': categoria,
         'categorias': categorias,
         'total_dispositivo': len(rows),
         'total_filtrado': len(ordenados),
@@ -1144,8 +1241,10 @@ def listar_temas_repercussao_geral(
         total = len(lista)
         pagina = lista[offset : offset + limite]
         fontes = _buscar_fontes_por_julgados(db, [item['julgado_id'] for item in pagina])
+        situacoes = _situacoes_precedente(db, [(item['julgado_id'], None) for item in pagina])
         for item in pagina:
             item['links'] = fontes.get(item['julgado_id'], [])
+            item['situacoes'] = situacoes.get(item['julgado_id'], [])
 
     return {
         'total': total,

@@ -38,13 +38,20 @@
 
   <div class="inline-tl-controles">
     <div class="tl-filtros" role="group" aria-label="Filtrar por categoria">
+      {% set ess = tl.categorias | selectattr('chave', 'equalto', 'essenciais') | first %}
+      {% if ess %}
+      <button type="button" class="chip-filtro" aria-pressed="{{ 'true' if tl.categoria == 'essenciais' else 'false' }}">{{ ess.rotulo }}</button>
+      {% endif %}
       {% if disp.total_vinculantes > 0 %}
       <button type="button" class="chip-filtro foco-prova" aria-pressed="{{ 'true' if tl.foco_prova else 'false' }}">Foco Prova</button>
       {% endif %}
-      {% for op in tl.categorias %}
-      <button type="button" class="chip-filtro{{ ' vinc' if op.vinculante else '' }}" aria-pressed="{{ 'true' if op.chave == 'todas' and not tl.foco_prova else 'false' }}">{{ op.rotulo }}</button>
+      {% for op in tl.categorias if op.chave != 'essenciais' %}
+      <button type="button" class="chip-filtro{{ ' vinc' if op.vinculante else '' }}" aria-pressed="{{ 'true' if op.chave == tl.categoria and not tl.foco_prova else 'false' }}">{{ op.rotulo }}</button>
       {% endfor %}
     </div>
+    {% if tl.categoria == 'essenciais' %}
+    <p class="tl-selecao">Comece por estes {{ tl.total_filtrado }} de {{ tl.total_dispositivo }} julgados. Seleção editorial do site.</p>
+    {% endif %}
   </div>
 
   <div class="inline-tl-corpo">
@@ -73,15 +80,36 @@
                 {% if j.anterior_ec %}
                 <span class="badge-cat anterior-ec">{{ j.anterior_ec }}</span>
                 {% endif %}
+                {% for s in j.situacoes %}
+                <span class="badge-cat situacao {{ s.tipo }}">{{ s.rotulo }}</span>
+                {% endfor %}
                 {% if j.julgamento or j.orgao %}
                 <span class="tl-card-data">{{ [j.julgamento, j.orgao] | select | join(' · ') }}</span>
                 {% endif %}
               </div>
               <span class="tl-card-titulo">{{ j.titulo }}</span>
+              {% if j.essencial %}
+              <span class="tl-card-motivo"><strong>Essencial: </strong>{{ j.essencial }}</span>
+              {% endif %}
               <span class="tl-card-preview">{{ j.tese or j.sintese }}</span>
               <span class="tl-expandir" aria-hidden="true">+</span>
             </summary>
             <div class="tl-ficha">
+              {% for s in j.situacoes %}
+              <div class="tl-situacao{{ ' alerta' if s.tipo in ('superado', 'superado_em_parte') else '' }}">
+                <p><strong>{{ s.rotulo }}. </strong>{{ s.nota }}</p>
+                <blockquote>“{{ s.trecho }}”</blockquote>
+                {% if s.inferida %}
+                <p>O acórdão citado não declara a superação. A conclusão é da revisão editorial, pelo contraste entre os dois textos.</p>
+                {% endif %}
+                <p class="tl-situacao-origem">
+                  {% if s.mesmo_julgado %}Trecho deste julgado.{% else %}
+                  <a class="tl-fonte-link" href="{{ s.href }}">{{ s.titulo }}{% if s.julgamento %}, j. {{ s.julgamento }}{% endif %}</a>
+                  {% if s.fonte_url %}<a class="tl-fonte-link" href="{{ s.fonte_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ s.titulo }} no site do STF">Ver no STF ↗</a>{% endif %}
+                  {% endif %}
+                </p>
+              </div>
+              {% endfor %}
               {% if j.tese %}
               <blockquote class="tl-tese"><strong>Tese</strong>{{ j.tese }}</blockquote>
               {% endif %}

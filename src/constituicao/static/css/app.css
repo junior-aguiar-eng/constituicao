@@ -3364,6 +3364,19 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
 /* Julgados: tese antes da síntese e dispositivo de origem no artigo completo */
 .tl-tese { margin: 0; padding: .75rem 1rem; border-left: 3px solid var(--verde); border-radius: 0 var(--raio-2) var(--raio-2) 0; background: var(--papel-suave); font: 400 var(--letra-3)/1.6 var(--serif); color: var(--texto); }
 .tl-tese > :first-child { display: block; font: 600 var(--letra-1)/1.6 var(--sans); color: var(--verde-escuro); }
+/* Essenciais e situação do precedente (ADR-0014) */
+.tl-selecao { flex: 1 1 100%; margin: 0; font-size: var(--letra-1); color: var(--suave); }
+.tl-card-motivo { grid-column: 1; font-size: var(--letra-2); line-height: 1.4; color: var(--texto); }
+.tl-card-motivo strong { color: var(--verde-escuro); }
+.badge-cat.situacao, .tl-card[open] > summary .badge-cat.situacao { border: 1px solid var(--linha-forte); background: var(--papel); color: var(--texto); }
+.badge-cat.situacao.superado, .badge-cat.situacao.superado_em_parte,
+.tl-card[open] > summary .badge-cat.situacao:is(.superado, .superado_em_parte) { border-color: var(--erro); background: var(--erro-fundo); color: var(--erro); }
+.tl-situacao { display: grid; gap: .5rem; padding: .75rem 1rem; border-left: 3px solid var(--linha-forte); border-radius: 0 var(--raio-2) var(--raio-2) 0; background: var(--papel-suave); font-size: var(--letra-2); line-height: 1.5; color: var(--texto); }
+.tl-situacao > * { margin: 0; }
+.tl-situacao blockquote { font-family: var(--serif); font-size: var(--letra-3); }
+.tl-situacao.alerta { border-left-color: var(--erro); background: var(--erro-fundo); }
+.tl-situacao.alerta strong { color: var(--erro); }
+.tl-situacao-origem { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: var(--letra-1); }
 .badge-cat.origem { border: 1px solid var(--linha-forte); background: transparent; color: var(--suave); }
 
 /* Tema: superfície secundária, junto dos links do rodapé */
