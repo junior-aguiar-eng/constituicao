@@ -48,7 +48,11 @@ rules_version = '2';
 //     itens (list<string>), criado_em (timestamp), atualizado_em (timestamp)
 // - usuarios/{uid}/trilhas_edital/{trilhaId}
 //     id (string), titulo (string), data_prova (YYYY-MM-DD ou vazio),
-//     itens (list<map>), criado_em (timestamp), atualizado_em (timestamp)
+//     itens (list<map>), criado_em (timestamp), atualizado_em (timestamp),
+//     dias_semana (list<int>, 0 = segunda), semanas_revisao (int), teoria_concluida (map)
+// - usuarios/{uid}/sessoes_estudo/{sessaoId}
+//     id (string), data (YYYY-MM-DD), segundos (int), atividade (string), meta (string),
+//     rotulo (string), trilha_id (string), pomodoros (int), origem (string), criado_em (timestamp)
 // - usuarios/{uid}/tentativas_questoes/{questaoHash}
 //     questao_hash (string), dispositivo_slug (string), banca (string),
 //     resultado ('acerto' | 'erro' | 'branco'), respondida_em (timestamp)
@@ -149,6 +153,12 @@ service cloud.firestore {
 
       match /trilhas_edital/{trilhaId} {
         // Trilhas por edital privadas (LGPD): escrita exclusiva via backend Flask Admin SDK.
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /sessoes_estudo/{sessaoId} {
+        // Sessões do cronômetro e registros manuais (LGPD): escrita exclusiva via backend Flask Admin SDK.
         allow read: if isOwner(uid);
         allow write: if false;
       }

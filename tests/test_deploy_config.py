@@ -141,6 +141,7 @@ class DeployConfigTest(unittest.TestCase):
             'trilhas_edital',
             'lacunas',
             'estudo_diario',
+            'sessoes_estudo',
             'erros_treino',
             'tentativas_questoes',
             'flashcards',

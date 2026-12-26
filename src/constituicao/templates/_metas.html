@@ -1,0 +1,15 @@
+{#- Meta do cronograma com marcação de feito e atalho que liga o cronômetro. -#}
+{% macro meta_visto(m, trilha_id, rotulo) -%}
+<button type="button" class="meta-visto" aria-pressed="{{ 'true' if m.feita else 'false' }}" data-meta-visto="{{ m.id }}" data-trilha="{{ trilha_id }}" aria-label="{{ rotulo }}: estudado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+{%- endmacro %}
+{% macro meta_linha(m, trilha_id, dispositivos) -%}
+{%- set rotulo = dispositivos[m.slug].rotulo if m.slug in dispositivos else m.assunto -%}
+<li class="meta-linha"{% if m.feita %} data-feita{% endif %}>
+  {{ meta_visto(m, trilha_id, rotulo) }}
+  <div class="meta-texto">
+    {% if m.slug %}<a href="{{ url_for('ver_dispositivo', slug_dispositivo=m.slug) }}">{{ rotulo }}</a><span>{{ m.assunto }}</span>
+    {% else %}<strong>{{ rotulo }}</strong><span>Doutrina ou lei, sem artigo na CF</span>{% endif %}
+  </div>
+  {% if not m.feita %}<button type="button" class="btn-acao-discreta meta-estudar" data-estudar="{{ m.id }}" data-trilha="{{ trilha_id }}" data-rotulo="{{ rotulo }}"{% if m.slug %} data-url="{{ url_for('ver_dispositivo', slug_dispositivo=m.slug) }}"{% endif %} aria-label="Estudar {{ rotulo }} com o cronômetro">Estudar</button>{% endif %}
+</li>
+{%- endmacro %}

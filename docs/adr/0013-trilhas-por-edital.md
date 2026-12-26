@@ -1,7 +1,7 @@
 # ADR-0013 — Trilhas por edital com dicionário revisado e conferência do aluno
 
 **Data:** 25/12/2026
-**Status:** Aprovado
+**Status:** Aprovado (itens 2 e 6 ajustados pela proposta da [ADR-0016](0016-cronograma-e-registro-de-estudo.md))
 
 ## Contexto
 

@@ -44,6 +44,7 @@ LIMITE_ITENS_CADERNO_PRO = 500
 LIMITE_TITULO_CADERNO = 80
 LIMITE_TRILHAS_EDITAL_GRATUITO = 1
 LIMITE_TRILHAS_EDITAL_PRO = 10
+LIMITE_SEMANAS_REVISAO = 8
 
 COTA_IA_GRATUITO_PADRAO = 5
 COTA_IA_PRO_PADRAO = 150
@@ -71,6 +72,7 @@ LIMITE_TURNOS_TUTOR = 8
 LIMITE_CHARS_MENSAGEM_TUTOR = 800
 LIMITE_CHARS_RESPOSTA_DISCURSIVA = 4500
 
+RE_ID_SESSAO = re.compile(r'[A-Za-z0-9-]{8,64}')
 RE_COMPETENCIA = re.compile(r'^(\d{4})-(0[1-9]|1[0-2])$')
 
 
@@ -605,8 +607,18 @@ class TrilhaEdital:
     itens: list[dict[str, Any]] = dataclasses.field(default_factory=list)
     criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
     atualizado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+    # Cronograma (ADR-0016). Trilha antiga não tem estes campos: estuda todo dia, sem reserva.
+    dias_semana: list[int] = dataclasses.field(default_factory=lambda: list(range(7)))
+    semanas_revisao: int = 0
+    teoria_concluida: dict[str, str] = dataclasses.field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        self.dias_semana = sorted({int(d) for d in self.dias_semana})
+        if not self.dias_semana or not set(self.dias_semana) <= set(range(7)):
+            raise ValueError('Escolha pelo menos um dia da semana para estudar.')
+        self.semanas_revisao = int(self.semanas_revisao)
+        if not 0 <= self.semanas_revisao <= LIMITE_SEMANAS_REVISAO:
+            raise ValueError('Reserva para revisão inválida.')
         self.id = self.id.strip()
         self.titulo = ' '.join(self.titulo.split())[:LIMITE_TITULO_CADERNO]
         self.data_prova = self.data_prova.strip()
@@ -643,6 +655,9 @@ class TrilhaEdital:
             itens=list(dados.get('itens') or []),
             criado_em=str(dados.get('criado_em') or agora_utc_iso()),
             atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
+            dias_semana=list(dados.get('dias_semana') or range(7)),
+            semanas_revisao=int(dados.get('semanas_revisao') or 0),
+            teoria_concluida=dict(dados.get('teoria_concluida') or {}),
         )
 
 
@@ -810,6 +825,87 @@ class RegistroEstudoDiario:
             sessoes_registradas=int(dados.get('sessoes_registradas') or 0),
             atualizado_em=str(dados.get('atualizado_em') or agora_utc_iso()),
         )
+
+
+ATIVIDADES_ESTUDO: dict[str, str] = {
+    'leitura': 'Leitura da CF e julgados',
+    'questoes': 'Questões',
+    'revisao': 'Revisão',
+    'teoria': 'Doutrina e teoria',
+    'outro': 'Outro estudo',
+}
+
+
+@dataclasses.dataclass(slots=True)
+class SessaoEstudo:
+    """Sessão de estudo em `usuarios/{uid}/sessoes_estudo/{id}` (ADR-0016).
+
+    `meta` é o slug do dispositivo ou `t:item.assunto`, para assunto da trilha sem artigo.
+    """
+
+    id: str
+    data: str
+    segundos: int
+    atividade: str = 'leitura'
+    meta: str = ''
+    rotulo: str = ''
+    trilha_id: str = ''
+    pomodoros: int = 0
+    origem: str = 'cronometro'
+    criado_em: str = dataclasses.field(default_factory=agora_utc_iso)
+
+    def __post_init__(self) -> None:
+        if not RE_ID_SESSAO.fullmatch(self.id):
+            raise ValueError('Identificador de sessão inválido.')
+        try:
+            self.data = dt.date.fromisoformat(self.data).isoformat()
+        except ValueError as exc:
+            raise ValueError('Data da sessão inválida.') from exc
+        self.segundos = max(0, min(86_400, int(self.segundos)))
+        self.pomodoros = max(0, int(self.pomodoros or 0))
+        if self.atividade not in ATIVIDADES_ESTUDO:
+            raise ValueError('Atividade de estudo inválida.')
+        if self.origem not in ('cronometro', 'manual'):
+            raise ValueError('Origem da sessão inválida.')
+        self.rotulo = ' '.join(self.rotulo.split())[:160]
+
+    def to_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, dados: dict[str, Any]) -> SessaoEstudo:
+        return cls(
+            id=str(dados['id']),
+            data=str(dados['data']),
+            segundos=int(dados.get('segundos') or 0),
+            atividade=str(dados.get('atividade') or 'leitura'),
+            meta=str(dados.get('meta') or ''),
+            rotulo=str(dados.get('rotulo') or ''),
+            trilha_id=str(dados.get('trilha_id') or ''),
+            pomodoros=int(dados.get('pomodoros') or 0),
+            origem=str(dados.get('origem') or 'cronometro'),
+            criado_em=str(dados.get('criado_em') or agora_utc_iso()),
+        )
+
+
+def somar_estudo_diario(
+    atual: RegistroEstudoDiario | None,
+    data_iso: str,
+    *,
+    segundos: int = 0,
+    dispositivos: int = 0,
+    pomodoros: int = 0,
+    sessoes: int = 0,
+) -> RegistroEstudoDiario:
+    """Resumo do dia com o acréscimo; valores negativos desfazem um registro."""
+    base = atual or RegistroEstudoDiario(data=data_iso)
+    return RegistroEstudoDiario(
+        data=data_iso,
+        segundos_estudados=base.segundos_estudados + int(segundos),
+        dispositivos_estudados=base.dispositivos_estudados + int(dispositivos),
+        pomodoros_concluidos=base.pomodoros_concluidos + int(pomodoros),
+        sessoes_registradas=base.sessoes_registradas + int(sessoes),
+    )
 
 
 def calcular_ritmo_estudo(
