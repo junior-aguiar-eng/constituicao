@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from constituicao.contas.auth_firebase import IdentidadeFirebase, ProvedorAuthMemoria
-from constituicao.contas.modelos import CacheGenericoIA, Usuario
+from constituicao.contas.modelos import CacheGenericoIA, Usuario, competencia_utc
 from constituicao.contas.repositorio import RepositorioMemoria
 from constituicao.contas.repositorio_firestore import RepositorioFirestore
 from constituicao.db import conectar
@@ -125,7 +125,7 @@ class SimuladoTest(unittest.TestCase):
         self.repo.invalidar_cache_ia_generico('questoes_ia', indice[0].chave)
         self.assertEqual(len(montar_questoes(self.repo, indice, 20)), 6)
 
-    def test_rota_cobra_um_treino_e_nao_chama_ia(self) -> None:
+    def test_rota_nao_consome_cota_nem_chama_ia(self) -> None:
         slug, julgado, secao = self.vinculos[0]
         guardar_bateria(self.repo, self.banco, slug, julgado)
         self.repo.salvar_usuario(Usuario(uid='u1', email='u1@teste.local'))
@@ -153,18 +153,15 @@ class SimuladoTest(unittest.TestCase):
         for ruim in ({'banca': 'x'}, {'quantidade': 7}, {'quantidade': '5'}):
             r = cliente.post(url, json={**corpo, **ruim}, headers=cab)
             self.assertEqual(r.status_code, 400)
-        # Sem questão pronta: nada é descontado
         r = cliente.post(url, json={**corpo, 'banca': 'fgv'}, headers=cab)
         self.assertEqual(r.status_code, 404)
 
-        restantes = []
-        for _ in range(3):
+        for _ in range(5):  # a cota gratuita é de três treinos
             r = cliente.post(url, json=corpo, headers=cab)
             self.assertEqual(r.status_code, 200)
             self.assertEqual(len(r.json['questoes']), 3)
-            restantes.append(r.json['uso_treino']['restantes'])
-        self.assertEqual(restantes, [2, 1, 0])
-        self.assertEqual(cliente.post(url, json=corpo, headers=cab).status_code, 429)
+        uso = self.repo.obter_uso_ia_tipo('u1', competencia_utc(), 'treinos', limite=3)
+        self.assertEqual(uso.restantes, 3)
         self.assertEqual(gemini.mock_calls, [])
         self.assertIn('Começar simulado', cliente.get('/conta/simulado').text)
 

@@ -1,13 +1,13 @@
 """Simulado montado só com questões que já existem em `questoes_ia` (S25, ADR-0015).
 
-Este módulo não recebe cliente de IA: não há caminho que gere questão nova.
+Este módulo não recebe cliente de IA: não há caminho que gere questão nova. O simulado não consome
+cota.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import random
-import secrets
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -16,8 +16,8 @@ from typing import Any
 
 from flask import Flask, Response, jsonify, request
 
-from ..contas.modelos import DireitosPlano, Usuario, competencia_utc
-from ..contas.repositorio import CotaIAEsgotadaError, RepositorioContas
+from ..contas.modelos import DireitosPlano, Usuario
+from ..contas.repositorio import RepositorioContas
 from ..contas.rotas_conta import _validar_csrf_sessao
 from ..editorial import situacoes_do_julgado
 from .schema_treino import (
@@ -174,28 +174,13 @@ def registrar_rotas_simulado(
         quantidade = corpo.get('quantidade')
         if banca not in BANCAS_VALIDAS or quantidade not in QUANTIDADES_SIMULADO:
             return _erro('Escolha a banca e a quantidade de questões.', 400)
-        _, usuario, direitos, repo = ctx
+        repo = ctx[-1]
         baterias = [
             b for b in indice.obter(repo) if b.banca == banca and (not secao or b.secao_id == secao)
         ]
         questoes = montar_questoes(repo, baterias, quantidade)
         if not questoes:
             return _erro('Ainda não há questões prontas para esse título e essa banca.', 404)
-        try:
-            uso, _ = repo.reservar_cota_ia_tipo(
-                usuario.uid,
-                competencia_utc(),
-                f'simulado-{secrets.token_hex(6)}',
-                'treinos',
-                limite=direitos.cota_treino_mensal,
-            )
-        except CotaIAEsgotadaError:
-            return _erro(
-                'Os treinos deste mês acabaram. O simulado usa um treino da sua cota.',
-                429,
-                cota_esgotada=True,
-                url_planos='/planos',
-            )
-        resposta = jsonify({'banca': banca, 'questoes': questoes, 'uso_treino': uso.to_dict()})
+        resposta = jsonify({'banca': banca, 'questoes': questoes})
         resposta.headers['Cache-Control'] = 'private, no-store'
         return resposta, 200

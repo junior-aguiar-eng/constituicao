@@ -1,6 +1,6 @@
 # Conferência das redações anteriores
 
-**Capturado em:** 26/12/2026. **Responsável:** responsável do projeto. **Aprovação:** pendente.
+**Capturado em:** 26/12/2026. **Responsável:** responsável do projeto. **Aprovação:** 26/12/2026.
 
 São 620 mudanças de redação em 524 dispositivos, de 95 emendas. Cada texto anterior vem da
 [base do Congresso Nacional](https://normas.leg.br/?urn=urn:lex:br:federal:constituicao:1988-10-05;1988) e foi

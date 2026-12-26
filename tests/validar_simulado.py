@@ -41,7 +41,7 @@ def validar_simulado(page, url, nome, banca, gabarito, errada):
     _checar_sem_overflow(page, f'{nome}: prova')
     _checar_contraste(page, f'{nome}: prova')
 
-    # Recarregar não perde a prova nem gasta outro treino
+    # Recarregar não perde a prova
     page.reload(wait_until='networkidle')
     expect(questoes).to_have_count(3)
     expect(questoes.nth(0).locator(f'input[value="{gabarito}"]')).to_be_checked()

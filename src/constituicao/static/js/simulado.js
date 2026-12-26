@@ -40,7 +40,7 @@
     return dados;
   }
 
-  // Recarregar a página não pode custar outro treino da cota.
+  // Recarregar a página não pode apagar a prova em andamento.
   function guardar() {
     try {
       if (atual) sessionStorage.setItem(CHAVE, JSON.stringify(atual));
@@ -220,7 +220,7 @@
       guardar();
       mostrarProva();
       const pedidas = Number(quantidade.value);
-      aviso.textContent = `${dados.questoes.length < pedidas ? `Só havia ${dados.questoes.length} questões prontas. ` : ''}Restam ${dados.uso_treino.restantes} treinos neste mês.`;
+      aviso.textContent = dados.questoes.length < pedidas ? `Só havia ${dados.questoes.length} questões prontas.` : '';
       titulo.focus();
     } catch (erro) {
       aviso.textContent = erro.message;
