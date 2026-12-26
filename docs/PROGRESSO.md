@@ -509,6 +509,15 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Validação:** `tests/test_{lacunas,simulado,redacoes}_s25.py` e `tests/validar_{lacunas,simulado,redacoes}.py`, estes
   no CI. Safari, iPhone e leitor de tela reais não foram testados.
 
+## Estabilidade do treino FGV e múltipla escolha (26/12/2026)
+
+- **Branch:** `fix/estabilidade-treino-fgv` sobre `main` `515dec0`.
+- **Causas corrigidas (evidência de logs de produção e S13):**
+  - `schema_treino.py`: normalização de `tecnica_banca` para até 80 caracteres (evitando falha de schema `string_too_long` em metadado interno), ampliação de tetos de texto FGV sem truncar conteúdo jurídico, aviso explícito no prompt para precedentes não vinculantes (sem invalidar `questoes_ia` em cache) e calibração do equilíbrio entre alternativas (`max_razao_extensao = 1.85`, mantendo bloqueio quando a alternativa correta é a maior e supera `1.55×` a mediana dos distratores).
+  - `schema_explicacao.py` e `precedentes.py`: ampliação de negações jurídicas naturais e validação de `justificativa_curta` de distratores com `refutacao_erro=True` (evitando falsos positivos ao criticar afirmação de efeito vinculante ou de caráter persuasivo na mesma oração, preservando bloqueio a afirmações independentes).
+  - `cliente_gemini.py`: teto mínimo de `8.192` tokens de saída em `gerar_treino` para múltipla escolha (`fgv`, `fcc`, `vunesp`).
+- **Validação:** `tests/test_estabilidade_fgv.py` (6 testes TDD), `ruff check`, `ruff format --check` e suíte completa `unittest` em Python 3.12.
+
 ## Próximo passo
 
 - **S25:** publicar a primeira parte (PR 57, integrado). Aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.
