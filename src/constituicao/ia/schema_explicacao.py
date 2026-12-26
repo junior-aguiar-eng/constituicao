@@ -40,9 +40,13 @@ _ATRIBUICAO = re.compile(
     re.I,
 )
 _NEGACAO = re.compile(
-    r'\b(?:sem(?:\s+(?:possuir|ter|indicação de|atribuição de))?|nunca|jamais|desprovid[oa]\s+de|'
-    r'não(?:\s+(?:possui|possuindo|tem|tendo|produz|gera|confere|ostenta|ostentando|'
-    r'apresenta|detém|lhe\s+atribui|há|se\s+atribui|se\s+trata\s+de|de\s+tese\s+com))?)'
+    r'\b(?:sem(?:\s+(?:possuir|ter|indicação de|atribuição de))?|nunca|jamais|'
+    r'desprovid[oa]\s+de|carece(?:\s+de)?|inexiste|aus[êe]ncia\s+de|inexist[êe]ncia\s+de|'
+    r'falta\s+de|descabe\s+falar\s+em|ao\s+contr[áa]rio\s+de|em\s+vez\s+de|'
+    r'(?:e\s+)?n[ãa]o(?:\s+(?:possui|possuindo|tem|tendo|produz|gera|confere|ostenta|ostentando|'
+    r'apresenta|det[ée]m|se\s+reveste\s+de|reveste-se\s+de|goza\s+de|disp[õo]e\s+de|alcan[çc]a|'
+    r'constitui|configura|lhe\s+atribui|h[áa]|se\s+atribui|se\s+trata\s+de|'
+    r'de(?:\s+tese\s+com)?))?)'
     r'\s+(?:qualquer\s+)?(?:(?:(?:tese de )?repercussão geral(?: declarada| aplicável)?|'
     r'eficácia erga omnes|'
     r'efeito vinculante|força vinculante)\s+(?:nem|ou|e)\s+)?$',
@@ -56,9 +60,23 @@ _ATO_NORMATIVO = re.compile(
 _ERRO_DIDATICO = re.compile(
     r'^(?:afirmar|dizer|atribuir|confundir|sustentar|supor|considerar|ignorar|presumir)\b', re.I
 )
+_REFUTACAO_DISTRATOR = re.compile(
+    r'(?:\b(?:incorreta|errada|equivocada|falsa|improcedente)\b[^;.!?]{0,60}'
+    r'\b(?:ao|por)\s+|'
+    r'\b(?:erra|equivoca-se|incorre\s+em\s+erro)\s+(?:ao|por)\s+)'
+    r'(?:afirmar|dizer|atribuir|confundir|sustentar|supor|considerar|presumir|tratar|sugerir|'
+    r'indicar|estender)\b',
+    re.I,
+)
+_QUEBRA_ORACAO = re.compile(r'[;!?]|\.(?:\s|$)|\b(?:mas|por[ée]m|na verdade|contudo)\b', re.I)
 
 
-def atribui_vinculacao(texto: str, *, pegadinha: bool = False) -> bool:
+def atribui_vinculacao(
+    texto: str,
+    *,
+    pegadinha: bool = False,
+    refutacao_erro: bool = False,
+) -> bool:
     for m in _ATRIBUICAO.finditer(texto):
         antes = texto[: m.start()]
         if re.search(r'\bfutura (?:decisão|tese)(?: de mérito)? (?:terá|com) $', antes, re.I):
@@ -67,12 +85,12 @@ def atribui_vinculacao(texto: str, *, pegadinha: bool = False) -> bool:
             continue
         if m[0].casefold() == 'eficácia erga omnes' and _ATO_NORMATIVO.search(antes):
             continue
-        if (
-            pegadinha
-            and _ERRO_DIDATICO.match(antes.strip())
-            and not re.search(r'[;!?]|\.(?:\s|$)|\b(?:mas|porém|na verdade|contudo)\b', antes, re.I)
-        ):
+        if pegadinha and _ERRO_DIDATICO.match(antes.strip()) and not _QUEBRA_ORACAO.search(antes):
             continue
+        if refutacao_erro:
+            ref = _REFUTACAO_DISTRATOR.search(antes)
+            if ref and not _QUEBRA_ORACAO.search(antes[ref.end() :]):
+                continue
         return True
     return False
 

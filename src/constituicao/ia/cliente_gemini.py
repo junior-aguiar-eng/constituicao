@@ -143,12 +143,18 @@ class ClienteGeminiVertex:
         system_instruction: str,
         schema_cls: type[TModel],
         thinking_level_override: str | None = None,
+        max_output_tokens_override: int | None = None,
     ) -> ResultadoGeracaoIA:
         from google.genai import types
 
+        teto_tokens = (
+            max(self._max_output_tokens, int(max_output_tokens_override))
+            if max_output_tokens_override is not None
+            else self._max_output_tokens
+        )
         kwargs_cfg: dict[str, object] = {
             'system_instruction': system_instruction,
-            'max_output_tokens': self._max_output_tokens,
+            'max_output_tokens': teto_tokens,
             'response_mime_type': 'application/json',
             'response_schema': schema_cls,
         }
@@ -214,6 +220,7 @@ class ClienteGeminiVertex:
             prompt=montar_prompt_treino(ctx, b),
             system_instruction=montar_system_instruction_treino(b),
             schema_cls=schema_cls,
+            max_output_tokens_override=8192 if b != 'cebraspe' else None,
         )
 
     def gerar_panorama(self, ctx: ContextoPanoramaIA) -> ResultadoGeracaoIA:

@@ -6,9 +6,10 @@ import dataclasses
 import hashlib
 import json
 import re
+import statistics
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .precedentes import INSTRUCAO_FONTE, VERSAO_VALIDACAO, complemento, referencia, validar_alcance
 from .schema_explicacao import atribui_vinculacao
@@ -129,19 +130,28 @@ class ContextoTreinoIA:
     precedentes_vinculantes: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
 
+def _normalizar_tecnica_banca(valor: Any) -> Any:
+    if isinstance(valor, str):
+        limpo = ' '.join(valor.split()).strip()
+        if len(limpo) > 80:
+            limpo = limpo[:80].rstrip(' ,;:-')
+        return limpo or 'regra_e_excecao'
+    return valor
+
+
 class AlternativaQuestao(BaseModel):
     letra: Literal['A', 'B', 'C', 'D', 'E']
-    texto: str = Field(min_length=8, max_length=360)
-    justificativa_curta: str = Field(min_length=12, max_length=240)
+    texto: str = Field(min_length=8, max_length=500)
+    justificativa_curta: str = Field(min_length=12, max_length=380)
 
 
 class QuestaoCertoErrado(BaseModel):
     tipo: Literal['certo_errado']
-    enunciado: str = Field(min_length=30, max_length=700)
+    enunciado: str = Field(min_length=30, max_length=900)
     gabarito: Literal['C', 'E']
-    comentario_gabarito: str = Field(min_length=30, max_length=650)
-    pegadinha_explorada: str = Field(min_length=10, max_length=240)
-    fundamento_oficial: str = Field(min_length=8, max_length=200)
+    comentario_gabarito: str = Field(min_length=30, max_length=850)
+    pegadinha_explorada: str = Field(min_length=10, max_length=360)
+    fundamento_oficial: str = Field(min_length=8, max_length=300)
     tecnica_banca: str = Field(default='regra_e_excecao', max_length=80)
     erro_causal_tipico: Literal[
         'regra_desconhecida',
@@ -153,15 +163,20 @@ class QuestaoCertoErrado(BaseModel):
         'leitura_comando',
     ] = 'regra_desconhecida'
 
+    @field_validator('tecnica_banca', mode='before')
+    @classmethod
+    def _ajustar_tecnica_ce(cls, valor: Any) -> Any:
+        return _normalizar_tecnica_banca(valor)
+
 
 class QuestaoMultiplaEscolha(BaseModel):
     tipo: Literal['multipla_escolha']
-    enunciado: str = Field(min_length=30, max_length=950)
+    enunciado: str = Field(min_length=30, max_length=1400)
     alternativas: list[AlternativaQuestao] = Field(min_length=5, max_length=5)
     gabarito: Literal['A', 'B', 'C', 'D', 'E']
-    comentario_gabarito: str = Field(min_length=30, max_length=650)
-    pegadinha_explorada: str = Field(min_length=10, max_length=240)
-    fundamento_oficial: str = Field(min_length=8, max_length=200)
+    comentario_gabarito: str = Field(min_length=30, max_length=1000)
+    pegadinha_explorada: str = Field(min_length=10, max_length=360)
+    fundamento_oficial: str = Field(min_length=8, max_length=300)
     tecnica_banca: str = Field(default='subsunção_caso_concreto', max_length=80)
     erro_causal_tipico: Literal[
         'regra_desconhecida',
@@ -173,16 +188,21 @@ class QuestaoMultiplaEscolha(BaseModel):
         'leitura_comando',
     ] = 'regra_desconhecida'
 
+    @field_validator('tecnica_banca', mode='before')
+    @classmethod
+    def _ajustar_tecnica_mc(cls, valor: Any) -> Any:
+        return _normalizar_tecnica_banca(valor)
+
 
 class SaidaBateriaCertoErrado(BaseModel):
     banca: Literal['cebraspe']
-    foco_resumido: str = Field(min_length=10, max_length=220)
+    foco_resumido: str = Field(min_length=10, max_length=320)
     questoes: list[QuestaoCertoErrado] = Field(min_length=3, max_length=5)
 
 
 class SaidaBateriaMultiplaEscolha(BaseModel):
     banca: Literal['fgv', 'fcc', 'vunesp']
-    foco_resumido: str = Field(min_length=10, max_length=220)
+    foco_resumido: str = Field(min_length=10, max_length=320)
     questoes: list[QuestaoMultiplaEscolha] = Field(min_length=3, max_length=5)
 
 
@@ -249,6 +269,15 @@ def montar_prompt_treino(ctx: ContextoTreinoIA, banca: str) -> str:
                 '',
                 f'Julgado oficial do STF: {ctx.titulo_julgado}',
                 f'Categoria e alcance: {ctx.cat_curto} — {forca}',
+            ]
+        )
+        if not ctx.vinculante:
+            linhas.append(
+                'Atenção obrigatória: este precedente NÃO é vinculante. '
+                'Não atribua efeito vinculante ou eficácia erga omnes nas respostas ou comentários.'
+            )
+        linhas.extend(
+            [
                 f'Órgão julgador: {ctx.orgao or "STF"}',
                 f'Relatoria: {ctx.relator or "Não informada"}',
                 f'Data de julgamento: {ctx.julgamento or "Não informada"}',
@@ -304,13 +333,31 @@ def _hash_questao(dispositivo_slug: str, banca: str, enunciado: str) -> str:
     return hashlib.sha256(bruto.encode('utf-8')).hexdigest()[:16]
 
 
+_PREMISSA_HIPOTETICA_RE = re.compile(
+    r'\b(?:sustent(?:ou|ando)|aleg(?:ou|ando)|afirm(?:ou|ando)|defend(?:eu|endo)|'
+    r'argument(?:ou|ando)|aduz(?:iu|indo)|entend(?:eu|endo)|invoc(?:ou|ando)|requer(?:eu|endo)|'
+    r'sob\s+(?:o\s+argumento|o\s+fundamento|a\s+alega[çc][ãa]o|a\s+premissa)\s+de)\s+que\b',
+    re.I,
+)
+_REFUTACAO_COMENTARIO_RE = re.compile(
+    r'\b(?:improcede|n[ãa]o\s+procede|incorreta|equivocada|sem\s+raz[ãa]o|'
+    r'n[ãa]o\s+(?:tem|assiste)\s+raz[ãa]o|n[ãa]o\s+prospera|n[ãa]o\s+prevalece|'
+    r'n[ãa]o\s+se\s+sustenta|descabid[oa]|'
+    r'n[ãa]o\s+(?:possui|tem|ostenta|gera|produz|confere|se\s+reveste\s+de)\s+'
+    r'(?:efeito|for[çc]a|efic[áa]cia)\s+(?:vinculante|erga\s+omnes)|'
+    r'sem\s+(?:efeito|for[çc]a|efic[áa]cia)\s+(?:vinculante|erga\s+omnes)|'
+    r'precedente\s+(?:meramente\s+)?persuasiv[oa])\b',
+    re.I,
+)
+
+
 def validar_bateria_treino(
     ctx: ContextoTreinoIA,
     saida: SaidaBateriaTreino,
     *,
     modelo: str,
     banca: str,
-    max_razao_extensao: float = 1.45,
+    max_razao_extensao: float = 1.85,
 ) -> dict[str, Any]:
     """Aplica validadores determinísticos (FGV/Cebraspe + anti-alucinação + aviso EC)."""
     b = banca.strip().lower()
@@ -320,6 +367,7 @@ def validar_bateria_treino(
         raise ValueError(f'Banca divergente na saída da IA: esperado {b}, obtido {saida.banca}.')
 
     textos_checagem: list[str] = [saida.foco_resumido]
+    justificativas_distratores: list[str] = []
     questoes_saida: list[dict[str, Any]] = []
 
     if b == 'cebraspe':
@@ -362,14 +410,21 @@ def validar_bateria_treino(
                     'Questão de múltipla escolha deve ter exatamente 5 alternativas únicas A-E.'
                 )
             comprimentos: list[int] = []
+            len_correta = 0
+            lens_distratores: list[int] = []
             alts_out: list[dict[str, str]] = []
             for alt in q.alternativas:
                 if EMPHASIS_RE.search(alt.texto):
                     raise ValueError(f'Alternativa {alt.letra} contém Markdown/negrito proibido.')
-                comprimentos.append(len(alt.texto.strip()))
+                tam = len(alt.texto.strip())
+                comprimentos.append(tam)
                 if alt.letra == q.gabarito:
+                    len_correta = tam
                     textos_checagem.append(alt.texto)
-                textos_checagem.append(alt.justificativa_curta)
+                    textos_checagem.append(alt.justificativa_curta)
+                else:
+                    lens_distratores.append(tam)
+                    justificativas_distratores.append(alt.justificativa_curta)
                 alts_out.append(
                     {
                         'letra': alt.letra,
@@ -384,13 +439,19 @@ def validar_bateria_treino(
                     f'Desequilíbrio de extensão nas alternativas ({max_len}/{min_len} > '
                     f'{max_razao_extensao:.2f}): risco de pista visual na alternativa correta.'
                 )
+            mediana_dist = statistics.median(lens_distratores)
+            if (
+                mediana_dist >= 20
+                and len_correta == max_len
+                and (len_correta / mediana_dist) > 1.55
+            ):
+                raise ValueError(
+                    f'Alternativa correta discrepante em extensão '
+                    f'({len_correta}/{mediana_dist:.0f} > 1.55): risco de pista visual.'
+                )
             # Discurso indireto hipotético só se exclui quando a tese é refutada.
-            premissa = re.search(
-                r'\b(?:sustentou|alegou|afirmou|defendeu) que\b', q.enunciado, re.I
-            )
-            refutada = re.search(
-                r'\b(?:improcede|não procede|incorreta|equivocada)\b', q.comentario_gabarito, re.I
-            )
+            premissa = _PREMISSA_HIPOTETICA_RE.search(q.enunciado)
+            refutada = _REFUTACAO_COMENTARIO_RE.search(q.comentario_gabarito)
             enunciado = q.enunciado
             if premissa and refutada:
                 # Manter as afirmações do narrador fora da oração da personagem.
@@ -426,7 +487,12 @@ def validar_bateria_treino(
             )
 
     validar_alcance(ctx.julgado_id, ctx.cat_curto, ctx.vinculante, '\n'.join(textos_checagem))
-    if not ctx.vinculante and any(atribui_vinculacao(t) for t in textos_checagem):
+    for just in justificativas_distratores:
+        validar_alcance(ctx.julgado_id, ctx.cat_curto, ctx.vinculante, just, refutacao_erro=True)
+    if not ctx.vinculante and (
+        any(atribui_vinculacao(t) for t in textos_checagem)
+        or any(atribui_vinculacao(t, refutacao_erro=True) for t in justificativas_distratores)
+    ):
         raise ValueError(
             'Bateria de treino rejeitada: atribuiu efeito vinculante a precedente não vinculante.'
         )
