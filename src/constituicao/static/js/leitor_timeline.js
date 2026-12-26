@@ -410,6 +410,7 @@
               { class: 'tl-card-topo' },
               criar('span', { class: `badge-cat${j.vinculante ? ' vinc' : ''}`, text: rotuloBadge }),
               j.anterior_ec ? criar('span', { class: 'badge-cat anterior-ec', text: j.anterior_ec }) : null,
+              j.historico ? criar('span', { class: 'badge-cat historico', text: 'Histórico' }) : null,
               ...(j.situacoes || []).map((s) =>
                 criar('span', { class: `badge-cat situacao ${s.tipo}`, text: s.rotulo }),
               ),
@@ -431,6 +432,15 @@
           'div',
           { class: 'tl-ficha' },
           ...(j.situacoes || []).map(construirSituacao),
+          j.historico
+            ? criar(
+                'p',
+                { class: 'tl-historico' },
+                criar('strong', { text: 'Por que é histórico: ' }),
+                `${j.historico.motivo} `,
+                criar('a', { class: 'tl-fonte-link', href: j.historico.href, text: 'Ver na linha do tempo do STF →' }),
+              )
+            : null,
           j.tese
             ? criar('blockquote', { class: 'tl-tese' }, criar('strong', { text: 'Tese' }), j.tese)
             : null,

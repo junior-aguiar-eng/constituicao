@@ -12,6 +12,7 @@ from typing import Any
 from ..db import conectar
 from ..editorial import ROTULOS_SITUACAO as ROTULOS_PRECEDENTE
 from ..editorial import motivo_essencial, situacoes_do_julgado
+from ..editorial.historicos import marca_historica
 from ..forca_precedente import SUMULA_VINCULANTE
 from .base import (
     ORDEM_CATEGORIAS,
@@ -472,6 +473,7 @@ def obter_timeline_dispositivo(
                 'situacao_rg': _rotulo_situacao_rg(r),
                 'tipo_ato': r['tipo_ato'],
                 'essencial': essenciais.get(r['julgado_id']),
+                'historico': marca_historica(r['julgado_id']),
                 'situacoes': situacoes.get(r['julgado_id'], []),
                 'anterior_ec': (
                     f'Anterior à {marco_item["rotulo"]}'

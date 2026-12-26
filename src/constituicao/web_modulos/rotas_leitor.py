@@ -21,6 +21,7 @@ from flask import (
 
 from ..consultas import (
     buscar_global,
+    fios_do_dispositivo,
     listar_secoes,
     obter_dispositivo_por_slug,
     obter_previa_dispositivo,
@@ -243,6 +244,10 @@ def registrar_rotas_leitor(app: Flask, web: ContextoWeb) -> None:
             dados['dispositivo']['slug'], dados['dispositivo']['texto']
         )
         dados['total'] += len((dados['redacoes'] or {}).get('mudancas', ()))
+        dados['fios'] = fios_do_dispositivo(
+            dados['dispositivo']['slug'], caminho_banco=web.db_path()
+        )
+        dados['total'] += len(dados['fios'])
         return jsonify(dados)
 
     @app.get('/api/leis/<id_lei>')

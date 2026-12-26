@@ -218,3 +218,10 @@ O [plano de execução](PLANO_S19_S25.md) reúne os achados da avaliação de 24
 ajustes definidos em seguida. A ordem é rigor jurídico, uso diário, mesa de estudo, remissões
 legais em piloto, trilhas por edital, demais leis e avanço didático. S19 e S20 antecedem o beta e
 a abertura comercial (S17 e S18). Etapas S19 a S25 concluídas e integradas na `main` (PRs #51 a #58); acompanhamento em [PROGRESSO.md](PROGRESSO.md).
+
+## Julgados históricos
+
+Página pública com a linha do tempo da Corte, fios temáticos e marca na mesa de estudo, autorizada em 26/12/2026.
+Critérios e limites na [ADR-0017](adr/0017-julgados-historicos.md).
+
+**Critério de saída.** Textos aprovados por pessoa, vínculos conferidos com a base e página testada em 1440, 768 e 360 px.

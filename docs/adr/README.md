@@ -20,3 +20,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0014](0014-essenciais-e-situacao-do-precedente.md) | Julgados essenciais e situação do precedente com trecho oficial | Aprovado | 2026-12-26 |
 | [0015](0015-lacunas-simulado-e-redacao-anterior.md) | Lacunas com revisão, simulado sem IA nova e redação anterior | Aprovado | 2026-12-26 |
 | [0016](0016-cronograma-e-registro-de-estudo.md) | Cronograma calculado, assunto sem artigo como meta e registro por sessão | Proposto | 2026-12-26 |
+| [0017](0017-julgados-historicos.md) | Julgados históricos em linha do tempo da Corte, com fios e seleção própria | Proposto | 2026-12-26 |
