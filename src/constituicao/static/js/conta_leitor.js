@@ -486,6 +486,16 @@
     atualizarProgressoLeitor();
   }
 
+  // O cronômetro também conclui dispositivos.
+  document.addEventListener('cf:dispositivo-estudado', (ev) => {
+    const slug = ev.detail.slug;
+    estadoConta.estudados.add(slug);
+    const bloco = document.querySelector(`.cf-bloco[data-dispositivo-slug="${CSS.escape(slug)}"]`);
+    bloco?.classList.add('dispositivo-estudado');
+    if (bloco && Mesa.mesaDe(bloco)) Mesa.ligarAcao(bloco, 'estudado', true);
+    atualizarProgressoLeitor();
+  });
+
   async function definirFavorito(slug, salvar) {
     if (salvar) {
       await chamarApi('/api/conta/favoritos', 'POST', { dispositivo_slug: slug });

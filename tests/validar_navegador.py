@@ -231,7 +231,7 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     assert page.locator('.fim-titulo h2').inner_text() == (
                         'Quer seguir para o próximo título?'
                     )
-                    page.locator('.btn-proximo-titulo').click()
+                    page.locator('.fim-titulo .btn-proximo-titulo').click()
                     page.wait_for_load_state('networkidle')
                     scroll_y = page.evaluate('window.scrollY')
                     assert scroll_y == 0, f'Esperava scrollY=0 após trocar título, veio {scroll_y}'

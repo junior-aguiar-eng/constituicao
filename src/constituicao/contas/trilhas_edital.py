@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import datetime as dt
+import dataclasses
 import re
 import secrets
 from collections.abc import Callable, Mapping, Sequence
@@ -23,12 +23,12 @@ from ..editais.texto import (
     recortar_bloco,
 )
 from ..leis import obter_lei
-from .modelos import DireitosPlano, Estudado, TrilhaEdital, Usuario, data_hoje_iso, parse_iso_utc
+from .cronograma import escolher_trilha_do_dia, resumir_trilha
+from .modelos import DireitosPlano, TrilhaEdital, Usuario, agora_utc_iso
 from .repositorio import LimitePlanoExcedidoError, RepositorioContas
 from .rotas_conta import _validar_csrf_sessao
 
 LIMITE_ARTIGOS_ASSUNTO = 120
-_SUBDIVISAO = re.compile(r'-(?:inc|par|al)-')
 
 
 class ConteudoInvalidoError(ValueError):
@@ -135,62 +135,6 @@ def aplicar_revisoes(
             assunto['revisado'] = True
 
 
-def resumir_trilha(
-    trilha: TrilhaEdital,
-    estudados: Sequence[Estudado],
-    hoje_iso: str,
-    *,
-    meta_diaria: int,
-) -> dict[str, Any]:
-    """Progresso e parte de hoje. Marcar o artigo conclui também os incisos e parágrafos dele."""
-    datas = {e.dispositivo_slug: _dia_local(e.estudado_em) for e in estudados}
-    slugs = trilha.slugs()
-    concluidos: dict[str, str] = {}
-    for slug in slugs:
-        dia = datas.get(slug) or datas.get(_SUBDIVISAO.split(slug, maxsplit=1)[0])
-        if dia:
-            concluidos[slug] = dia
-    faltam = [s for s in slugs if s not in concluidos]
-    feitos_hoje = sum(1 for dia in concluidos.values() if dia == hoje_iso)
-    dias = None
-    if trilha.data_prova:
-        dias = (dt.date.fromisoformat(trilha.data_prova) - dt.date.fromisoformat(hoje_iso)).days
-    if dias is None:
-        cota = meta_diaria
-    elif dias > 0:
-        cota = -(-(len(faltam) + feitos_hoje) // dias)
-    else:
-        cota = 0
-    pendentes = min(max(0, cota - feitos_hoje), len(faltam))
-    return {
-        'id': trilha.id,
-        'titulo': trilha.titulo,
-        'total': len(slugs),
-        'concluidos': set(concluidos),
-        'faltam': len(faltam),
-        'percentual': int(len(concluidos) * 100 / len(slugs)) if slugs else 0,
-        'dias_para_prova': dias,
-        'data_prova_br': _data_br(trilha.data_prova),
-        'cota_hoje': cota,
-        'feitos_hoje': feitos_hoje,
-        'pendentes_hoje': pendentes,
-        'proximo': faltam[0] if faltam else None,
-    }
-
-
-def escolher_trilha_do_dia(resumos: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
-    """Trilha que entra no plano de hoje: a da prova mais próxima; sem data, a mais recente."""
-    ativas = [
-        r
-        for r in resumos
-        if r['total'] and (r['dias_para_prova'] is None or r['dias_para_prova'] > 0)
-    ]
-    com_data = [r for r in ativas if r['dias_para_prova'] is not None]
-    if com_data:
-        return min(com_data, key=lambda r: r['dias_para_prova'])
-    return ativas[0] if ativas else None
-
-
 def trilha_do_dia(
     repo: RepositorioContas, usuario: Usuario, hoje_iso: str
 ) -> dict[str, Any] | None:
@@ -206,13 +150,27 @@ def trilha_do_dia(
     )
 
 
-def _dia_local(instante_iso: str) -> str:
-    instante = parse_iso_utc(instante_iso)
-    return data_hoje_iso(instante) if instante else 'sem data'
+def _ler_cronograma(corpo: Mapping[str, Any], atual: TrilhaEdital | None = None) -> dict[str, Any]:
+    """Dias de estudo e reserva de revisão do corpo; o que não vier fica como está."""
+    dias = corpo.get('dias_semana', atual.dias_semana if atual else list(range(7)))
+    semanas = corpo.get('semanas_revisao', atual.semanas_revisao if atual else 0)
+    if not isinstance(dias, list) or not all(type(d) is int for d in dias):
+        raise ConteudoInvalidoError('Dias de estudo em formato inválido.')
+    if type(semanas) is not int:
+        raise ConteudoInvalidoError('Reserva para revisão inválida.')
+    return {'dias_semana': dias, 'semanas_revisao': semanas}
 
 
-def _data_br(data_iso: str) -> str:
-    return '/'.join(reversed(data_iso.split('-'))) if data_iso else ''
+def rotulo_da_meta(meta: str, trilha: TrilhaEdital | None) -> str:
+    """Texto do assunto sem artigo `t:item.assunto`; vazio quando ele não existe na trilha."""
+    achado = re.fullmatch(r't:(\d{1,3})\.(\d{1,3})', meta)
+    if trilha is None or achado is None:
+        return ''
+    try:
+        assunto = trilha.itens[int(achado[1])]['assuntos'][int(achado[2])]
+    except IndexError:
+        return ''
+    return '' if assunto['dispositivos'] else str(assunto['texto'])
 
 
 def _para_tela(
@@ -301,6 +259,7 @@ def registrar_rotas_trilhas_edital(
                 titulo=str(corpo.get('titulo') or ''),
                 data_prova=str(corpo.get('data_prova') or ''),
                 itens=itens,
+                **_ler_cronograma(corpo),
             )
         except ValueError as exc:
             return _erro(str(exc), 400)
@@ -332,16 +291,52 @@ def registrar_rotas_trilhas_edital(
             aplicar_revisoes(
                 atual.itens, corpo.get('revisoes') or {}, carregar_dispositivos(db_path())
             )
-            trilha = TrilhaEdital(
-                id=atual.id,
+            trilha = dataclasses.replace(
+                atual,
                 titulo=str(corpo.get('titulo') or ''),
                 data_prova=str(corpo.get('data_prova') or ''),
-                itens=atual.itens,
-                criado_em=atual.criado_em,
+                **_ler_cronograma(corpo, atual),
             )
         except ValueError as exc:
             return _erro(str(exc), 400)
         return _salvar(repo, usuario, direitos, trilha)
+
+    @app.put('/api/conta/trilhas-edital/<trilha_id>/cronograma')
+    def api_conta_ajustar_cronograma(trilha_id: str) -> tuple[Response, int]:
+        aberto = _abrir()
+        if len(aberto) == 2:
+            return aberto
+        usuario, direitos, repo, corpo = aberto
+        atual = repo.obter_trilha_edital(usuario.uid, trilha_id)
+        if atual is None:
+            return _erro('Trilha não encontrada.', 404)
+        try:
+            trilha = dataclasses.replace(
+                atual,
+                data_prova=str(corpo.get('data_prova') or ''),
+                **_ler_cronograma(corpo, atual),
+            )
+        except ValueError as exc:
+            return _erro(str(exc), 400)
+        return _salvar(repo, usuario, direitos, trilha)
+
+    @app.put('/api/conta/trilhas-edital/<trilha_id>/teoria/<posicao>')
+    def api_conta_marcar_teoria(trilha_id: str, posicao: str) -> tuple[Response, int]:
+        """Marca ou desmarca o assunto sem artigo, estudado na doutrina ou na lei."""
+        aberto = _abrir()
+        if len(aberto) == 2:
+            return aberto
+        usuario, direitos, repo, corpo = aberto
+        trilha = repo.obter_trilha_edital(usuario.uid, trilha_id)
+        if trilha is None or not rotulo_da_meta(f't:{posicao}', trilha):
+            return _erro('Assunto não encontrado na trilha.', 404)
+        feito = corpo.get('estudado') is True
+        if feito:
+            trilha.teoria_concluida.setdefault(posicao, agora_utc_iso())
+        else:
+            trilha.teoria_concluida.pop(posicao, None)
+        repo.salvar_trilha_edital(usuario.uid, trilha, limite=direitos.limite_trilhas_edital)
+        return jsonify({'ok': True, 'estudado': feito}), 200
 
     @app.delete('/api/conta/trilhas-edital/<trilha_id>')
     def api_conta_remover_trilha_edital(trilha_id: str) -> tuple[Response, int]:

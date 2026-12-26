@@ -28,6 +28,7 @@ from .modelos import (
     ReporteQuestaoIA,
     ResumoUsoIA,
     RevisaoLacunas,
+    SessaoEstudo,
     SessaoTutorIA,
     TentativaQuestao,
     TrilhaEdital,
@@ -37,6 +38,7 @@ from .modelos import (
     aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
     parse_iso_utc,
+    somar_estudo_diario,
 )
 
 TTL_LOCK_EVENTO_STRIPE_SEGUNDOS = 300
@@ -201,6 +203,11 @@ class RepositorioContas(Protocol):
         pomodoros: int = 0,
         sessoes: int = 1,
     ) -> RegistroEstudoDiario: ...
+    def salvar_sessao_detalhada(self, uid: str, sessao: SessaoEstudo) -> RegistroEstudoDiario: ...
+    def listar_sessoes_estudo(
+        self, uid: str, *, desde: str = '', limite: int | None = 500
+    ) -> list[SessaoEstudo]: ...
+    def remover_sessao_estudo(self, uid: str, sessao_id: str) -> bool: ...
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA: ...
     def reservar_cota_ia(
@@ -362,6 +369,7 @@ class RepositorioMemoria:
         self._trilhas_edital: dict[str, dict[str, TrilhaEdital]] = {}
         self._lacunas: dict[str, dict[str, RevisaoLacunas]] = {}
         self._estudo_diario: dict[str, dict[str, RegistroEstudoDiario]] = {}
+        self._sessoes_estudo: dict[str, dict[str, SessaoEstudo]] = {}
         self._erros_treino: dict[str, dict[str, ErroTreino]] = {}
         self._tentativas_questoes: dict[str, dict[str, TentativaQuestao]] = {}
         self._flashcards: dict[str, dict[str, FlashcardEstudo]] = {}
@@ -437,6 +445,7 @@ class RepositorioMemoria:
             self._trilhas_edital.pop(uid, None)
             self._lacunas.pop(uid, None)
             self._estudo_diario.pop(uid, None)
+            self._sessoes_estudo.pop(uid, None)
             self._erros_treino.pop(uid, None)
             self._tentativas_questoes.pop(uid, None)
             self._flashcards.pop(uid, None)
@@ -703,24 +712,60 @@ class RepositorioMemoria:
     ) -> RegistroEstudoDiario:
         with self._lock:
             mapa = self._estudo_diario.setdefault(uid, {})
-            atual = mapa.get(data_iso)
-            novo = RegistroEstudoDiario(
-                data=data_iso,
-                segundos_estudados=(atual.segundos_estudados if atual else 0)
-                + max(0, int(segundos)),
-                dispositivos_estudados=(
-                    (atual.dispositivos_estudados if atual else 0) + max(0, int(dispositivos))
-                ),
-                pomodoros_concluidos=(
-                    (atual.pomodoros_concluidos if atual else 0) + max(0, int(pomodoros))
-                ),
-                sessoes_registradas=(
-                    (atual.sessoes_registradas if atual else 0) + max(0, int(sessoes))
-                ),
-                atualizado_em=agora_utc_iso(),
+            novo = somar_estudo_diario(
+                mapa.get(data_iso),
+                data_iso,
+                segundos=max(0, int(segundos)),
+                dispositivos=max(0, int(dispositivos)),
+                pomodoros=max(0, int(pomodoros)),
+                sessoes=max(0, int(sessoes)),
             )
             mapa[novo.data] = novo
             return copy.deepcopy(novo)
+
+    def salvar_sessao_detalhada(self, uid: str, sessao: SessaoEstudo) -> RegistroEstudoDiario:
+        """Grava a sessão e soma no dia. Repetir o mesmo id não soma de novo."""
+        with self._lock:
+            sessoes = self._sessoes_estudo.setdefault(uid, {})
+            dias = self._estudo_diario.setdefault(uid, {})
+            if sessao.id not in sessoes:
+                sessoes[sessao.id] = copy.deepcopy(sessao)
+                dias[sessao.data] = somar_estudo_diario(
+                    dias.get(sessao.data),
+                    sessao.data,
+                    segundos=sessao.segundos,
+                    pomodoros=sessao.pomodoros,
+                    sessoes=1,
+                )
+            dia = sessoes[sessao.id].data
+            return copy.deepcopy(dias[dia])
+
+    def listar_sessoes_estudo(
+        self, uid: str, *, desde: str = '', limite: int | None = 500
+    ) -> list[SessaoEstudo]:
+        with self._lock:
+            itens = [
+                copy.deepcopy(s)
+                for s in self._sessoes_estudo.get(uid, {}).values()
+                if s.data >= desde
+            ]
+        itens.sort(key=lambda s: (s.data, s.criado_em), reverse=True)
+        return itens if limite is None else itens[:limite]
+
+    def remover_sessao_estudo(self, uid: str, sessao_id: str) -> bool:
+        with self._lock:
+            sessao = self._sessoes_estudo.get(uid, {}).pop(sessao_id, None)
+            if sessao is None:
+                return False
+            dias = self._estudo_diario.setdefault(uid, {})
+            dias[sessao.data] = somar_estudo_diario(
+                dias.get(sessao.data),
+                sessao.data,
+                segundos=-sessao.segundos,
+                pomodoros=-sessao.pomodoros,
+                sessoes=-1,
+            )
+            return True
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         with self._lock:

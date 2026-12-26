@@ -26,6 +26,7 @@ from .modelos import (
     ReporteQuestaoIA,
     ResumoUsoIA,
     RevisaoLacunas,
+    SessaoEstudo,
     SessaoTutorIA,
     TentativaQuestao,
     TrilhaEdital,
@@ -34,6 +35,7 @@ from .modelos import (
     agora_utc_iso,
     aplicar_alteracoes_erro,
     calcular_resumo_uso_ia,
+    somar_estudo_diario,
 )
 from .repositorio import (
     TTL_LOCK_EVENTO_STRIPE_SEGUNDOS,
@@ -143,6 +145,7 @@ class RepositorioFirestore:
             'trilhas_edital',
             'lacunas',
             'estudo_diario',
+            'sessoes_estudo',
             'erros_treino',
             'tentativas_questoes',
             'flashcards',
@@ -441,26 +444,90 @@ class RepositorioFirestore:
         def _executar(tx: firestore.Transaction) -> RegistroEstudoDiario:
             snap = doc_ref.get(transaction=tx)
             atual = RegistroEstudoDiario.from_dict(snap.to_dict() or {}) if snap.exists else None
-            novo = RegistroEstudoDiario(
-                data=data_iso,
-                segundos_estudados=(
-                    (atual.segundos_estudados if atual else 0) + max(0, int(segundos))
-                ),
-                dispositivos_estudados=(
-                    (atual.dispositivos_estudados if atual else 0) + max(0, int(dispositivos))
-                ),
-                pomodoros_concluidos=(
-                    (atual.pomodoros_concluidos if atual else 0) + max(0, int(pomodoros))
-                ),
-                sessoes_registradas=(
-                    (atual.sessoes_registradas if atual else 0) + max(0, int(sessoes))
-                ),
-                atualizado_em=agora_utc_iso(),
+            novo = somar_estudo_diario(
+                atual,
+                data_iso,
+                segundos=max(0, int(segundos)),
+                dispositivos=max(0, int(dispositivos)),
+                pomodoros=max(0, int(pomodoros)),
+                sessoes=max(0, int(sessoes)),
             )
             tx.set(doc_ref, novo.to_dict())
             return novo
 
         return _executar(transacao)
+
+    def salvar_sessao_detalhada(self, uid: str, sessao: SessaoEstudo) -> RegistroEstudoDiario:
+        """Grava a sessão e soma no dia. Repetir o mesmo id não soma de novo."""
+        usuario = self._ref_usuario(uid)
+        ref = usuario.collection('sessoes_estudo').document(sessao.id)
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> RegistroEstudoDiario:
+            existente = ref.get(transaction=tx)
+            data_iso = (
+                str((existente.to_dict() or {}).get('data') or sessao.data)
+                if existente.exists
+                else sessao.data
+            )
+            ref_dia = usuario.collection('estudo_diario').document(data_iso)
+            snap = ref_dia.get(transaction=tx)
+            atual = RegistroEstudoDiario.from_dict(snap.to_dict() or {}) if snap.exists else None
+            if existente.exists:
+                return atual or RegistroEstudoDiario(data=data_iso)
+            novo = somar_estudo_diario(
+                atual,
+                data_iso,
+                segundos=sessao.segundos,
+                pomodoros=sessao.pomodoros,
+                sessoes=1,
+            )
+            tx.set(ref, sessao.to_dict())
+            tx.set(ref_dia, novo.to_dict())
+            return novo
+
+        return _executar(self._db.transaction())
+
+    def listar_sessoes_estudo(
+        self, uid: str, *, desde: str = '', limite: int | None = 500
+    ) -> list[SessaoEstudo]:
+        if desde:
+            consulta = (
+                self._ref_usuario(uid)
+                .collection('sessoes_estudo')
+                .where(filter=firestore.FieldFilter('data', '>=', desde))
+            )
+            docs = (consulta if limite is None else consulta.limit(limite)).stream()
+        else:
+            docs = self._historico(uid, 'sessoes_estudo', 'data', limite)
+        itens = [SessaoEstudo.from_dict(d.to_dict() or {}) for d in docs]
+        return sorted(itens, key=lambda s: (s.data, s.criado_em), reverse=True)
+
+    def remover_sessao_estudo(self, uid: str, sessao_id: str) -> bool:
+        usuario = self._ref_usuario(uid)
+        ref = usuario.collection('sessoes_estudo').document(sessao_id)
+
+        @firestore.transactional
+        def _executar(tx: firestore.Transaction) -> bool:
+            snap = ref.get(transaction=tx)
+            if not snap.exists:
+                return False
+            sessao = SessaoEstudo.from_dict(snap.to_dict() or {})
+            ref_dia = usuario.collection('estudo_diario').document(sessao.data)
+            dia = ref_dia.get(transaction=tx)
+            if dia.exists:
+                novo = somar_estudo_diario(
+                    RegistroEstudoDiario.from_dict(dia.to_dict() or {}),
+                    sessao.data,
+                    segundos=-sessao.segundos,
+                    pomodoros=-sessao.pomodoros,
+                    sessoes=-1,
+                )
+                tx.set(ref_dia, novo.to_dict())
+            tx.delete(ref)
+            return True
+
+        return _executar(self._db.transaction())
 
     def obter_uso_ia(self, uid: str, competencia: str, *, limite: int) -> ResumoUsoIA:
         snap = self._ref_usuario(uid).collection('uso_ia').document(competencia).get()

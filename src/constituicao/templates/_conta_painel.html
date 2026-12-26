@@ -1,0 +1,268 @@
+{% from '_metas.html' import meta_linha %}
+{%- set meta_ok = ritmo_estudo.hoje.meta_atingida %}
+{%- set n_erros = fila_hoje.erros if fila_hoje else 0 %}
+{%- set n_cards = fila_hoje.flashcards if fila_hoje else 0 %}
+{%- set n_lacunas = fila_hoje.lacunas if fila_hoje else 0 %}
+{%- set n_trilha = trilha_hoje.pendentes_hoje if trilha_hoje else 0 %}
+{%- set hoje = ritmo_estudo.hoje %}
+      <section class="painel-rumo" id="painel-rumo" data-vivo aria-label="Situação da semana">
+        {% if trilha_hoje %}
+        <div class="painel-rumo-prova">
+          {% if trilha_hoje.dias_para_prova is not none %}
+          <p><strong>{{ trilha_hoje.dias_para_prova }}</strong> {{ 'dia' if trilha_hoje.dias_para_prova == 1 else 'dias' }} para a prova</p>
+          <p class="conta-item-meta">{{ trilha_hoje.titulo }}, {{ trilha_hoje.data_prova_br }}</p>
+          {% else %}
+          <p><strong>{{ trilha_hoje.faltam }}</strong> {{ 'meta' if trilha_hoje.faltam == 1 else 'metas' }} para fechar o edital</p>
+          <p class="conta-item-meta">{{ trilha_hoje.titulo }}, sem data de prova</p>
+          {% endif %}
+        </div>
+        <div class="painel-rumo-barra">
+          <p><span>Metas da semana</span> <strong>{{ trilha_hoje.semana.feitas }} de {{ trilha_hoje.semana.meta }}</strong></p>
+          <progress class="leitor-progresso-nativa" value="{{ trilha_hoje.semana.percentual }}" max="100" aria-label="Metas da semana">{{ trilha_hoje.semana.percentual }}%</progress>
+          <p class="conta-item-meta">{% if trilha_hoje.semana.atraso %}{{ trilha_hoje.semana.atraso }} abaixo do ritmo desta semana{% elif trilha_hoje.semana.feitas >= trilha_hoje.semana.meta %}Semana cumprida{% else %}No ritmo da semana{% endif %}</p>
+        </div>
+        {% else %}
+        <div class="painel-rumo-prova">
+          <p><strong>{{ totais.estudados }}</strong> {{ 'dispositivo estudado' if totais.estudados == 1 else 'dispositivos estudados' }}</p>
+          <p class="conta-item-meta"><a href="{{ url_for('pagina_conta_trilhas') }}">Montar trilha do seu edital →</a></p>
+        </div>
+        {% endif %}
+        <div class="painel-rumo-barra">
+          <p><span>Tempo da semana</span> <strong>{{ semana_estudo.tempo }} de {{ semana_estudo.meta_tempo }}</strong></p>
+          <progress class="leitor-progresso-nativa" value="{{ semana_estudo.percentual }}" max="100" aria-label="Tempo da semana">{{ semana_estudo.percentual }}%</progress>
+          <p class="conta-item-meta">{% if ritmo_estudo.sequencia_atual %}{{ ritmo_estudo.sequencia_atual }} {{ 'dia seguido' if ritmo_estudo.sequencia_atual == 1 else 'dias seguidos' }} com a meta cumprida{% else %}Hoje, {{ hoje.minutos_estudados }} de {{ ritmo_estudo.meta.meta_diaria_minutos }} min{% endif %}</p>
+        </div>
+      </section>
+
+      <div class="painel-hoje">
+      <section class="painel-bloco" id="plano-hoje" data-vivo aria-labelledby="titulo-plano-hoje">
+        <div class="painel-bloco-topo">
+          <h2 id="titulo-plano-hoje">Hoje</h2>
+          <p class="conta-item-meta">{% if n_erros or n_cards or n_lacunas or n_trilha or not meta_ok %}{{ hoje.minutos_estudados }} de {{ ritmo_estudo.meta.meta_diaria_minutos }} min estudados{% else %}Tudo em dia hoje{% endif %}</p>
+        </div>
+
+        {% if n_erros %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_erros') }}?fila=hoje">Começar pelos erros →</a>
+        {% elif n_cards %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_flashcards') }}">Começar pelos flashcards →</a>
+        {% elif n_lacunas %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('pagina_conta_lacunas') }}">Começar pelas lacunas →</a>
+        {% elif n_trilha and trilha_hoje.proximo %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('ver_dispositivo', slug_dispositivo=trilha_hoje.proximo) }}">Continuar a trilha →</a>
+        {% elif not trilha_hoje and not meta_ok %}
+        <a class="btn-proximo-titulo conta-hoje-comecar" href="{{ url_for('ver_titulo', slug='titulo-1') }}">Continuar a leitura da CF/88 →</a>
+        {% endif %}
+
+        {% if n_erros or n_cards or n_lacunas %}
+        <h3>Revisar</h3>
+        <ul class="painel-revisar">
+          {% if n_erros %}<li><a href="{{ url_for('pagina_conta_erros') }}?fila=hoje"><strong>{{ n_erros }}</strong> {{ 'questão errada para refazer' if n_erros == 1 else 'questões erradas para refazer' }}</a></li>{% endif %}
+          {% if n_cards %}<li><a href="{{ url_for('pagina_conta_flashcards') }}"><strong>{{ n_cards }}</strong> {{ 'flashcard para revisar' if n_cards == 1 else 'flashcards para revisar' }}</a></li>{% endif %}
+          {% if n_lacunas %}<li><a href="{{ url_for('pagina_conta_lacunas') }}"><strong>{{ n_lacunas }}</strong> {{ 'dispositivo com lacunas para rever' if n_lacunas == 1 else 'dispositivos com lacunas para rever' }}</a></li>{% endif %}
+        </ul>
+        {% endif %}
+
+        {% if trilha_hoje %}
+        <h3>{% if not trilha_hoje.metas_hoje %}Trilha {{ trilha_hoje.titulo }}{% elif not n_trilha %}Metas de hoje feitas da trilha {{ trilha_hoje.titulo }}{% else %}{{ n_trilha }} {{ 'meta' if n_trilha == 1 else 'metas' }} da trilha {{ trilha_hoje.titulo }}{% endif %}</h3>
+        {% if trilha_hoje.metas_hoje %}
+        <ul class="metas-lista">
+          {% for m in trilha_hoje.metas_hoje %}{{ meta_linha(m, trilha_hoje.id, dispositivos_trilha) }}{% endfor %}
+        </ul>
+        {% elif trilha_hoje.dia_livre %}
+        <p class="painel-vazio">Hoje é dia livre no seu cronograma.</p>
+        {% elif trilha_hoje.proximo and trilha_hoje.semana.feitas >= trilha_hoje.semana.meta %}
+        <p class="painel-vazio">A semana está cumprida. Se quiser adiantar, o próximo é <a href="{{ url_for('ver_dispositivo', slug_dispositivo=trilha_hoje.proximo) }}">{{ dispositivos_trilha[trilha_hoje.proximo].rotulo if trilha_hoje.proximo in dispositivos_trilha else 'o seguinte do edital' }}</a>.</p>
+        {% elif trilha_hoje.semana.revisao %}
+        <p class="painel-vazio">O edital está fechado e você está na reta final. Use o dia para <a href="{{ url_for('pagina_conta_simulado') }}">um simulado</a> e para as revisões.</p>
+        {% else %}
+        <p class="painel-vazio">Todas as metas do edital estão feitas.</p>
+        {% endif %}
+        {% else %}
+        <div class="painel-convite">
+          <h3>Montar trilha do seu edital</h3>
+          <p>Cole o conteúdo programático e receba metas por dia e por semana até a prova.</p>
+          <a class="btn-titulo-anterior" href="{{ url_for('pagina_conta_trilhas') }}">Montar cronograma →</a>
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="painel-bloco painel-cronometro" aria-labelledby="titulo-cronometro">
+        <h2 id="titulo-cronometro">Cronômetro</h2>
+        <div data-cronometro="painel"></div>
+        <details class="painel-manual" id="registro-manual">
+          <summary>Registrar estudo feito fora do site</summary>
+          <form id="form-registro-manual" class="painel-form">
+            <label>Dia <input type="date" name="data" value="{{ hoje_iso }}" max="{{ hoje_iso }}" required></label>
+            <label>Minutos <input type="number" name="minutos" min="1" max="240" inputmode="numeric" required></label>
+            <label class="largo">Tipo de estudo
+              <select name="atividade">{% for chave, rotulo in atividades_estudo.items() %}<option value="{{ chave }}"{% if chave == 'teoria' %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select>
+            </label>
+            {% if trilha_hoje and trilha_hoje.metas_hoje %}
+            <label class="largo">Assunto
+              <select name="meta" data-trilha="{{ trilha_hoje.id }}"><option value="">Sem assunto</option>{% for m in trilha_hoje.metas_hoje %}<option value="{{ m.id }}">{{ dispositivos_trilha[m.slug].rotulo if m.slug in dispositivos_trilha else m.assunto }}</option>{% endfor %}</select>
+            </label>
+            {% endif %}
+            <button type="submit" class="btn-titulo-anterior">Registrar</button>
+          </form>
+        </details>
+      </section>
+      </div>
+
+      <section class="painel-bloco" id="ritmo-estudo" data-vivo aria-labelledby="titulo-ritmo">
+        <div class="painel-bloco-topo">
+          <h2 id="titulo-ritmo">Semana de {{ semana_estudo.periodo }}</h2>
+          <p class="conta-item-meta">Últimos 30 dias: {{ tempo_30d }}</p>
+        </div>
+        <ol class="semana-tempo">
+          {% for d in semana_estudo.dias %}
+          <li data-quando="{{ d.quando }}"{% if d.livre %} data-livre{% endif %}>
+            <span class="semana-tempo-valor">{% if d.minutos %}{{ d.tempo }}{% elif d.quando != 'futuro' %}<span aria-hidden="true">–</span><span class="sr-only">sem registro</span>{% endif %}</span>
+            <progress class="semana-tempo-barra" value="{{ d.percentual }}" max="100" aria-label="{{ d.nome }}, {{ d.minutos }} minutos">{{ d.percentual }}%</progress>
+            <span class="semana-tempo-dia">{{ d.rotulo }} {{ d.numero }}</span>
+            <span class="semana-tempo-metas">{% if d.feitas %}{{ d.feitas }} <span>{{ 'feita' if d.feitas == 1 else 'feitas' }}</span>{% elif d.pendentes %}{{ d.pendentes }} <span>{{ 'meta' if d.pendentes == 1 else 'metas' }}</span>{% elif d.livre %}livre{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ol>
+        <details class="painel-ajuste" id="ajuste-meta">
+          <summary>Ritmo e meta diária</summary>
+          <form class="painel-form" id="form-meta-estudo">
+            <label>Minutos por dia <input type="number" name="meta_diaria_minutos" min="5" max="480" value="{{ ritmo_estudo.meta.meta_diaria_minutos }}" required></label>
+            <label>Metas por dia, sem data de prova <input type="number" name="meta_diaria_dispositivos" min="1" max="100" value="{{ ritmo_estudo.meta.meta_diaria_dispositivos }}" required></label>
+            <button type="submit" class="btn-titulo-anterior">Salvar meta</button>
+          </form>
+        </details>
+      </section>
+
+      <div class="painel-dupla" id="painel-registro" data-vivo>
+        {% if trilha_hoje %}
+        <section class="painel-bloco" aria-labelledby="titulo-edital">
+          <div class="painel-bloco-topo">
+            <h2 id="titulo-edital">Edital: feito e pendente</h2>
+            <p class="conta-item-meta">{{ trilha_hoje.concluidos|length }} feitas, {{ trilha_hoje.faltam }} pendentes</p>
+          </div>
+          <ul class="edital-barras">
+            {% for it in trilha_hoje['itens'] if it.total %}
+            <li>
+              <a href="{{ url_for('pagina_conta_trilhas') }}#item-{{ trilha_hoje.id }}-{{ it.indice }}">{% if it.numero %}{{ it.numero }}. {% endif %}{{ it.titulo }}</a>
+              <span>{{ it.feitas }}/{{ it.total }}{% if it.tempo %} · {{ it.tempo }}{% endif %}</span>
+              <progress class="leitor-progresso-nativa" value="{{ it.percentual }}" max="100" aria-label="Item {{ it.numero }}">{{ it.percentual }}%</progress>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+        <section class="painel-bloco" aria-labelledby="titulo-registro">
+          <h2 id="titulo-registro">Onde foi o tempo da semana</h2>
+          {% if semana_estudo.atividades %}
+          <ul class="edital-barras">
+            {% for a in semana_estudo.atividades %}
+            <li><span class="nome">{{ a.rotulo }}</span> <span>{{ a.tempo }}</span>
+              <progress class="leitor-progresso-nativa" value="{{ a.percentual }}" max="100" aria-label="{{ a.rotulo }}">{{ a.percentual }}%</progress></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="painel-vazio">Nenhum tempo registrado nesta semana. Inicie o cronômetro ao começar uma meta.</p>
+          {% endif %}
+          {% if sessoes_recentes %}
+          <h3>Últimos registros</h3>
+          <ul class="registros-lista">
+            {% for s in sessoes_recentes %}
+            <li>
+              <span class="registro-dia">{{ s.dia }}</span>
+              <span class="registro-nome">{{ s.rotulo }}{% if s.atividade %}<small>{{ s.atividade }}</small>{% endif %}</span>
+              <strong>{{ s.tempo }}</strong>
+              <button type="button" class="btn-acao-discreta" data-remover-sessao="{{ s.id }}" aria-label="Excluir registro de {{ s.tempo }}, {{ s.rotulo }}">Excluir</button>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </section>
+      </div>
+      <p class="sr-only" role="status" id="cronograma-aviso"></p>
+
+      {% if novidades_estudados %}
+      <section class="conta-banner-novidades" aria-label="Novidades no STF nos artigos estudados">
+        <div class="conta-banner-novidades-topo">
+          <p class="leitor-kicker">O que você estudou mudou · STF</p>
+          <h2>Novidades no STF nos artigos que você já estudou</h2>
+        </div>
+        <ul class="conta-novidades-lista">
+          {% for nov in novidades_estudados %}
+          <li>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=nov.dispositivo_slug) }}{% if nov.julgado_id %}?julgado={{ nov.julgado_id }}{% endif %}">
+              <strong>{{ nov.rotulo_completo }}</strong> — {{ nov.titulo }}
+            </a>
+            <span class="conta-item-meta">{{ nov.cat_curto }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      {% if favoritos %}
+      <section class="conta-secao">
+        <h3>Últimos dispositivos salvos</h3>
+        <ul class="conta-lista-simples">
+          {% for fav in favoritos[:5] %}
+          <li>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fav.dispositivo_slug) }}">
+              <strong>{{ fav.rotulo_completo }}</strong>
+            </a>
+            {% if fav.etiquetas %}
+            <span class="conta-etiquetas">{{ fav.etiquetas | join(' · ') }}</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <div class="conta-grade">
+        <article class="conta-card">
+          <p class="leitor-kicker">Assinatura</p>
+          <h2>{{ rotulo_plano }}</h2>
+          <p class="conta-status-linha">
+            Status: <strong>{{ rotulo_status }}</strong>
+            {% if pro_ate_br %} · Vigência até <strong>{{ pro_ate_br }}</strong>{% endif %}
+          </p>
+          {% if direitos.em_carencia and carencia_ate_br %}
+          <p class="revisao-alerta erro">
+            Pagamento pendente. Seu acesso Pro segue em carência até <strong>{{ carencia_ate_br }}</strong>.
+            Atualize seu meio de pagamento no portal Stripe para evitar interrupção.
+          </p>
+          {% endif %}
+          <div class="conta-card-acoes">
+            {% if direitos.eh_pro and tem_portal_stripe %}
+            <button type="button" class="btn-proximo-titulo" id="btn-portal-stripe">Gerenciar assinatura e faturas →</button>
+            {% elif not direitos.eh_pro and billing_habilitado %}
+            <a href="{{ url_for('pagina_planos') }}" class="btn-proximo-titulo">Assinar Plano Pro →</a>
+            {% else %}
+            <a href="{{ url_for('pagina_planos') }}" class="btn-titulo-anterior">Ver detalhes dos planos</a>
+            {% endif %}
+          </div>
+        </article>
+
+        <article class="conta-card">
+          <p class="leitor-kicker">Entenda melhor com IA</p>
+          <h2>Uso de IA no mês</h2>
+          <p class="conta-ia-numeros">
+            <strong>{{ uso_ia.consumidos }} de {{ uso_ia.limite }}</strong> consultas usadas
+            · <strong>{{ uso_ia.restantes }} restantes</strong>
+          </p>
+          <progress class="ia-barra-progresso" value="{{ uso_ia.consumidos }}" max="{{ uso_ia.limite if uso_ia.limite > 0 else 1 }}">{{ uso_ia.percentual_uso }}%</progress>
+          <p class="conta-ia-reset">
+            Próximo reset em <strong>{{ uso_ia.reseta_em_br }}</strong>
+            (em {{ dias_reset_ia }} dia{{ 's' if dias_reset_ia != 1 else '' }}).
+            Reabrir julgados já desbloqueados no mês não consome novo crédito.
+          </p>
+          {% if desbloqueados_ia_itens %}
+          <details class="conta-ia-historico">
+            <summary>Julgados desbloqueados neste mês ({{ desbloqueados_ia_itens|length }})</summary>
+            <ul>
+              {% for item in desbloqueados_ia_itens %}
+              <li>{% if item.url %}<a href="{{ item.url }}">{{ item.rotulo }}</a>{% else %}{{ item.rotulo }}{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </article>
+      </div>

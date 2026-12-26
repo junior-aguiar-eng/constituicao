@@ -1,77 +1,153 @@
+{% from '_metas.html' import meta_visto %}
 <section class="conta-secao" id="trilhas-edital">
   <div class="conta-secao-topo">
-    <h2>Trilhas por edital</h2>
+    <h2>Cronograma do edital</h2>
     <span class="conta-badge-limite">{{ totais.trilhas_edital }} de {{ direitos.limite_trilhas_edital }} trilha{{ 's' if direitos.limite_trilhas_edital != 1 else '' }}</span>
   </div>
 
   {% if trilhas_edital %}
-  <ul class="conta-lista-cards trilha-lista">
+  <div class="trilha-lista" id="trilha-lista" data-vivo>
     {% for tr, resumo in trilhas_edital %}
-    <li class="conta-item-card coluna trilha-cartao" data-trilha="{{ tr.id }}">
-      <div class="trilha-cabeca">
-        <h3>{{ tr.titulo }}</h3>
-        <p class="conta-item-meta">
-          {% if resumo.dias_para_prova is none %}Sem data de prova
-          {% elif resumo.dias_para_prova > 1 %}Prova em {{ resumo.data_prova_br }}, faltam {{ resumo.dias_para_prova }} dias
-          {% elif resumo.dias_para_prova == 1 %}Prova amanhã, {{ resumo.data_prova_br }}
-          {% elif resumo.dias_para_prova == 0 %}Prova hoje
-          {% else %}Prova realizada em {{ resumo.data_prova_br }}{% endif %}
-        </p>
-      </div>
-      <div class="conta-trilha-progresso">
-        <span>{{ resumo.concluidos|length }} de {{ resumo.total }} dispositivos estudados ({{ resumo.percentual }}%)</span>
-        <progress class="leitor-progresso-nativa" value="{{ resumo.percentual }}" max="100" aria-label="Progresso na trilha {{ tr.titulo }}">{{ resumo.percentual }}%</progress>
-      </div>
-      {% if not resumo.faltam %}
-      <p class="trilha-ritmo">Todos os dispositivos da trilha estão marcados como estudados.</p>
-      {% elif resumo.cota_hoje %}
-      <p class="trilha-ritmo">
-        {% if resumo.pendentes_hoje %}<strong>{{ resumo.pendentes_hoje }} para hoje.</strong>{% else %}<strong>A parte de hoje está feita.</strong>{% endif %}
-        {% if resumo.dias_para_prova %}O ritmo para terminar até a véspera é de {{ resumo.cota_hoje }} por dia.{% else %}Sem data, vale a sua meta diária de {{ resumo.cota_hoje }}.{% endif %}
-      </p>
-      {% endif %}
-      <div class="trilha-acoes">
-        {% if resumo.proximo %}
-        <a class="btn-proximo-titulo" href="{{ url_for('ver_dispositivo', slug_dispositivo=resumo.proximo) }}">Estudar {{ dispositivos_trilha[resumo.proximo].rotulo if resumo.proximo in dispositivos_trilha else 'o próximo' }} →</a>
+    {% set semana = resumo.semana %}
+    <article class="trilha-cartao" data-trilha="{{ tr.id }}">
+      <header class="crono-cabeca">
+        <div>
+          <h3>{{ tr.titulo }}</h3>
+          <p class="conta-item-meta">
+            {% if resumo.dias_para_prova is none %}Sem data de prova
+            {% elif resumo.dias_para_prova > 1 %}Prova em {{ resumo.data_prova_br }}, faltam {{ resumo.dias_para_prova }} dias
+            {% elif resumo.dias_para_prova == 1 %}Prova amanhã, {{ resumo.data_prova_br }}
+            {% elif resumo.dias_para_prova == 0 %}Prova hoje
+            {% else %}Prova realizada em {{ resumo.data_prova_br }}{% endif %}
+          </p>
+        </div>
+        <div class="crono-total">
+          <p>{{ resumo.concluidos|length }} de {{ resumo.total }} metas feitas ({{ resumo.percentual }}%)</p>
+          <progress class="leitor-progresso-nativa" value="{{ resumo.percentual }}" max="100" aria-label="Progresso na trilha {{ tr.titulo }}">{{ resumo.percentual }}%</progress>
+        </div>
+      </header>
+
+      <section class="crono-semana" aria-labelledby="semana-{{ tr.id }}">
+        <div class="painel-bloco-topo">
+          <h4 id="semana-{{ tr.id }}">Esta semana, {{ semana.periodo }}</h4>
+          <p class="conta-item-meta">{% if semana.meta %}{{ semana.feitas }} de {{ semana.meta }} metas{% if semana.atraso %}, {{ semana.atraso }} abaixo do ritmo{% endif %}{% elif not resumo.faltam %}Edital fechado{% endif %}</p>
+        </div>
+        <ol class="crono-dias">
+          {% for d in semana.dias %}
+          <li data-quando="{{ d.quando }}"{% if d.quando == 'hoje' %} aria-current="date"{% endif %}{% if not d.grupos %} data-vazio{% endif %}>
+            <p class="crono-dia"><strong>{{ d.rotulo }}</strong> {{ d.numero }}{% if d.quando == 'hoje' %} <span>Hoje</span>{% endif %}</p>
+            {% if d.quando == 'passado' and d.feitas %}<p class="crono-resumo">{{ d.feitas }} {{ 'meta feita' if d.feitas == 1 else 'metas feitas' }}</p>{% endif %}
+            {% for g in d.grupos %}
+            <div class="crono-grupo">
+              {% if g.metas[0].slug %}
+              <p>{{ g.assunto }}</p>
+              <div>{% for m in g.metas if m.slug in dispositivos_trilha %}<a href="{{ url_for('ver_dispositivo', slug_dispositivo=m.slug) }}"{% if m.feita %} data-estudado{% endif %}>{{ dispositivos_trilha[m.slug].rotulo }}{% if m.feita %}<span aria-hidden="true"> ✓</span><span class="sr-only">, estudado</span>{% endif %}</a>{% endfor %}</div>
+              {% else %}
+              <p class="crono-teoria"{% if g.metas[0].feita %} data-estudado{% endif %}>{{ g.assunto }}{% if g.metas[0].feita %}<span aria-hidden="true"> ✓</span><span class="sr-only">, estudado</span>{% endif %}</p>
+              {% endif %}
+            </div>
+            {% else %}
+            <p class="crono-nada">{% if d.prova %}Prova{% elif d.livre %}Livre{% elif d.quando == 'passado' %}Nada marcado{% elif semana.revisao %}Revisão{% elif d.quando == 'hoje' and resumo.feitos_hoje %}Feito{% else %}Sem metas{% endif %}</p>
+            {% endfor %}
+          </li>
+          {% endfor %}
+        </ol>
+        <div class="trilha-acoes">
+          {% if resumo.proximo and resumo.cota_hoje %}
+          <a class="btn-proximo-titulo" href="{{ url_for('ver_dispositivo', slug_dispositivo=resumo.proximo) }}">Estudar {{ dispositivos_trilha[resumo.proximo].rotulo if resumo.proximo in dispositivos_trilha else 'o próximo' }} →</a>
+          {% endif %}
+          <button type="button" class="btn-titulo-anterior" data-abrir-ajuste aria-expanded="false" aria-controls="ajuste-{{ tr.id }}">Ajustar cronograma</button>
+        </div>
+        <form class="crono-ajuste" id="ajuste-{{ tr.id }}" data-ajuste hidden>
+          <label class="crono-campo">Data da prova <input type="date" name="data_prova" value="{{ tr.data_prova }}"></label>
+          <fieldset>
+            <legend>Dias de estudo</legend>
+            <div class="crono-escolha">
+              {% for nome in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] %}
+              <label><input type="checkbox" name="dia" value="{{ loop.index0 }}"{% if loop.index0 in tr.dias_semana %} checked{% endif %}> {{ nome }}</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <label class="crono-campo">Só revisão antes da prova
+            <select name="semanas_revisao">
+              {% for n in range(0, 9) %}<option value="{{ n }}"{% if n == tr.semanas_revisao %} selected{% endif %}>{{ 'Sem reserva' if n == 0 else '1 semana' if n == 1 else n ~ ' semanas' }}</option>{% endfor %}
+            </select>
+          </label>
+          <p class="revisao-alerta erro" role="alert" hidden></p>
+          <button type="submit" class="btn-proximo-titulo">Refazer cronograma</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="semanas-{{ tr.id }}">
+        <h4 id="semanas-{{ tr.id }}">Semana a semana</h4>
+        <ol class="crono-semanas" id="lista-semanas-{{ tr.id }}">
+          {% for s in resumo.semanas %}
+          <li data-quando="{{ s.quando }}"{% if s.quando == 'atual' %} aria-current="date"{% endif %}{% if s.quando == 'futura' and loop.index0 > (resumo.semanas|selectattr('quando', 'ne', 'futura')|list|length + 3) %} data-extra hidden{% endif %}>
+            <span class="crono-periodo"><strong>Semana {{ s.numero }}</strong> {{ s.periodo }}</span>
+            <span class="crono-itens">
+              {%- if s.revisao %}Revisão geral: erros, flashcards e simulado
+              {%- elif s['itens'] %}{% for i in s['itens'][:3] %}{% set it = resumo['itens'][i] %}{{ it.numero ~ '. ' if it.numero else '' }}{{ it.titulo }}{{ '; ' if not loop.last }}{% endfor %}{% if s['itens']|length > 3 %} e mais {{ s['itens']|length - 3 }}{% endif %}
+              {%- elif s.quando == 'passada' %}Nada marcado{% endif %}
+              {%- if s.prova %}<b>Prova {{ resumo.data_prova_br }}</b>{% endif -%}
+            </span>
+            <span class="crono-conta">{% if s.quando == 'futura' %}{% if s.meta %}{{ s.meta }} {{ 'meta' if s.meta == 1 else 'metas' }}{% endif %}{% elif s.meta or s.feitas %}{{ s.feitas }} de {{ s.meta }}{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ol>
+        {% if resumo.semanas|selectattr('quando', 'equalto', 'futura')|list|length > 4 %}
+        <button type="button" class="btn-acao-discreta crono-mais" data-ver-semanas aria-controls="lista-semanas-{{ tr.id }}">Ver todas as semanas até a prova</button>
         {% endif %}
-        <button type="button" class="btn-acao-discreta" data-trilha-editar>Revisar associações</button>
-        <button type="button" class="btn-acao-discreta" data-trilha-excluir>Excluir trilha</button>
-      </div>
-      <details class="trilha-conteudo">
-        <summary>Conteúdo do edital</summary>
-        <ol class="trilha-itens">
+      </section>
+
+      <section aria-labelledby="edital-{{ tr.id }}">
+        <h4 id="edital-{{ tr.id }}">Edital verticalizado</h4>
+        <div class="crono-edital">
           {% for item in tr.itens %}
-          <li>
-            <h4>{{ 'Item ' ~ item.numero if item.numero else 'Início do conteúdo' }}</h4>
+          {% set it = resumo['itens'][loop.index0] %}
+          {% set n_item = loop.index0 %}
+          <details id="item-{{ tr.id }}-{{ n_item }}">
+            <summary>
+              <span class="crono-item-nome">{{ item.numero ~ '. ' if item.numero else '' }}{{ it.titulo }}</span>
+              <span class="crono-conta">{{ it.feitas }} de {{ it.total }}{% if it.tempo %} · {{ it.tempo }}{% endif %}</span>
+              <progress class="leitor-progresso-nativa" value="{{ it.percentual }}" max="100" aria-label="Progresso do item">{{ it.percentual }}%</progress>
+            </summary>
             <ul class="trilha-assuntos">
               {% for a in item.assuntos %}
+              {% set pos = n_item ~ '.' ~ loop.index0 %}
               <li>
-                <p>{{ a.texto }}</p>
                 {% if a.dispositivos %}
+                <p>{{ a.texto }}</p>
                 <div class="trilha-links">
                   {% for slug in a.dispositivos if slug in dispositivos_trilha %}
                   <a href="{{ url_for('ver_dispositivo', slug_dispositivo=slug) }}"{% if slug in resumo.concluidos %} data-estudado{% endif %}>{{ dispositivos_trilha[slug].rotulo }}{% if slug in resumo.concluidos %}<span aria-hidden="true"> ✓</span><span class="sr-only">, estudado</span>{% endif %}</a>
                   {% endfor %}
                 </div>
                 {% else %}
+                <div class="crono-assunto-teoria">{{ meta_visto({'id': 't:' ~ pos, 'feita': ('t:' ~ pos) in resumo.concluidos}, tr.id, a.texto) }}<p>{{ a.texto }}</p></div>
                 <p class="trilha-fora">{{ a.nota or 'Sem artigo próprio.' }}</p>
                 {% endif %}
               </li>
               {% endfor %}
             </ul>
-          </li>
+          </details>
           {% endfor %}
-        </ol>
-      </details>
-    </li>
+        </div>
+        <div class="trilha-acoes">
+          <button type="button" class="btn-acao-discreta" data-trilha-editar>Revisar associações</button>
+          <button type="button" class="btn-acao-discreta" data-trilha-excluir>Excluir trilha</button>
+        </div>
+      </section>
+    </article>
     {% endfor %}
-  </ul>
+  </div>
+  <p class="sr-only" role="status" id="cronograma-aviso"></p>
   {% endif %}
 
   {% if totais.trilhas_edital < direitos.limite_trilhas_edital %}
+  {% if trilhas_edital %}<details class="painel-ajuste crono-nova"><summary>Montar outra trilha</summary>{% endif %}
   <form class="trilha-form" id="trilha-colar" aria-labelledby="trilha-colar-titulo">
     <h3 id="trilha-colar-titulo">{{ 'Nova trilha' if trilhas_edital else 'Crie uma trilha do seu edital' }}</h3>
-    <p>Cole o conteúdo programático de Direito Constitucional. Cada assunto é ligado aos artigos correspondentes e você confere tudo antes de salvar.</p>
+    <p>Cole o conteúdo programático de Direito Constitucional. Cada assunto é ligado aos artigos correspondentes, você confere tudo e o edital vira metas por dia e por semana até a prova.</p>
     <div class="trilha-campo">
       <label for="trilha-texto">Conteúdo programático</label>
       <textarea id="trilha-texto" name="texto" rows="9" required aria-describedby="trilha-texto-ajuda" placeholder="1. Constituição: conceito e classificação. 2. Poder Legislativo: processo legislativo…"></textarea>
@@ -80,6 +156,7 @@
     <p class="revisao-alerta erro" id="trilha-colar-erro" role="alert" hidden></p>
     <button type="submit" class="btn-proximo-titulo">Ligar aos artigos</button>
   </form>
+  {% if trilhas_edital %}</details>{% endif %}
   {% elif not direitos.eh_pro %}
   <p class="trilha-limite">O plano gratuito guarda uma trilha. <a href="{{ url_for('pagina_planos') }}">No Pro são até 10</a>.</p>
   {% endif %}

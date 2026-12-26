@@ -72,8 +72,8 @@ def validar_trilhas(page, url, nome):
     page.get_by_role('button', name='Salvar trilha').click()
     cartao = page.locator('.trilha-cartao')
     expect(cartao).to_contain_text('Prova em 14/03/2099')
-    expect(cartao).to_contain_text('0 de 2 dispositivos estudados')
-    cartao.get_by_text('Conteúdo do edital').click()
+    expect(cartao).to_contain_text('0 de 4 metas feitas')
+    cartao.locator('.crono-edital > details > summary').first.click()
     _checar_sem_overflow(page, f'{nome}: trilha salva')
     _checar_contraste(page, f'{nome}: trilha salva')
 
@@ -84,7 +84,7 @@ def validar_trilhas(page, url, nome):
     linhas.nth(2).get_by_role('button', name='Tirar Art. 1º').click()
     page.get_by_role('button', name='Voltar sem salvar').click()
     expect(editar).to_be_focused()
-    expect(cartao).to_contain_text('de 2 dispositivos')
+    expect(cartao).to_contain_text('de 4 metas')
 
     # Plano de hoje na conta e na capa
     page.goto(f'{url}/conta', wait_until='networkidle')

@@ -43,8 +43,16 @@ from ..ia.servico_banco_questoes import (
 )
 from ..ia.servico_simulado import QUANTIDADES_SIMULADO, IndiceSimulado, registrar_rotas_simulado
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
+from .cronograma import (
+    duracao,
+    escolher_trilha_do_dia,
+    resumir_semana_estudo,
+    resumir_trilha,
+    segunda_da_semana,
+)
 from .lacunas import registrar_rotas_lacunas
 from .modelos import (
+    ATIVIDADES_ESTUDO,
     COR_MARCACAO_PADRAO,
     LIMITE_CARACTERES_NOTA,
     RESPOSTA_EM_BRANCO,
@@ -60,6 +68,7 @@ from .modelos import (
     ItemCaderno,
     Marcacao,
     Nota,
+    SessaoEstudo,
     TentativaQuestao,
     Usuario,
     agora_utc_iso,
@@ -84,9 +93,8 @@ from .servicos_conta import dias_ate_reset_utc, gerar_dossie_markdown
 from .trilhas_curadas import obter_trilha_curada, resumir_trilhas_com_progresso
 from .trilhas_edital import (
     carregar_dispositivos,
-    escolher_trilha_do_dia,
     registrar_rotas_trilhas_edital,
-    resumir_trilha,
+    rotulo_da_meta,
     trilha_do_dia,
 )
 
@@ -300,10 +308,25 @@ def registrar_rotas_painel_conta(
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
         fila_hoje = repo.resumir_fila_revisao(usuario.uid, hoje_iso) if geral else None
+        segunda_iso = segunda_da_semana(dt.date.fromisoformat(hoje_iso)).isoformat()
+        sessoes_estudo = (
+            repo.listar_sessoes_estudo(usuario.uid)
+            if trilhas_edital
+            else repo.listar_sessoes_estudo(usuario.uid, desde=segunda_iso)
+            if geral
+            else []
+        )
         resumos_trilhas = [
-            resumir_trilha(t, estudados, hoje_iso, meta_diaria=usuario.meta_diaria_dispositivos)
+            resumir_trilha(
+                t,
+                estudados,
+                hoje_iso,
+                meta_diaria=usuario.meta_diaria_dispositivos,
+                sessoes=sessoes_estudo,
+            )
             for t in trilhas_edital
         ]
+        trilha_hoje = escolher_trilha_do_dia(resumos_trilhas)
         discursivas = (
             [d.to_public_dict() for d in repo.listar_discursivas(usuario.uid, limite=30)]
             if aba == 'discursivas'
@@ -321,6 +344,19 @@ def registrar_rotas_painel_conta(
             registros_estudo,
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+        )
+        ativa = next((t for t in trilhas_edital if trilha_hoje and t.id == trilha_hoje['id']), None)
+        semana_estudo = (
+            resumir_semana_estudo(
+                registros_estudo,
+                sessoes_estudo,
+                hoje_iso,
+                meta_diaria_minutos=usuario.meta_diaria_minutos,
+                dias_semana=ativa.dias_semana if ativa else range(7),
+                trilha=trilha_hoje,
+            )
+            if geral
+            else None
         )
         secoes = (
             listar_secoes(caminho_banco=db_path())
@@ -434,10 +470,21 @@ def registrar_rotas_painel_conta(
                 cadernos=cadernos,
                 trilhas_curadas=trilhas_curadas,
                 trilhas_edital=list(zip(trilhas_edital, resumos_trilhas, strict=True)),
-                trilha_hoje=escolher_trilha_do_dia(resumos_trilhas) if geral else None,
-                dispositivos_trilha=(
-                    carregar_dispositivos(db_path()) if aba == 'trilhas' and trilhas_edital else {}
-                ),
+                trilha_hoje=trilha_hoje if geral else None,
+                semana_estudo=semana_estudo,
+                tempo_30d=duracao(ritmo_estudo['total_minutos_30d']),
+                sessoes_recentes=[
+                    {
+                        'id': s.id,
+                        'rotulo': s.rotulo or ATIVIDADES_ESTUDO[s.atividade],
+                        'atividade': ATIVIDADES_ESTUDO[s.atividade] if s.rotulo else '',
+                        'dia': 'Hoje' if s.data == hoje_iso else f'{s.data[8:]}/{s.data[5:7]}',
+                        'tempo': duracao(max(1, s.segundos // 60)),
+                    }
+                    for s in sessoes_estudo[:5]
+                ],
+                atividades_estudo=ATIVIDADES_ESTUDO,
+                dispositivos_trilha=carregar_dispositivos(db_path()) if trilhas_edital else {},
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
                 flashcards=flashcards,
@@ -512,7 +559,7 @@ def registrar_rotas_painel_conta(
     @app.get('/conta/trilhas')
     def pagina_conta_trilhas() -> Response:
         return _renderizar_aba_conta(
-            'trilhas', '/conta/trilhas', 'Trilhas por edital · Minha conta'
+            'trilhas', '/conta/trilhas', 'Cronograma do edital · Minha conta'
         )
 
     @app.get('/conta/estudados')
@@ -777,6 +824,12 @@ def registrar_rotas_painel_conta(
                 {'erro': 'Dispositivo constitucional não encontrado.', 'codigo': 404}
             ), 404
         _, usuario, _, repo = ctx
+        # Com `estudado` no corpo, o pedido diz como deve ficar; sem ele, alterna.
+        desejado = (request.get_json(silent=True) or {}).get('estudado')
+        if isinstance(desejado, bool):
+            marcados = {e.dispositivo_slug for e in repo.listar_estudados(usuario.uid)}
+            if (disp['slug'] in marcados) == desejado:
+                return jsonify({'dispositivo_slug': disp['slug'], 'estudado': desejado}), 200
         estudado = Estudado(
             dispositivo_slug=disp['slug'],
             secao_id=disp['secao_id'],
@@ -841,6 +894,40 @@ def registrar_rotas_painel_conta(
                 'minutos_hoje': int(ritmo['hoje']['minutos_estudados']),
                 'meta_minutos': int(ritmo['meta']['meta_diaria_minutos']),
                 'meta_atingida': bool(ritmo['hoje']['meta_atingida']),
+            }
+        )
+        resposta.headers['Cache-Control'] = 'private, no-store'
+        return resposta, 200
+
+    @app.get('/api/conta/cronometro')
+    def api_conta_cronometro() -> tuple[Response, int]:
+        """Tempo de hoje e metas que o cronômetro oferece como assunto da sessão."""
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        _, usuario, _, repo = ctx
+        trilha = trilha_do_dia(repo, usuario, data_hoje_iso())
+        dispositivos = carregar_dispositivos(db_path()) if trilha else {}
+        resposta = jsonify(
+            {
+                'ritmo': calcular_ritmo_estudo(
+                    repo.listar_estudo_diario(usuario.uid, limite_dias=35),
+                    meta_diaria_minutos=usuario.meta_diaria_minutos,
+                    meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
+                ),
+                'metas': [
+                    {
+                        'id': m['id'],
+                        'trilha_id': trilha['id'],
+                        'feita': m['feita'],
+                        'rotulo': (
+                            dispositivos.get(m['slug'], {}).get('rotulo', m['slug'])
+                            if m['slug']
+                            else m['assunto']
+                        ),
+                    }
+                    for m in (trilha['metas_hoje'] if trilha else [])
+                ],
             }
         )
         resposta.headers['Cache-Control'] = 'private, no-store'
@@ -922,19 +1009,42 @@ def registrar_rotas_painel_conta(
             )
         if not (0 <= pomodoros <= 10):
             return jsonify({'erro': 'Quantidade de pomodoros inválida.', 'codigo': 400}), 400
-        data_iso = str(corpo.get('data') or '').strip() or data_hoje_iso()
+        hoje_iso = data_hoje_iso()
+        data_iso = str(corpo.get('data') or '').strip() or hoje_iso
         _, usuario, _, repo = ctx
+        meta = str(corpo.get('meta') or '').strip()
+        trilha_id = str(corpo.get('trilha_id') or '').strip()
+        rotulo = ''
+        if meta.startswith('t:'):
+            trilha = repo.obter_trilha_edital(usuario.uid, trilha_id) if trilha_id else None
+            rotulo = rotulo_da_meta(meta, trilha)
+        elif meta:
+            disp = obter_dispositivo_por_slug(meta, caminho_banco=db_path())
+            rotulo = disp['rotulo_completo'] if disp else ''
+        if not rotulo:
+            # A trilha pode ter sido excluída com o cronômetro ligado: o tempo não se perde.
+            meta = trilha_id = ''
+        origem = str(corpo.get('origem') or 'cronometro')
+        if origem == 'cronometro':
+            # Relógio adiantado no aparelho não pode descartar o tempo medido.
+            data_iso = min(data_iso, hoje_iso)
         try:
-            registro = repo.registrar_sessao_estudo(
-                usuario.uid,
-                data_iso=data_iso,
+            sessao = SessaoEstudo(
+                id=str(corpo.get('id') or secrets.token_hex(12)),
+                data=data_iso,
                 segundos=segundos,
-                dispositivos=0,
+                atividade=str(corpo.get('atividade') or 'outro'),
+                meta=meta,
+                rotulo=rotulo,
+                trilha_id=trilha_id,
                 pomodoros=pomodoros,
-                sessoes=1,
+                origem=origem,
             )
+            if sessao.data > hoje_iso:
+                raise ValueError('A data do estudo não pode ser futura.')
         except ValueError as exc:
             return jsonify({'erro': str(exc), 'codigo': 400}), 400
+        registro = repo.salvar_sessao_detalhada(usuario.uid, sessao)
         registros = repo.listar_estudo_diario(usuario.uid, limite_dias=35)
         ritmo = calcular_ritmo_estudo(
             registros,
@@ -944,6 +1054,18 @@ def registrar_rotas_painel_conta(
         return jsonify({'registro': registro.to_dict(), 'ritmo': ritmo}), 201
 
     # --- APIs de Cadernos Temáticos (S6.1) ---
+
+    @app.delete('/api/conta/sessoes-estudo/<sessao_id>')
+    def api_conta_remover_sessao_estudo(sessao_id: str) -> tuple[Response, int]:
+        ctx = _carregar_contexto_autenticado()
+        if ctx is None:
+            return jsonify({'erro': 'Autenticação obrigatória.', 'codigo': 401}), 401
+        if not _validar_csrf_sessao(request.headers.get('X-CSRF-Token')):
+            return jsonify({'erro': 'Token CSRF ausente ou inválido.', 'codigo': 403}), 403
+        _, usuario, _, repo = ctx
+        if not repo.remover_sessao_estudo(usuario.uid, sessao_id):
+            return jsonify({'erro': 'Registro não encontrado.', 'codigo': 404}), 404
+        return jsonify({'ok': True}), 200
 
     @app.get('/api/conta/cadernos')
     def api_conta_listar_cadernos() -> tuple[Response, int]:
@@ -1506,6 +1628,9 @@ def registrar_rotas_painel_conta(
                 s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=None)
             ],
             'discursivas': [d.to_dict() for d in repo.listar_discursivas(usuario.uid, limite=None)],
+            'sessoes_estudo': [
+                s.to_dict() for s in repo.listar_sessoes_estudo(usuario.uid, limite=None)
+            ],
             'estudo_diario': [
                 r.to_dict() for r in repo.listar_estudo_diario(usuario.uid, limite_dias=None)
             ],

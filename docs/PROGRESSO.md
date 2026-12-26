@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 26/12/2026
-**Branch de referência:** `chore/higiene-tecnica-docs-docker-rules` (sobre `main` `b8a5149`, PR #62 integrado)
+**Branch de referência:** `claude/project-thread-lmda7s` (sobre `main` `48de0ab`)
 
 ## Concluído
 
@@ -543,7 +543,22 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Versão e documentação:** versão unificada em `0.2.0` (`pyproject.toml`, `uv.lock` e `src/constituicao/__init__.py`); sincronizados `docs/PROGRESSO.md`, `docs/ARQUITETURA.md`, `docs/adr/README.md` (ADRs 0007–0015), `docs/PLANO.md`, `docs/PLANO_S19_S25.md` e `README.md`.
 - **Testes:** fechamento explícito das respostas de assets estáticos em `tests/test_uso_diario_s20.py` (zerando os 6 `ResourceWarning: unclosed file`) e atualização do contador `dispositivos_com_julgados` (`1388 → 1389`) no teste local da base completa em `tests/test_ingestao.py` após a inclusão das SVs da ADR-0009.
 
+## Cronograma, cronômetro e painel de estudo (26/12/2026)
+
+- **Branch:** `claude/project-thread-lmda7s` sobre `main` `48de0ab`. PR em rascunho, sem merge e sem deploy.
+- **Cronograma (`/conta/trilhas`):** quadro da semana, semanas até a prova e edital verticalizado. Dias de estudo,
+  data e semanas de revisão são ajustáveis. O link "Trilhas" passou a "Cronograma"; os endereços não mudaram.
+- **Cronômetro:** modos livre, 25 e 50 minutos, com assunto e tipo de estudo, gravação automática do bloco e fila sem
+  conexão. No celular, passou a aparecer também no leitor.
+- **Registro:** sessões em `usuarios/{uid}/sessoes_estudo`, lançamento manual e exclusão.
+- **Painel (`/conta`):** hoje, cronômetro, semana, edital feito e pendente e tempo por tipo de estudo.
+- **Decisão:** [ADR-0016](adr/0016-cronograma-e-registro-de-estudo.md), proposta. Sem mudança de schema e sem gasto de IA.
+- **Validação:** `tests/test_cronograma.py` e `tests/validar_cronograma.py`, este no CI, além da suíte e dos roteiros
+  existentes. Firestore real, login real, Safari, iPhone e leitor de tela não foram testados.
+
 ## Próximo passo
+
+- **Cronograma:** revisar o PR e aprovar a ADR-0016. Depois do deploy, conferir uma trilha antiga com login real.
 
 - **S25:** publicada em 26/12/2026 (PRs 57 e 58). Conferir quantas questões o simulado encontra em produção.
 - **S21, S23 e S25:** testar em iPhone real.
