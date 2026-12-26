@@ -32,6 +32,8 @@ from ..consultas import (
     resolver_chaves_julgados_ia,
     slugs_do_artigo,
 )
+from ..ia.schema_treino import ROTULO_BANCA
+from ..ia.servico_simulado import QUANTIDADES_SIMULADO, IndiceSimulado, registrar_rotas_simulado
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
 from .lacunas import registrar_rotas_lacunas
 from .modelos import (
@@ -154,6 +156,8 @@ def registrar_rotas_painel_conta(
         )
         return ident, usuario, direitos, repo
 
+    indice_simulado = IndiceSimulado(db_path)
+
     def _erro_requer_pro(recurso: str) -> tuple[Response, int]:
         return (
             jsonify(
@@ -229,8 +233,10 @@ def registrar_rotas_painel_conta(
             meta_diaria_minutos=usuario.meta_diaria_minutos,
             meta_diaria_dispositivos=usuario.meta_diaria_dispositivos,
         )
-        secoes = listar_secoes(caminho_banco=db_path()) if aba == 'estudados' else []
-        artigos_por_secao = obter_artigos_slugs_por_secao(caminho_banco=db_path()) if secoes else {}
+        secoes = listar_secoes(caminho_banco=db_path()) if aba in ('estudados', 'simulado') else []
+        artigos_por_secao = (
+            obter_artigos_slugs_por_secao(caminho_banco=db_path()) if aba == 'estudados' else {}
+        )
         estudados_por_secao: dict[str, set[str]] = {}
         for est in estudados:
             estudados_por_secao.setdefault(est.secao_id, set()).add(est.dispositivo_slug)
@@ -336,6 +342,9 @@ def registrar_rotas_painel_conta(
                 erros_treino=erros_treino,
                 flashcards=flashcards,
                 lacunas=lacunas,
+                simulado_disponivel=indice_simulado.contagem(repo) if aba == 'simulado' else {},
+                quantidades_simulado=QUANTIDADES_SIMULADO,
+                rotulos_banca=ROTULO_BANCA,
                 flashcards_pendentes=flashcards_pendentes,
                 fila_hoje=fila_hoje,
                 hoje_iso=hoje_iso,
@@ -363,6 +372,9 @@ def registrar_rotas_painel_conta(
         app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path
     )
 
+    registrar_rotas_simulado(
+        app, indice=indice_simulado, carregar_contexto=_carregar_contexto_autenticado
+    )
     registrar_rotas_lacunas(app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path)
 
     # --- Páginas HTML do painel /conta ---
@@ -411,6 +423,12 @@ def registrar_rotas_painel_conta(
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
             'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+        )
+
+    @app.get('/conta/simulado')
+    def pagina_conta_simulado() -> Response:
+        return _renderizar_aba_conta(
+            'simulado', '/conta/simulado', 'Simulado por título e banca · Minha conta'
         )
 
     @app.get('/conta/lacunas')

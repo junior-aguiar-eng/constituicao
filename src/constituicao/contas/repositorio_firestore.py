@@ -852,6 +852,20 @@ class RepositorioFirestore:
         dados.setdefault('chave_cache', chave_cache)
         return CacheGenericoIA.from_dict(dados)
 
+    def listar_resumo_cache_ia(self, colecao: str) -> list[tuple[str, str, str]]:
+        docs = self._db.collection(colecao).select(['hash_fonte', 'versao_template']).stream()
+        resumo = []
+        for doc in docs:
+            dados = doc.to_dict() or {}
+            resumo.append(
+                (
+                    doc.id,
+                    str(dados.get('hash_fonte') or ''),
+                    str(dados.get('versao_template') or 'v1'),
+                )
+            )
+        return resumo
+
     def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None:
         self._db.collection(colecao).document(item.chave_cache).set(item.to_dict())
 

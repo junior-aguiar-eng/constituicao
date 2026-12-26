@@ -1,0 +1,42 @@
+<section class="conta-secao" id="simulado" data-disponivel="{{ simulado_disponivel | tojson | forceescape }}">
+  <h2>Simulado por título e banca</h2>
+  {% if not simulado_disponivel %}
+  <p>Ainda não há questões prontas. O simulado reúne as que já foram geradas no treino da mesa de estudo, depois de conferir se a fonte continua a mesma.</p>
+  <a class="btn-proximo-titulo" href="{{ url_for('ver_titulo', slug='titulo-1') }}">Treinar um dispositivo →</a>
+  {% else %}
+  <form class="simulado-form" id="simulado-form">
+    <label>Título
+      <select name="secao_id">
+        <option value="">Toda a Constituição</option>
+        {% for s in secoes if s.id in simulado_disponivel %}
+        <option value="{{ s.id }}">{{ s.rotulo }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Banca
+      <select name="banca">
+        {% for id, rotulo in rotulos_banca.items() %}
+        <option value="{{ id }}">{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Questões
+      <select name="quantidade">
+        {% for n in quantidades_simulado %}
+        <option value="{{ n }}"{% if n == 10 %} selected{% endif %}>{{ n }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn-acao-discreta btn-principal">Começar simulado</button>
+    <p class="simulado-aviso" id="simulado-aviso" role="status"></p>
+  </form>
+  <p class="conta-item-meta">Usa um treino da sua cota do mês, com qualquer quantidade. Questões geradas por IA a partir do texto da Constituição e do STF. As que dependem de precedente superado ficam de fora.</p>
+  <div class="simulado-resultado" id="simulado-resultado" tabindex="-1" hidden></div>
+  <form class="simulado-prova" id="simulado-prova" hidden>
+    <h3 id="simulado-titulo" tabindex="-1">Prova</h3>
+    <ol class="treino-lista-questoes" id="simulado-questoes"></ol>
+    <p class="simulado-aviso" id="simulado-pendencia" role="alert"></p>
+    <button type="submit" class="btn-acao-discreta btn-principal">Encerrar e corrigir</button>
+  </form>
+  {% endif %}
+</section>

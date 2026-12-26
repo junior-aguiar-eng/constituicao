@@ -223,6 +223,7 @@ class RepositorioContas(Protocol):
     ) -> ResumoUsoIA: ...
 
     def obter_cache_ia_generico(self, colecao: str, chave_cache: str) -> CacheGenericoIA | None: ...
+    def listar_resumo_cache_ia(self, colecao: str) -> list[tuple[str, str, str]]: ...
     def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None: ...
     def invalidar_cache_ia_generico(self, colecao: str, chave_cache: str) -> None: ...
 
@@ -1004,6 +1005,15 @@ class RepositorioMemoria:
         with self._lock:
             item = self._cache_ia_generico.get((colecao, chave_cache))
             return copy.deepcopy(item) if item else None
+
+    def listar_resumo_cache_ia(self, colecao: str) -> list[tuple[str, str, str]]:
+        """Chave, hash da fonte e versão do template de cada item, sem o conteúdo."""
+        with self._lock:
+            return [
+                (chave, item.hash_fonte, item.versao_template)
+                for (nome, chave), item in self._cache_ia_generico.items()
+                if nome == colecao
+            ]
 
     def salvar_cache_ia_generico(self, colecao: str, item: CacheGenericoIA) -> None:
         with self._lock:
