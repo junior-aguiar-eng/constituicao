@@ -13,8 +13,8 @@ ficavam presas ao dispositivo de origem. Dispositivos emendados mostravam a emen
 1. **Lacunas:** o aluno digita ou se autoavalia. A rodada inteira de um dispositivo vira uma nota da revisão espaçada já
    usada nos flashcards. Repetir no mesmo dia não adianta a agenda; errar sempre reagenda. Dados na coleção `lacunas` do
    Firestore, com exportação e exclusão LGPD.
-2. **Simulado:** monta a prova só com questões já guardadas no cache, por título e banca, sem chamar o modelo. Cada
-   simulado consome um treino da cota mensal. Questão apoiada em precedente superado, no todo ou em parte (ADR-0014), fica
+2. **Simulado:** monta a prova só com questões já guardadas no cache, por título e banca, sem chamar o modelo e
+   sem consumir cota, como o Banco de Questões. Questão apoiada em precedente superado, no todo ou em parte (ADR-0014), fica
    fora. A correção sai no fim e os erros vão ao Caderno de Erros.
 3. **Redação anterior:** textos em JSON versionado (`src/constituicao/editorial/redacoes.json`), sem mudança de schema. A
    aba Relações mostra uma mudança por emenda, com o que saiu e o que entrou marcados por comparação de palavras.

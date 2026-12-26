@@ -502,7 +502,8 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 
 - **Lacunas:** resposta digitada ou autoavaliada, acertos guardados e revisão espaçada, com fila em `/conta/lacunas` e no
   plano de hoje.
-- **Simulado:** por título e banca em `/conta/simulado`, só com questões já geradas. Cada um consome um treino da cota.
+- **Simulado:** por título e banca em `/conta/simulado`, só com questões já geradas e sem consumir cota (decisão do
+  responsável do projeto em 26/12/2026).
 - **Redação anterior e atual:** 620 mudanças em 524 dispositivos na aba Relações. Textos aprovados pelo
   responsável do projeto em 26/12/2026 ([CONFERENCIA_REDACOES.md](s25/CONFERENCIA_REDACOES.md)).
 - **Decisão:** [ADR-0015](adr/0015-lacunas-simulado-e-redacao-anterior.md). Sem mudança de schema e sem gasto de IA.
