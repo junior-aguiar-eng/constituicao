@@ -33,6 +33,7 @@ from ..consultas import (
     slugs_do_artigo,
 )
 from .auth_firebase import IdentidadeFirebase, sincronizar_usuario_login
+from .lacunas import registrar_rotas_lacunas
 from .modelos import (
     COR_MARCACAO_PADRAO,
     LIMITE_CARACTERES_NOTA,
@@ -201,6 +202,7 @@ def registrar_rotas_painel_conta(
         )
         erros_treino = lista('erros_treino', repo.listar_erros_treino, aba == 'erros')
         flashcards = lista('flashcards', repo.listar_flashcards, aba == 'flashcards')
+        lacunas = lista('lacunas', repo.listar_revisoes_lacunas, aba == 'lacunas')
         totais['discursivas'] = repo.contar_itens(usuario.uid, 'discursivas')
         hoje_iso = data_hoje_iso()
         flashcards_pendentes = [c for c in flashcards if c.proxima_revisao_em <= hoje_iso]
@@ -333,6 +335,7 @@ def registrar_rotas_painel_conta(
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
                 flashcards=flashcards,
+                lacunas=lacunas,
                 flashcards_pendentes=flashcards_pendentes,
                 fila_hoje=fila_hoje,
                 hoje_iso=hoje_iso,
@@ -359,6 +362,8 @@ def registrar_rotas_painel_conta(
     registrar_rotas_trilhas_edital(
         app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path
     )
+
+    registrar_rotas_lacunas(app, carregar_contexto=_carregar_contexto_autenticado, db_path=db_path)
 
     # --- Páginas HTML do painel /conta ---
 
@@ -406,6 +411,12 @@ def registrar_rotas_painel_conta(
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
             'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+        )
+
+    @app.get('/conta/lacunas')
+    def pagina_conta_lacunas() -> Response:
+        return _renderizar_aba_conta(
+            'lacunas', '/conta/lacunas', 'Lacunas para revisar · Minha conta'
         )
 
     @app.get('/conta/discursivas')
@@ -692,6 +703,7 @@ def registrar_rotas_painel_conta(
                 ),
                 'erros': int(fila.get('erros', 0)),
                 'flashcards': int(fila.get('flashcards', 0)),
+                'lacunas': int(fila.get('lacunas', 0)),
                 'minutos_hoje': int(ritmo['hoje']['minutos_estudados']),
                 'meta_minutos': int(ritmo['meta']['meta_diaria_minutos']),
                 'meta_atingida': bool(ritmo['hoje']['meta_atingida']),
@@ -1352,6 +1364,7 @@ def registrar_rotas_painel_conta(
             'trilhas_edital': [t.to_dict() for t in repo.listar_trilhas_edital(usuario.uid)],
             'erros_treino': [e.to_dict() for e in repo.listar_erros_treino(usuario.uid)],
             'flashcards': [f.to_dict() for f in repo.listar_flashcards(usuario.uid)],
+            'lacunas': [r.to_dict() for r in repo.listar_revisoes_lacunas(usuario.uid)],
             'sessoes_tutor': [
                 s.to_dict() for s in repo.listar_sessoes_tutor(usuario.uid, limite=None)
             ],

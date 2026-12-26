@@ -122,7 +122,8 @@ class ModeloErroTreinoTest(unittest.TestCase):
             limite_ativos=None,
         )
         self.assertEqual(
-            repo.resumir_fila_revisao('u', '2030-01-01'), {'flashcards': 1, 'erros': 1}
+            repo.resumir_fila_revisao('u', '2030-01-01'),
+            {'flashcards': 1, 'erros': 1, 'lacunas': 0},
         )
 
 
@@ -260,7 +261,7 @@ class RepositorioFirestorePlanoAcaoTest(unittest.TestCase):
         col_cards = mock.MagicMock()
         col_erros = mock.MagicMock()
         ref_usuario.collection.side_effect = lambda nome: (
-            col_cards if nome == 'flashcards' else col_erros
+            col_erros if nome == 'erros_treino' else col_cards
         )
         contagem = mock.MagicMock()
         contagem.value = 4
@@ -273,7 +274,8 @@ class RepositorioFirestorePlanoAcaoTest(unittest.TestCase):
         col_erros.where.return_value.stream.return_value = docs
 
         self.assertEqual(
-            repo.resumir_fila_revisao('u', '2030-01-01'), {'flashcards': 4, 'erros': 1}
+            repo.resumir_fila_revisao('u', '2030-01-01'),
+            {'flashcards': 4, 'erros': 1, 'lacunas': 4},
         )
         filtro_cards = col_cards.where.call_args.kwargs['filter']
         self.assertEqual(

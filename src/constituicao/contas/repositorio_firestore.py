@@ -25,6 +25,7 @@ from .modelos import (
     RegistroEstudoDiario,
     ReporteQuestaoIA,
     ResumoUsoIA,
+    RevisaoLacunas,
     SessaoTutorIA,
     TrilhaEdital,
     Usuario,
@@ -138,6 +139,7 @@ class RepositorioFirestore:
             'estudados',
             'cadernos',
             'trilhas_edital',
+            'lacunas',
             'estudo_diario',
             'erros_treino',
             'flashcards',
@@ -905,7 +907,36 @@ class RepositorioFirestore:
         erros = sum(
             1 for d in pendentes if ErroTreino.from_dict(d.to_dict() or {}).devido_em(hoje_iso)
         )
-        return {'flashcards': int(contagem[0][0].value), 'erros': erros}
+        lacunas = (
+            ref.collection('lacunas')
+            .where(filter=firestore.FieldFilter('proxima_revisao_em', '<=', hoje_iso))
+            .count()
+            .get()
+        )
+        return {
+            'flashcards': int(contagem[0][0].value),
+            'erros': erros,
+            'lacunas': int(lacunas[0][0].value),
+        }
+
+    def listar_revisoes_lacunas(self, uid: str, *, ate: str | None = None) -> list[RevisaoLacunas]:
+        consulta = self._ref_usuario(uid).collection('lacunas')
+        if ate is not None:
+            consulta = consulta.where(filter=firestore.FieldFilter('proxima_revisao_em', '<=', ate))
+        itens = [RevisaoLacunas.from_dict(d.to_dict() or {}) for d in consulta.stream()]
+        return sorted(itens, key=lambda r: (r.proxima_revisao_em, r.criado_em))
+
+    def obter_revisao_lacunas(self, uid: str, slug: str) -> RevisaoLacunas | None:
+        snap = self._ref_usuario(uid).collection('lacunas').document(slug).get()
+        return RevisaoLacunas.from_dict(snap.to_dict() or {}) if snap.exists else None
+
+    def salvar_revisao_lacunas(self, uid: str, revisao: RevisaoLacunas) -> RevisaoLacunas:
+        ref = self._ref_usuario(uid).collection('lacunas').document(revisao.dispositivo_slug)
+        ref.set(revisao.to_dict())
+        return revisao
+
+    def remover_revisao_lacunas(self, uid: str, slug: str) -> None:
+        self._ref_usuario(uid).collection('lacunas').document(slug).delete()
 
     def registrar_reporte_questao(self, reporte: ReporteQuestaoIA) -> ReporteQuestaoIA:
         self._db.collection('questoes_ia_reportes').document(reporte.id).set(reporte.to_dict())

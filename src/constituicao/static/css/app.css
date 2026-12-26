@@ -2535,7 +2535,7 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
   line-height: inherit;
   cursor: pointer;
   user-select: none;
-  transition: color .14s ease, background-color .14s ease, border-color .14s ease;
+  transition: background-color .14s ease, border-color .14s ease;
 }
 .cf-lacuna:hover,
 .cf-lacuna:focus-visible {
@@ -2979,7 +2979,7 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: .5rem;
 }
 .conta-hoje-lista a {
@@ -3503,11 +3503,42 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
   .trilha-assuntos > li > .trilha-blocos, .trilha-assuntos > li > .trilha-links { grid-area: 1 / 2 / span 3 / auto; align-content: start; }
   .trilha-assuntos > li > .trilha-acrescentar { grid-area: 4 / 2 / auto / auto; }
 }
-.conta-hoje-lista.com-trilha { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 900px) {
-  .conta-hoje-lista.com-trilha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 640px) {
-  .conta-hoje-lista.com-trilha, .trilha-campos-finais { grid-template-columns: minmax(0, 1fr); }
+  .trilha-campos-finais { grid-template-columns: minmax(0, 1fr); }
   .trilha-form { padding: 1rem; }
 }
+
+/* --- S25: resposta às lacunas --- */
+.cf-lacuna.atual { outline: 2.5px solid var(--foco); outline-offset: 1px; }
+.painel-lacuna {
+  position: fixed;
+  inset: auto 0 var(--barra-inferior-h, 0px);
+  z-index: 29;
+  display: grid;
+  gap: .5rem;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding: .75rem 1rem;
+  border: 1px solid var(--linha-forte);
+  border-bottom: 0;
+  border-radius: var(--raio-3) var(--raio-3) 0 0;
+  background: var(--papel);
+  box-shadow: 0 -6px 20px var(--sombra);
+}
+.painel-lacuna[hidden], .painel-lacuna [hidden] { display: none; }
+.painel-lacuna p { margin: 0; }
+.painel-lacuna .btn-acao-discreta { min-height: 2.75rem; padding-inline: .75rem; }
+.painel-lacuna-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.painel-lacuna-topo h2 { margin: 0; font-size: var(--letra-2); }
+.painel-lacuna-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.painel-lacuna-form label { flex: 1 1 100%; font-size: var(--letra-2); }
+.painel-lacuna-form input { flex: 1 1 12rem; min-width: 0; height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--linha-forte); border-radius: var(--raio-2); background: var(--papel); color: var(--texto); font-size: var(--letra-3); }
+.painel-lacuna-correcao { display: grid; gap: .5rem; padding-left: .75rem; border-left: 3px solid var(--linha-forte); }
+.painel-lacuna-correcao[data-status="acerto"] { border-left-color: var(--verde); }
+.painel-lacuna-correcao[data-status="erro"] { border-left-color: var(--erro); }
+.painel-lacuna-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.painel-lacuna-placar { font-size: var(--letra-2); color: var(--suave); }
+#lacunas > * + * { margin-top: .75rem; }
+.painel-lacuna-placar:empty { display: none; }
+.com-painel-lacuna .leitor { padding-bottom: 14rem; }
+@media print { .painel-lacuna { display: none; } }

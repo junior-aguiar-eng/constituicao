@@ -92,6 +92,7 @@
         <ol class="capa-hoje-lista">
           <li data-hoje-item="erros"><a href="{{ url_for('pagina_conta_erros') }}?fila=hoje"><strong data-hoje="erros">0</strong> <span data-hoje="erros-rotulo">questões erradas para refazer</span></a></li>
           <li data-hoje-item="flashcards"><a href="{{ url_for('pagina_conta_flashcards') }}"><strong data-hoje="flashcards">0</strong> <span data-hoje="flashcards-rotulo">flashcards para revisar</span></a></li>
+          <li data-hoje-item="lacunas" hidden><a href="{{ url_for('pagina_conta_lacunas') }}"><strong data-hoje="lacunas">0</strong> <span data-hoje="lacunas-rotulo">dispositivos com lacunas para rever</span></a></li>
           <li data-hoje-item="trilha" hidden><a href="{{ url_for('pagina_conta_trilhas') }}"><strong data-hoje="trilha">0</strong> <span data-hoje="trilha-rotulo">dispositivos da trilha</span></a></li>
           <li data-hoje-item="meta"><a href="{{ url_for('pagina_conta_visao_geral') }}#ritmo-estudo"><strong data-hoje="meta">0 de 30 min</strong> <span data-hoje="meta-rotulo">da meta diária de leitura</span></a></li>
         </ol>
