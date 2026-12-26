@@ -1,7 +1,7 @@
 # Progresso — Constituição e o Supremo
 
 **Atualizado em:** 26/12/2026
-**Branch de referência:** `claude/project-thread-lmda7s` (sobre `main` `48de0ab`)
+**Branch de referência:** `refactor/onda1-modelos-e-consultas` (sobre `main` `54049c7`, PR #64 integrado)
 
 ## Concluído
 
@@ -555,6 +555,13 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Decisão:** [ADR-0016](adr/0016-cronograma-e-registro-de-estudo.md), proposta. Sem mudança de schema e sem gasto de IA.
 - **Validação:** `tests/test_cronograma.py` e `tests/validar_cronograma.py`, este no CI, além da suíte e dos roteiros
   existentes. Firestore real, login real, Safari, iPhone e leitor de tela não foram testados.
+
+## Modularização — Onda 1 (`contas/modelos/` e `consultas/`, 26/12/2026)
+
+- **Branch:** `refactor/onda1-modelos-e-consultas` sobre `main` `54049c7`.
+- **`src/constituicao/contas/modelos/`:** módulo monolítico de 1.660 linhas dividido em `constantes.py`, `conta.py`, `acervo.py`, `estudo.py` e `treino.py`, com `__init__.py` preservando 100% dos re-exports existentes.
+- **`src/constituicao/consultas/`:** módulo monolítico de 1.715 linhas dividido em `base.py`, `estrutura.py`, `timeline.py`, `busca.py` e `relacoes.py`, com `__init__.py` preservando 100% dos re-exports existentes.
+- **Sem alteração de comportamento, schema ou contrato público:** `ruff check`, `ruff format --check` e suíte completa `unittest` aprovados.
 
 ## Próximo passo
 
