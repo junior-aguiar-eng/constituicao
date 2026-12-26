@@ -518,6 +518,14 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   - `cliente_gemini.py`: teto mínimo de `8.192` tokens de saída em `gerar_treino` para múltipla escolha (`fgv`, `fcc`, `vunesp`).
 - **Validação:** `tests/test_estabilidade_fgv.py` (6 testes TDD), `ruff check`, `ruff format --check` e suíte completa `unittest` em Python 3.12.
 
+## Reorganização de UX — Trilha visível, Conta em 4 grupos e Flashcards editoriais (26/12/2026)
+
+- **Branch:** `feat/ux-navegacao-trilha-flashcards` sobre `main` `515dec0` (atualizada com `main` `f42f5d2`).
+- **Trilha por edital em primeiro plano:** link `Trilhas` na navegação principal (`_nav.html`), ação `Montar trilha por edital` no hero da capa (`inicio.html`) e convite explícito no *Plano de hoje* (capa e `/conta`) enquanto o aluno ainda não tiver trilha criada.
+- **Minha conta em 4 blocos semânticos (`conta.html`, `app.css`):** abas reorganizadas em *Hoje*, *Prática e revisão*, *Meu acervo na CF* e *Conta*, com contadores tabulares e marcador de página ativa por forma + cor (WCAG 1.4.1), mantendo o menu recolhível no celular.
+- **Flashcards editoriais (`_conta_flashcards.html`, `flashcards.js`, `rotas_painel_conta.py`):** sessão focada 1 cartão por vez sem reload (com progresso nativo e atalhos `Espaço` / `1–4`), lacunas `{{c1::...}}` mascaradas na frente e destacadas na resposta, rótulos em português sem jargão técnico (`Algoritmo SM-2` / `<code>`), modo *Todos os cartões* com busca instantânea e exclusão em dois cliques, e estado vazio conectado ao leitor e ao Caderno de Erros.
+- **Validação:** `tests/test_ux_conta_trilha_flashcards.py`, `tests/validar_ux_conta.py` (incluído no CI) e roteiros Playwright existentes em 1440, 768 e 360 px (claro e escuro, contraste e zero overflow), além de `ruff` e `unittest`. Safari e iPhone reais não testados.
+
 ## Próximo passo
 
 - **S25:** publicar a primeira parte (PR 57, integrado). Aprovar as redações anteriores, integrar e publicar. Conferir quantas questões o simulado encontra em produção.

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import hashlib
 import io
+import re
 import secrets
 from collections.abc import Callable
 from pathlib import Path
@@ -48,6 +50,7 @@ from .modelos import (
     ErroTreino,
     Estudado,
     Favorito,
+    FlashcardEstudo,
     ItemCaderno,
     Marcacao,
     Nota,
@@ -100,6 +103,81 @@ ROTULO_STATUS: dict[str, str] = {
     'cancelado': 'Cancelado',
     'cortesia': 'Cortesia ativa',
 }
+
+ROTULOS_TIPO_FLASHCARD: dict[str, str] = {
+    'omissao_cloze': 'Lacuna',
+    'pergunta_resposta': 'Pergunta',
+    'caso_curto': 'Caso prático',
+    'erro_treino': 'Caderno de Erros',
+    'conceito': 'Conceito',
+}
+
+_CLOZE_RE = re.compile(r'\{\{c\d+::(.*?)(?:::[^}]*)?\}\}', re.S)
+
+
+def _fatiar_cloze(texto: str) -> tuple[list[dict[str, Any]], bool]:
+    partes: list[dict[str, Any]] = []
+    pos = 0
+    tem_cloze = False
+    for m in _CLOZE_RE.finditer(texto):
+        tem_cloze = True
+        if m.start() > pos:
+            partes.append({'texto': texto[pos : m.start()], 'oculto': False})
+        partes.append({'texto': m.group(1), 'oculto': True})
+        pos = m.end()
+    if pos < len(texto) or not partes:
+        partes.append({'texto': texto[pos:], 'oculto': False})
+    return partes, tem_cloze
+
+
+def _rotulo_data_flashcard(proxima_iso: str, hoje_iso: str) -> tuple[str, str]:
+    if not proxima_iso or len(proxima_iso) < 10:
+        return 'Hoje', 'hoje'
+    data = proxima_iso[:10]
+    if data < hoje_iso:
+        return 'Atrasado', 'atrasado'
+    if data == hoje_iso:
+        return 'Hoje', 'hoje'
+    try:
+        amanha = (dt.date.fromisoformat(hoje_iso[:10]) + dt.timedelta(days=1)).isoformat()
+    except ValueError:
+        amanha = ''
+    if data == amanha:
+        return 'Amanhã', 'agendado'
+    return f'Em {data[8:10]}/{data[5:7]}', 'agendado'
+
+
+def _preparar_flashcards_ui(
+    cards: list[FlashcardEstudo],
+    hoje_iso: str,
+) -> list[dict[str, Any]]:
+    ordenados = sorted(
+        cards,
+        key=lambda c: (0 if c.proxima_revisao_em <= hoje_iso else 1, c.proxima_revisao_em, c.id),
+    )
+    saida: list[dict[str, Any]] = []
+    for c in ordenados:
+        partes, tem_cloze = _fatiar_cloze(c.frente)
+        status_rotulo, estado_chave = _rotulo_data_flashcard(c.proxima_revisao_em, hoje_iso)
+        frente_plana = ''.join(str(p['texto']) for p in partes)
+        saida.append(
+            {
+                'id': c.id,
+                'dispositivo_slug': c.dispositivo_slug,
+                'dispositivo_rotulo': c.dispositivo_rotulo or c.dispositivo_slug,
+                'julgado_id': c.julgado_id,
+                'tipo': c.tipo,
+                'tipo_rotulo': ROTULOS_TIPO_FLASHCARD.get(c.tipo, 'Cartão'),
+                'pendente': c.proxima_revisao_em <= hoje_iso,
+                'status_rotulo': status_rotulo,
+                'estado_chave': estado_chave,
+                'frente_partes': partes,
+                'tem_cloze': tem_cloze,
+                'verso': c.verso,
+                'busca': f'{c.dispositivo_rotulo} {frente_plana} {c.verso}'.lower(),
+            }
+        )
+    return saida
 
 
 def _formatar_data_iso_br(valor: str | None) -> str | None:
@@ -341,6 +419,9 @@ def registrar_rotas_painel_conta(
                 novidades_estudados=novidades_estudados,
                 erros_treino=erros_treino,
                 flashcards=flashcards,
+                flashcards_ui=(
+                    _preparar_flashcards_ui(flashcards, hoje_iso) if aba == 'flashcards' else []
+                ),
                 lacunas=lacunas,
                 simulado_disponivel=indice_simulado.contagem(repo) if aba == 'simulado' else {},
                 quantidades_simulado=QUANTIDADES_SIMULADO,
@@ -422,7 +503,7 @@ def registrar_rotas_painel_conta(
     @app.get('/conta/revisao-flashcards')
     def pagina_conta_flashcards() -> Response:
         return _renderizar_aba_conta(
-            'flashcards', '/conta/revisao-flashcards', 'Revisão de Flashcards (SM-2) · Minha conta'
+            'flashcards', '/conta/revisao-flashcards', 'Flashcards e Exportação Anki · Minha conta'
         )
 
     @app.get('/conta/simulado')

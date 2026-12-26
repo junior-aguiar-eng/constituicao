@@ -288,7 +288,7 @@ class FlashcardsEBuscaHibridaS10Test(unittest.TestCase):
         ):
             r = self.client.get('/conta/notas')
         self.assertEqual(r.status_code, 200)
-        self.assertIn('Flashcards (0)', r.get_data(as_text=True))
+        self.assertIn('Flashcards <span class="conta-aba-num">0</span>', r.get_data(as_text=True))
 
     def test_embeddings_hierarquicos_rrf_e_busca_hibrida(self) -> None:
         textos = montar_textos_hierarquicos(self.db_path)

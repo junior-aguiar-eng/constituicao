@@ -1,0 +1,174 @@
+<section class="conta-secao fc-secao" id="secao-flashcards" data-hoje="{{ hoje_iso }}">
+  <div class="conta-secao-topo">
+    <div>
+      <p class="leitor-kicker">Revisão espaçada · CF/88 e STF</p>
+      <h2>Flashcards de revisão</h2>
+    </div>
+    <div class="conta-topo-acoes">
+      <span class="conta-badge-limite" id="fc-resumo-contagem">
+        <strong id="fc-pendentes-num">{{ flashcards_pendentes|length }}</strong> para revisar hoje ·
+        <span id="fc-ativos-num">{{ totais.flashcards }}</span>{% if direitos.limite_flashcards_ativos %} de {{ direitos.limite_flashcards_ativos }}{% endif %} salvos
+      </span>
+      {% if direitos.pode_exportar_anki %}
+      <a href="{{ url_for('api_conta_exportar_anki') }}" class="btn-titulo-anterior">Exportar Anki (.csv) ↓</a>
+      {% else %}
+      <a href="{{ url_for('pagina_planos') }}" class="btn-acao-discreta">Exportar Anki (Pro) →</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if flashcards_ui %}
+  {% set tem_pendentes = flashcards_pendentes|length > 0 %}
+  <div class="fc-barra-modos">
+    <div class="fc-modos" role="group" aria-label="Modo de visualização dos flashcards">
+      <button type="button" class="fc-modo-btn" id="fc-btn-modo-sessao" data-fc-modo="sessao" aria-pressed="{{ 'true' if tem_pendentes else 'false' }}">
+        Fila de hoje <span class="conta-aba-num" id="fc-tab-pendentes-num">{{ flashcards_pendentes|length }}</span>
+      </button>
+      <button type="button" class="fc-modo-btn" id="fc-btn-modo-acervo" data-fc-modo="acervo" aria-pressed="{{ 'false' if tem_pendentes else 'true' }}">
+        Todos os cartões <span class="conta-aba-num" id="fc-tab-todos-num">{{ flashcards_ui|length }}</span>
+      </button>
+    </div>
+    <p class="fc-status-linha" id="fc-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="fc-sessao" id="fc-sessao"{% if not tem_pendentes %} hidden{% endif %}>
+    {% if tem_pendentes %}
+    <div class="fc-progresso-topo" id="fc-progresso-wrap">
+      <div class="fc-progresso-texto">
+        <span id="fc-progresso-rotulo">Cartão 1 de {{ flashcards_pendentes|length }} para hoje</span>
+        <span class="fc-atalhos-dica">Atalhos: Espaço revela · 1 a 4 avaliam</span>
+      </div>
+      <progress class="leitor-progresso-nativa" id="fc-progresso" value="0" max="{{ flashcards_pendentes|length }}">0%</progress>
+    </div>
+
+    <div class="fc-palco" id="fc-palco">
+      {% for fc in flashcards_ui if fc.pendente %}
+      <article class="fc-cartao-ativo" data-fc-sessao-card="{{ fc.id }}" data-fc-idx="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
+        <header class="fc-cartao-cabeca">
+          <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fc.dispositivo_slug) }}{% if fc.julgado_id %}?julgado={{ fc.julgado_id }}{% endif %}" class="fc-origem-link">
+            {{ fc.dispositivo_rotulo }} ↗
+          </a>
+          <div class="fc-badges">
+            <span class="fc-badge-tipo">{{ fc.tipo_rotulo }}</span>
+            <span class="fc-badge-status" data-estado="{{ fc.estado_chave }}">{{ fc.status_rotulo }}</span>
+          </div>
+        </header>
+
+        <div class="fc-frente-palco">
+          <p class="fc-frente-texto">
+            {%- for parte in fc.frente_partes -%}
+              {%- if parte.oculto -%}<span class="fc-cloze-lacuna" aria-label="termo oculto">···</span>{%- else -%}{{ parte.texto }}{%- endif -%}
+            {%- endfor -%}
+          </p>
+        </div>
+
+        <div class="fc-revelar-acao">
+          <button type="button" class="btn-proximo-titulo fc-btn-revelar" data-mostrar-verso="{{ fc.id }}">Mostrar resposta</button>
+        </div>
+
+        <div class="fc-resposta-bloco" data-fc-verso="{{ fc.id }}" hidden>
+          {% if fc.tem_cloze %}
+          <p class="fc-cloze-completo">
+            {%- for parte in fc.frente_partes -%}
+              {%- if parte.oculto -%}<mark class="fc-cloze-revelado">{{ parte.texto }}</mark>{%- else -%}{{ parte.texto }}{%- endif -%}
+            {%- endfor -%}
+          </p>
+          {% endif %}
+          <div class="fc-verso-bloco">
+            <p class="fc-verso-rotulo">Resposta e fundamento</p>
+            <p class="fc-verso-texto">{{ fc.verso }}</p>
+          </div>
+          <div class="fc-avaliacao">
+            <p class="fc-avaliacao-pergunta">Como foi lembrar disto?</p>
+            <div class="fc-avaliacao-grade" role="group" aria-label="Avaliar facilidade de lembrança">
+              <button type="button" class="fc-btn-nota" data-revisar-fc="{{ fc.id }}" data-qualidade="errei">
+                <strong>Errei</strong>
+                <span>Rever amanhã · 1</span>
+              </button>
+              <button type="button" class="fc-btn-nota" data-revisar-fc="{{ fc.id }}" data-qualidade="dificil">
+                <strong>Difícil</strong>
+                <span>Voltar logo · 2</span>
+              </button>
+              <button type="button" class="fc-btn-nota fc-btn-nota-bom" data-revisar-fc="{{ fc.id }}" data-qualidade="bom">
+                <strong>Bom</strong>
+                <span>No ritmo · 3</span>
+              </button>
+              <button type="button" class="fc-btn-nota" data-revisar-fc="{{ fc.id }}" data-qualidade="facil">
+                <strong>Fácil</strong>
+                <span>Espaçar mais · 4</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="fc-concluida" id="fc-sessao-concluida"{% if tem_pendentes %} hidden{% endif %}>
+      <p class="leitor-kicker">Revisão em dia</p>
+      <h3>{% if tem_pendentes %}Sessão de hoje concluída{% else %}Nenhum cartão vencido hoje{% endif %}</h3>
+      <p>Seus cartões voltam automaticamente na data certa para reforçar a memória de longo prazo.</p>
+      <div class="fc-vazio-acoes">
+        <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Continuar na CF/88 →</a>
+        <button type="button" class="btn-titulo-anterior" data-fc-ir-acervo>Ver todos os cartões</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fc-acervo" id="fc-acervo"{% if tem_pendentes %} hidden{% endif %}>
+    <div class="fc-acervo-filtros">
+      <label class="sr-only" for="fc-busca">Buscar nos seus flashcards</label>
+      <input type="search" id="fc-busca" placeholder="Filtrar por artigo, súmula ou palavra-chave…" autocomplete="off">
+    </div>
+    <ul class="conta-lista-cards fc-lista-acervo" id="lista-flashcards">
+      {% for fc in flashcards_ui %}
+      <li class="conta-item-card coluna conta-fc-card" data-card-id="{{ fc.id }}" data-busca="{{ fc.busca }}">
+        <div class="conta-item-cabecalho">
+          <div>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=fc.dispositivo_slug) }}{% if fc.julgado_id %}?julgado={{ fc.julgado_id }}{% endif %}" class="conta-item-titulo">
+              {{ fc.dispositivo_rotulo }}
+            </a>
+            <p class="conta-item-meta">
+              <span class="fc-badge-tipo">{{ fc.tipo_rotulo }}</span>
+              <span class="fc-badge-status" data-estado="{{ fc.estado_chave }}">{{ fc.status_rotulo }}</span>
+            </p>
+          </div>
+          <button type="button" class="btn-acao-discreta" data-remover-flashcard="{{ fc.id }}">Excluir</button>
+        </div>
+        <p class="conta-fc-frente">
+          {%- for parte in fc.frente_partes -%}
+            {%- if parte.oculto -%}<span class="fc-cloze-lacuna" aria-label="termo oculto">···</span>{%- else -%}{{ parte.texto }}{%- endif -%}
+          {%- endfor -%}
+        </p>
+        <details class="fc-acervo-verso">
+          <summary>Ver resposta</summary>
+          {% if fc.tem_cloze %}
+          <p class="fc-cloze-completo">
+            {%- for parte in fc.frente_partes -%}
+              {%- if parte.oculto -%}<mark class="fc-cloze-revelado">{{ parte.texto }}</mark>{%- else -%}{{ parte.texto }}{%- endif -%}
+            {%- endfor -%}
+          </p>
+          {% endif %}
+          <p class="conta-fc-verso">{{ fc.verso }}</p>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="conta-vazio" id="fc-busca-vazio" hidden>Nenhum cartão encontrado com esse filtro.</p>
+  </div>
+  {% else %}
+  <div class="fc-vazio">
+    <h3>Seus cartões nascem direto do seu estudo</h3>
+    <p>Em vez de copiar matéria de fora, os flashcards daqui puxam seus grifos, os precedentes do STF e as questões que você errou.</p>
+    <ol class="fc-vazio-passos">
+      <li><strong>No leitor da CF/88:</strong> abra a mesa de um artigo, expanda um julgado e clique em <em>Gerar flashcards</em>.</li>
+      <li><strong>No Caderno de Erros:</strong> converta qualquer questão errada em cartão clicando em <em>Transformar em flashcard</em>.</li>
+    </ol>
+    <div class="fc-vazio-acoes">
+      <a href="{{ url_for('ver_titulo', slug='titulo-1') }}" class="btn-proximo-titulo">Abrir leitor da CF/88 →</a>
+      <a href="{{ url_for('pagina_conta_erros') }}" class="btn-titulo-anterior">Ir ao Caderno de Erros</a>
+    </div>
+  </div>
+  {% endif %}
+</section>
