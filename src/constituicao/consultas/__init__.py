@@ -36,6 +36,7 @@ from .estrutura import (
     obter_titulo,
     slugs_do_artigo,
 )
+from .historicos import fios_do_dispositivo, listar_historicos
 from .relacoes import (
     listar_novidades_por_dispositivos,
     obter_previa_dispositivo,
@@ -74,9 +75,11 @@ __all__ = [
     '_situacoes_precedente',
     'buscar_global',
     'extrair_tese',
+    'fios_do_dispositivo',
     'ids_do_artigo',
     'listar_atualizacoes_editoriais',
     'listar_dispositivos_destaque',
+    'listar_historicos',
     'listar_novidades_por_dispositivos',
     'listar_secoes',
     'listar_slugs_para_sitemap',

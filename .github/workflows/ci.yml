@@ -48,6 +48,7 @@ jobs:
           uv run --locked --with playwright python -X utf8 tests/validar_trilhas.py
           uv run --locked --with playwright python -X utf8 tests/validar_cronograma.py
           uv run --locked --with playwright python -X utf8 tests/validar_essenciais.py
+          uv run --locked --with playwright python -X utf8 tests/validar_historicos.py
           uv run --locked --with playwright python -X utf8 tests/validar_lacunas.py
           uv run --locked --with playwright python -X utf8 tests/validar_simulado.py
           uv run --locked --with playwright python -X utf8 tests/validar_redacoes.py

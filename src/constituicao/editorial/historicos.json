@@ -1,0 +1,1106 @@
+{
+  "responsavel": "Equipe editorial do Constituição e o Supremo",
+  "proposto_em": "2026-12-26",
+  "aprovado_em": null,
+  "conferido_em": "2026-12-26",
+  "materias": {
+    "direitos": "Direitos fundamentais",
+    "estado": "Estado e democracia",
+    "ambiente": "Meio ambiente",
+    "penal": "Penal e processo penal",
+    "tecnologia": "Tecnologia e dados"
+  },
+  "fios": {
+    "indigenas": {
+      "rotulo": "Povos indígenas",
+      "resumo": "Da proteção do grupo contra o genocídio ao direito à terra tradicional. O marco temporal, rejeitado em 2023, voltou por lei e foi afastado de novo em 2025."
+    },
+    "igualdade-racial": {
+      "rotulo": "Igualdade racial",
+      "resumo": "Do racismo como crime à ação afirmativa e, depois, à abordagem policial e ao reconhecimento do racismo estrutural."
+    },
+    "mulheres": {
+      "rotulo": "Proteção da mulher",
+      "resumo": "Da validade da Lei Maria da Penha ao fim da legítima defesa da honra e à proteção da vítima no processo."
+    },
+    "familias": {
+      "rotulo": "Famílias e parentalidade",
+      "resumo": "Do reconhecimento da união homoafetiva à filiação múltipla e à aproximação das licenças parentais."
+    },
+    "expressao": {
+      "rotulo": "Expressão e internet",
+      "resumo": "Do discurso de ódio e da queda da Lei de Imprensa à responsabilidade das plataformas digitais."
+    },
+    "democracia": {
+      "rotulo": "Defesa da democracia",
+      "resumo": "Da Lei da Anistia ao papel das Forças Armadas e ao julgamento da tentativa de golpe."
+    },
+    "eleicoes": {
+      "rotulo": "Partidos e eleições",
+      "resumo": "Fidelidade partidária, Ficha Limpa e financiamento de campanha."
+    },
+    "foro": {
+      "rotulo": "Foro e mandato",
+      "resumo": "Do julgamento do mensalão à restrição do foro em 2018 e à sua ampliação em 2025."
+    },
+    "omissao": {
+      "rotulo": "Omissão do poder público",
+      "resumo": "Da mera declaração de mora à solução concreta fixada pelo Tribunal."
+    },
+    "estruturais": {
+      "rotulo": "Processos estruturais",
+      "resumo": "Decisões que exigem planos, metas e acompanhamento."
+    },
+    "ambiente": {
+      "rotulo": "Meio ambiente e clima",
+      "resumo": "Do direito de terceira dimensão ao dever de agir diante da crise climática."
+    }
+  },
+  "casos": [
+    {
+      "id": "adi-939",
+      "caso": "ADI 939",
+      "tema": "Emenda constitucional inconstitucional (IPMF)",
+      "data": "1993-12-15",
+      "relatoria": "Sydney Sanches",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "A EC 3/1993 não podia afastar a anterioridade tributária nem a imunidade recíproca.",
+      "motivo": "Submete emenda às cláusulas pétreas e reconhece garantia individual fora do art. 5º.",
+      "dispositivo": "art-150-al-b",
+      "julgado": "adi-939"
+    },
+    {
+      "id": "ms-22164",
+      "caso": "MS 22.164",
+      "tema": "Pantanal e direito de terceira dimensão",
+      "data": "1995-10-30",
+      "relatoria": "Celso de Mello",
+      "materia": "ambiente",
+      "fios": [
+        "ambiente"
+      ],
+      "decisao": "A proteção do Pantanal não impede, em tese, desapropriação para reforma agrária; o meio ambiente é direito de titularidade coletiva.",
+      "motivo": "Matriz da leitura do art. 225 como direito fundamental de solidariedade.",
+      "dispositivo": "art-225",
+      "julgado": "ms-22164"
+    },
+    {
+      "id": "adi-815",
+      "caso": "ADI 815",
+      "tema": "Normas constitucionais originárias",
+      "data": "1996-03-28",
+      "relatoria": "Moreira Alves",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "Não há hierarquia entre normas originárias nem controle de constitucionalidade sobre elas.",
+      "motivo": "Fecha a porta à tese das normas constitucionais inconstitucionais e delimita o próprio controle exercido pelo STF.",
+      "dispositivo": "art-60-par-4",
+      "julgado": "adi-815"
+    },
+    {
+      "id": "ms-23452",
+      "caso": "MS 23.452",
+      "tema": "Poderes e limites das CPIs",
+      "data": "1999-09-16",
+      "relatoria": "Celso de Mello",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "CPI pode quebrar sigilos bancário, fiscal e telefônico por ato motivado, sujeito a controle judicial.",
+      "motivo": "Fixou o regime das CPIs e a relatividade dos direitos fundamentais.",
+      "dispositivo": "art-5-inc-x",
+      "julgado": "ms-23452"
+    },
+    {
+      "id": "re-197917",
+      "caso": "RE 197.917",
+      "tema": "Número de vereadores (Mira Estrela)",
+      "data": "2002-06-06",
+      "relatoria": "Maurício Corrêa",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "O número de vereadores deve guardar proporção com a população do município.",
+      "motivo": "Referência de modulação de efeitos em controle difuso.",
+      "dispositivo": "art-18",
+      "julgado": "re-197917"
+    },
+    {
+      "id": "hc-82424",
+      "caso": "HC 82.424",
+      "tema": "Caso Ellwanger",
+      "data": "2003-09-17",
+      "relatoria": "Maurício Corrêa (redação do acórdão)",
+      "materia": "direitos",
+      "fios": [
+        "igualdade-racial",
+        "expressao"
+      ],
+      "decisao": "Publicar obra antissemita é racismo, crime imprescritível; a liberdade de expressão não o protege.",
+      "motivo": "Fixa o conceito constitucional de racismo como construção social, sem depender de raça em sentido biológico.",
+      "dispositivo": "art-5-inc-xlii",
+      "julgado": "hc-82424"
+    },
+    {
+      "id": "adi-3367",
+      "caso": "ADI 3.367",
+      "tema": "Criação do CNJ",
+      "data": "2005-04-13",
+      "relatoria": "Cezar Peluso",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "O CNJ é órgão do Judiciário e não viola a separação dos poderes nem o pacto federativo.",
+      "motivo": "Consolida o controle administrativo e disciplinar do Judiciário por órgão de composição mista.",
+      "dispositivo": "art-103-b",
+      "julgado": "adi-3367",
+      "depois": {
+        "nota": "A Primeira Turma entendeu não recepcionada, após a EC 103/2019, a aposentadoria compulsória como pena disciplinar de magistrado (AO 2.870 AgR-AgR, rel. Flávio Dino, 2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "re-351487",
+      "caso": "RE 351.487",
+      "tema": "Massacre de Haximu",
+      "data": "2006-08-03",
+      "relatoria": "Cezar Peluso",
+      "materia": "direitos",
+      "fios": [
+        "indigenas"
+      ],
+      "decisao": "O genocídio tutela a existência do grupo, bem distinto da vida individual; sem conexão com crime doloso contra a vida, julga o juiz federal singular.",
+      "motivo": "Reconhece o genocídio de um povo indígena e define seu bem jurídico.",
+      "dispositivo": "art-5-al-d",
+      "julgado": "re-351487"
+    },
+    {
+      "id": "ms-26603",
+      "caso": "MS 26.603",
+      "tema": "Infidelidade partidária",
+      "data": "2007-10-04",
+      "relatoria": "Celso de Mello",
+      "materia": "estado",
+      "fios": [
+        "eleicoes"
+      ],
+      "decisao": "O mandato proporcional pertence ao partido; a troca sem justa causa leva à perda.",
+      "motivo": "Abandona a orientação anterior e muda a relação entre partido, mandato e eleitor.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=2513846",
+      "depois": {
+        "nota": "É constitucional excluir a criação de partido novo das hipóteses de justa causa (ADI 5.398, red. Alexandre de Moraes, 9/3/2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "mi-670",
+      "caso": "MI 670",
+      "tema": "Greve do servidor público",
+      "data": "2007-10-25",
+      "relatoria": "Gilmar Mendes (redação do acórdão)",
+      "materia": "estado",
+      "fios": [
+        "omissao"
+      ],
+      "decisao": "Aplicou ao servidor, no que couber, a Lei 7.783/1989 até a edição da lei específica.",
+      "motivo": "Dá efeito concreto ao mandado de injunção, até então limitado a declarar a mora.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=2018921"
+    },
+    {
+      "id": "adi-3510",
+      "caso": "ADI 3.510",
+      "tema": "Células-tronco embrionárias",
+      "data": "2008-05-29",
+      "relatoria": "Ayres Britto",
+      "materia": "direitos",
+      "fios": [],
+      "decisao": "A pesquisa autorizada pela Lei de Biossegurança não viola o direito à vida nem a dignidade.",
+      "motivo": "Enfrenta o início da proteção jurídica da vida e a liberdade de pesquisa, após audiência pública inédita no Tribunal.",
+      "dispositivo": "art-1-inc-iii",
+      "julgado": "adi-3510"
+    },
+    {
+      "id": "adc-12",
+      "caso": "ADC 12",
+      "tema": "Vedação ao nepotismo",
+      "data": "2008-08-20",
+      "relatoria": "Ayres Britto",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "A proibição decorre diretamente do art. 37 da Constituição; validou a Resolução 7 do CNJ.",
+      "motivo": "Extrai dos princípios do art. 37 uma proibição direta, sem lei formal, base da Súmula Vinculante 13.",
+      "dispositivo": "art-37",
+      "julgado": "adc-12"
+    },
+    {
+      "id": "re-466343",
+      "caso": "RE 466.343",
+      "tema": "Prisão do depositário infiel",
+      "data": "2008-12-03",
+      "relatoria": "Cezar Peluso",
+      "materia": "direitos",
+      "fios": [],
+      "decisao": "É ilícita a prisão civil do depositário infiel; prevaleceu a supralegalidade dos tratados de direitos humanos.",
+      "motivo": "Muda a posição dos tratados de direitos humanos na ordem interna e leva à Súmula Vinculante 25.",
+      "dispositivo": "art-5-inc-lxvii",
+      "julgado": "re-466343"
+    },
+    {
+      "id": "pet-3388",
+      "caso": "Pet 3.388",
+      "tema": "Raposa Serra do Sol",
+      "data": "2009-03-19",
+      "relatoria": "Ayres Britto",
+      "materia": "direitos",
+      "fios": [
+        "indigenas"
+      ],
+      "decisao": "Validou a demarcação contínua e fixou salvaguardas institucionais.",
+      "motivo": "Define o regime constitucional das terras indígenas e abre o debate sobre o marco temporal.",
+      "dispositivo": "art-225",
+      "julgado": "pet-3388",
+      "depois": {
+        "nota": "Os embargos de 2013 negaram efeito vinculante às salvaguardas; o marco temporal foi rejeitado no RE 1.017.365 (2023).",
+        "fonte": "/cf/art-231?julgado=pet-3388-ed"
+      }
+    },
+    {
+      "id": "adpf-130",
+      "caso": "ADPF 130",
+      "tema": "Lei de Imprensa",
+      "data": "2009-04-30",
+      "relatoria": "Ayres Britto",
+      "materia": "direitos",
+      "fios": [
+        "expressao"
+      ],
+      "decisao": "A Lei 5.250/1967 não foi recepcionada em bloco pela Constituição.",
+      "motivo": "Encerra a lei de imprensa da ditadura e torna a vedação de censura o centro da matéria.",
+      "dispositivo": "art-5-inc-iv",
+      "julgado": "adpf-130",
+      "depois": {
+        "nota": "Assédio judicial a jornalistas e exigência de dolo ou culpa grave (ADIs 6.792 e 7.055, 22/5/2024); responsabilidade por entrevista (RE 1.075.412 ED, Tema 995, 20/3/2025).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2024"
+      }
+    },
+    {
+      "id": "re-511961",
+      "caso": "RE 511.961",
+      "tema": "Diploma de jornalista",
+      "data": "2009-06-17",
+      "relatoria": "Gilmar Mendes",
+      "materia": "direitos",
+      "fios": [
+        "expressao"
+      ],
+      "decisao": "Exigir diploma restringe de forma ilegítima a liberdade de profissão e de expressão.",
+      "motivo": "Traça o limite da lei ao regular profissões ligadas à expressão e à informação.",
+      "dispositivo": "art-220",
+      "julgado": "re-511961"
+    },
+    {
+      "id": "adpf-153",
+      "caso": "ADPF 153",
+      "tema": "Lei da Anistia",
+      "data": "2010-04-29",
+      "relatoria": "Eros Grau",
+      "materia": "estado",
+      "fios": [
+        "democracia"
+      ],
+      "decisao": "Julgou improcedente o pedido de revisão da Lei 6.683/1979.",
+      "motivo": "Define o tratamento jurídico dos crimes da ditadura e segue em choque com decisões da Corte Interamericana.",
+      "dispositivo": "art-5-inc-xliii",
+      "julgado": "adpf-153",
+      "depois": {
+        "nota": "Em aberto: o Tema 1.369 (ARE 1.501.674) discute a anistia em crimes permanentes. Só o relator, Flávio Dino, votou; o caso aguarda sessão presencial.",
+        "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=6967684"
+      }
+    },
+    {
+      "id": "re-633703",
+      "caso": "RE 633.703",
+      "tema": "Ficha Limpa e anterioridade eleitoral",
+      "data": "2011-03-23",
+      "relatoria": "Gilmar Mendes",
+      "materia": "estado",
+      "fios": [
+        "eleicoes"
+      ],
+      "decisao": "A LC 135/2010 não se aplicou às eleições de 2010, por força do art. 16.",
+      "motivo": "Afirma a anterioridade eleitoral como garantia, mesmo contra lei de forte apelo popular.",
+      "dispositivo": "art-16",
+      "julgado": "re-633703"
+    },
+    {
+      "id": "adi-4277-e-adpf-132",
+      "caso": "ADI 4.277 e ADPF 132",
+      "tema": "União homoafetiva",
+      "data": "2011-05-05",
+      "relatoria": "Ayres Britto",
+      "materia": "direitos",
+      "fios": [
+        "familias"
+      ],
+      "decisao": "Reconheceu a união entre pessoas do mesmo sexo como entidade familiar.",
+      "motivo": "Amplia o conceito constitucional de família por interpretação conforme, sem mudança de texto.",
+      "dispositivo": "art-226-par-3",
+      "julgado": "adi-4277-e-adpf-132"
+    },
+    {
+      "id": "adi-1856",
+      "caso": "ADI 1.856",
+      "tema": "Brigas de galo",
+      "data": "2011-05-26",
+      "relatoria": "Celso de Mello",
+      "materia": "ambiente",
+      "fios": [
+        "ambiente"
+      ],
+      "decisao": "Lei que autoriza a prática submete animais a crueldade e viola o art. 225, § 1º, VII.",
+      "motivo": "Afirma que a manifestação cultural não afasta a vedação de crueldade contra animais.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=1718892",
+      "depois": {
+        "nota": "Na vaquejada, depois da EC 96/2017, o STF validou a emenda (ADI 5.728, 14/3/2025) e as leis federais (ADI 5.772, 5/3/2026), com exigência de bem-estar animal.",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "adc-19",
+      "caso": "ADC 19",
+      "tema": "Lei Maria da Penha",
+      "data": "2012-02-09",
+      "relatoria": "Marco Aurélio",
+      "materia": "direitos",
+      "fios": [
+        "mulheres"
+      ],
+      "decisao": "O tratamento diferenciado realiza a igualdade material e o art. 226, § 8º.",
+      "motivo": "Valida a política de proteção à mulher e a leitura material da igualdade.",
+      "dispositivo": "art-5-inc-i",
+      "julgado": "adc-19",
+      "depois": {
+        "nota": "Alcance ampliado a casais homoafetivos masculinos, travestis e mulheres trans (MI 7.452, 2025) e à violência de gênero fora do lar (ARE 1.537.713, 2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "adcs-29-e-30-e-adi-4578",
+      "caso": "ADCs 29 e 30 e ADI 4.578",
+      "tema": "Lei da Ficha Limpa",
+      "data": "2012-02-16",
+      "relatoria": "Luiz Fux",
+      "materia": "estado",
+      "fios": [
+        "eleicoes"
+      ],
+      "decisao": "Inelegibilidade não é pena; pode decorrer de condenação colegiada e alcançar fatos anteriores.",
+      "motivo": "Muda as condições de elegibilidade no país e separa inelegibilidade de sanção penal.",
+      "dispositivo": "art-5-inc-lvii",
+      "julgado": "adc-29-adc-30-e-adi-4578",
+      "depois": {
+        "nota": "Reafirmada a incidência sobre fatos anteriores nos crimes contra a vida e a dignidade sexual (ADI 7.770, 14/9/2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "adpf-54",
+      "caso": "ADPF 54",
+      "tema": "Gestação de feto anencéfalo",
+      "data": "2012-04-12",
+      "relatoria": "Marco Aurélio",
+      "materia": "direitos",
+      "fios": [],
+      "decisao": "A interrupção da gravidez de feto anencéfalo não configura aborto criminoso.",
+      "motivo": "Decide sobre autonomia, saúde e dignidade da mulher em tema de forte desacordo moral.",
+      "dispositivo": "art-19-inc-i",
+      "julgado": "adpf-54"
+    },
+    {
+      "id": "adpf-186",
+      "caso": "ADPF 186",
+      "tema": "Cotas em universidades",
+      "data": "2012-04-26",
+      "relatoria": "Ricardo Lewandowski",
+      "materia": "direitos",
+      "fios": [
+        "igualdade-racial"
+      ],
+      "decisao": "Validou a reserva de vagas étnico-racial como instrumento de igualdade material.",
+      "motivo": "Dá base constitucional às ações afirmativas por unanimidade.",
+      "dispositivo": "art-208-inc-v",
+      "julgado": "adpf-186",
+      "depois": {
+        "nota": "Lei estadual não pode proibir cotas: caiu a lei de Santa Catarina (ADIs 7.925 a 7.930, 17/4/2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "ap-470",
+      "caso": "AP 470",
+      "tema": "Mensalão",
+      "data": "2012-12-17",
+      "relatoria": "Joaquim Barbosa",
+      "materia": "penal",
+      "fios": [
+        "foro"
+      ],
+      "decisao": "Condenou agentes políticos em ação penal originária de grande porte.",
+      "motivo": "Marca a responsabilização penal da cúpula política e o modelo de julgamento originário no Plenário.",
+      "dispositivo": "art-2",
+      "julgado": "ap-470"
+    },
+    {
+      "id": "rcl-4335",
+      "caso": "Rcl 4.335",
+      "tema": "Crimes hediondos e eficácia do controle difuso",
+      "data": "2014-03-20",
+      "relatoria": "Gilmar Mendes",
+      "materia": "penal",
+      "fios": [],
+      "decisao": "Acolheu a reclamação com apoio na SV 26, sem maioria para a mutação do art. 52, X.",
+      "motivo": "Expõe a aproximação entre controle difuso e concentrado e a disputa sobre o papel do Senado.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=2381551"
+    },
+    {
+      "id": "adi-4815",
+      "caso": "ADI 4.815",
+      "tema": "Biografias não autorizadas",
+      "data": "2015-06-10",
+      "relatoria": "Cármen Lúcia",
+      "materia": "direitos",
+      "fios": [
+        "expressao"
+      ],
+      "decisao": "Dispensou autorização prévia do biografado; eventual abuso se resolve depois, por reparação.",
+      "motivo": "Afasta a censura privada e resolve a colisão entre expressão e intimidade.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=4271057"
+    },
+    {
+      "id": "adi-4650",
+      "caso": "ADI 4.650",
+      "tema": "Doação eleitoral de empresas",
+      "data": "2015-09-17",
+      "relatoria": "Luiz Fux",
+      "materia": "estado",
+      "fios": [
+        "eleicoes"
+      ],
+      "decisao": "Pessoa jurídica não pode financiar campanha.",
+      "motivo": "Altera o financiamento da política brasileira a partir da igualdade entre candidatos.",
+      "dispositivo": "art-17",
+      "julgado": "adi-4650"
+    },
+    {
+      "id": "adpf-378-mc",
+      "caso": "ADPF 378 MC",
+      "tema": "Rito do impeachment de Dilma Rousseff",
+      "data": "2015-12-17",
+      "relatoria": "Roberto Barroso (redação do acórdão)",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "O Senado decide se instaura o processo; vedou chapa avulsa e voto secreto na comissão especial.",
+      "motivo": "Fixa o rito do impeachment presidencial e reparte as funções da Câmara e do Senado.",
+      "dispositivo": "art-51-inc-i",
+      "julgado": "adpf-378-mc",
+      "data_na_base": "2015-12-16"
+    },
+    {
+      "id": "re-778889",
+      "caso": "RE 778.889",
+      "tema": "Licença da mãe adotante",
+      "data": "2016-03-10",
+      "relatoria": "Roberto Barroso",
+      "materia": "direitos",
+      "fios": [
+        "familias"
+      ],
+      "decisao": "O prazo da adotante não pode ser inferior ao da gestante nem variar com a idade da criança (Tema 782).",
+      "motivo": "Afirma a igualdade entre filhos e dá origem à linha sobre licenças parentais.",
+      "dispositivo": "art-7-inc-xviii",
+      "julgado": "re-778889",
+      "depois": {
+        "nota": "Regime unificado para todas as mães, qualquer que seja o vínculo profissional (ADI 7.495, 23/9/2026).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2026"
+      }
+    },
+    {
+      "id": "re-898060",
+      "caso": "RE 898.060",
+      "tema": "Multiparentalidade",
+      "data": "2016-09-21",
+      "relatoria": "Luiz Fux",
+      "materia": "direitos",
+      "fios": [
+        "familias"
+      ],
+      "decisao": "A paternidade socioafetiva não impede o vínculo biológico concomitante (Tema 622).",
+      "motivo": "Rompe a exclusividade do vínculo biológico e põe o afeto entre as fontes da filiação.",
+      "dispositivo": "art-226-par-7",
+      "julgado": "re-898060"
+    },
+    {
+      "id": "re-878694",
+      "caso": "RE 878.694",
+      "tema": "Sucessão do companheiro",
+      "data": "2017-05-10",
+      "relatoria": "Roberto Barroso",
+      "materia": "direitos",
+      "fios": [
+        "familias"
+      ],
+      "decisao": "É inconstitucional distinguir cônjuge e companheiro para fins sucessórios (Tema 809).",
+      "motivo": "Equipara as famílias na sucessão e afasta o art. 1.790 do Código Civil.",
+      "dispositivo": "art-226-par-3",
+      "julgado": "re-878694"
+    },
+    {
+      "id": "adc-41",
+      "caso": "ADC 41",
+      "tema": "Cotas em concursos públicos",
+      "data": "2017-06-08",
+      "relatoria": "Roberto Barroso",
+      "materia": "direitos",
+      "fios": [
+        "igualdade-racial"
+      ],
+      "decisao": "Validou a reserva de 20% da Lei 12.990/2014 e a heteroidentificação com respeito à dignidade.",
+      "motivo": "Estende a ação afirmativa ao serviço público e admite o controle da autodeclaração.",
+      "dispositivo": "art-5",
+      "julgado": "adc-41",
+      "depois": {
+        "nota": "A Lei 15.142/2025 revogou a Lei 12.990/2014 e elevou a reserva federal a 30%, com indígenas e quilombolas.",
+        "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15142.htm"
+      }
+    },
+    {
+      "id": "adi-5526",
+      "caso": "ADI 5.526",
+      "tema": "Medidas cautelares contra parlamentar",
+      "data": "2017-10-11",
+      "relatoria": "Alexandre de Moraes (redação do acórdão)",
+      "materia": "estado",
+      "fios": [
+        "foro"
+      ],
+      "decisao": "O STF pode impor cautelares; se afetarem o mandato, a Casa delibera sobre elas.",
+      "motivo": "Define o equilíbrio entre a jurisdição penal e a imunidade do art. 53.",
+      "dispositivo": "art-53-par-2",
+      "julgado": "adi-5526"
+    },
+    {
+      "id": "adi-4275",
+      "caso": "ADI 4.275",
+      "tema": "Nome e gênero de pessoa trans",
+      "data": "2018-03-01",
+      "relatoria": "Edson Fachin (redação do acórdão)",
+      "materia": "direitos",
+      "fios": [],
+      "decisao": "A alteração do registro civil independe de cirurgia, laudo ou decisão judicial.",
+      "motivo": "Reconhece a identidade de gênero autopercebida como direito da personalidade.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=2691371"
+    },
+    {
+      "id": "ap-937-qo",
+      "caso": "AP 937 QO",
+      "tema": "Restrição do foro por prerrogativa",
+      "data": "2018-05-03",
+      "relatoria": "Roberto Barroso",
+      "materia": "penal",
+      "fios": [
+        "foro"
+      ],
+      "decisao": "O foro alcança só crimes cometidos no cargo e em razão dele.",
+      "motivo": "Reduziu a competência penal originária do STF.",
+      "fonte": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=4776682",
+      "depois": {
+        "nota": "Em 2025 o STF passou a manter o foro mesmo depois da saída do cargo (HC 232.627, rel. Gilmar Mendes, 11/3/2025).",
+        "fonte": "https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=377332&ori=1"
+      }
+    },
+    {
+      "id": "ado-26",
+      "caso": "ADO 26",
+      "tema": "Homofobia e transfobia",
+      "data": "2019-06-13",
+      "relatoria": "Celso de Mello",
+      "materia": "direitos",
+      "fios": [
+        "omissao"
+      ],
+      "decisao": "Reconheceu a mora do Congresso e enquadrou as condutas na Lei do Racismo até haver lei.",
+      "motivo": "Supre omissão legislativa em matéria penal, uso debatido da ação direta por omissão.",
+      "dispositivo": "art-5-inc-xlii",
+      "julgado": "ado-26"
+    },
+    {
+      "id": "adcs-43-44-e-54",
+      "caso": "ADCs 43, 44 e 54",
+      "tema": "Execução da pena após o trânsito em julgado",
+      "data": "2019-11-07",
+      "relatoria": "Marco Aurélio",
+      "materia": "penal",
+      "fios": [],
+      "decisao": "Validou o art. 283 do CPP: a pena só se executa após o trânsito em julgado.",
+      "motivo": "Superou a orientação de 2016 e redefiniu a presunção de inocência.",
+      "dispositivo": "art-5-inc-lvii",
+      "julgado": "adc-43-adc-44-e-adc-54",
+      "depois": {
+        "nota": "O júri é exceção: a condenação admite execução imediata (RE 1.235.340, Tema 1.068, 12/9/2024).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2024"
+      }
+    },
+    {
+      "id": "adi-6341-mc-ref",
+      "caso": "ADI 6.341 MC-Ref",
+      "tema": "Competências na pandemia",
+      "data": "2020-04-15",
+      "relatoria": "Edson Fachin (redação do acórdão)",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "União, estados e municípios têm competência concorrente para medidas sanitárias.",
+      "motivo": "Define o federalismo cooperativo em meio à emergência sanitária.",
+      "dispositivo": "art-23-inc-ii",
+      "julgado": "adi-6341-mc-ref"
+    },
+    {
+      "id": "re-654833",
+      "caso": "RE 654.833",
+      "tema": "Dano ambiental imprescritível",
+      "data": "2020-04-20",
+      "relatoria": "Alexandre de Moraes",
+      "materia": "ambiente",
+      "fios": [
+        "ambiente"
+      ],
+      "decisao": "É imprescritível a pretensão de reparação civil de dano ambiental (Tema 999).",
+      "motivo": "Retira do tempo o poder de extinguir a reparação de dano ao meio ambiente.",
+      "dispositivo": "art-225-par-3",
+      "julgado": "re-654833",
+      "depois": {
+        "nota": "A imprescritibilidade alcança a execução da reparação fixada em condenação criminal (ARE 1.352.872, Tema 1.194, 31/3/2025).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2025"
+      }
+    },
+    {
+      "id": "adi-6387-mc-ref",
+      "caso": "ADI 6.387 MC-Ref",
+      "tema": "Proteção de dados pessoais",
+      "data": "2020-05-07",
+      "relatoria": "Rosa Weber",
+      "materia": "tecnologia",
+      "fios": [],
+      "decisao": "Suspendeu a MP que mandava operadoras entregarem dados de usuários ao IBGE.",
+      "motivo": "Afirmou a proteção de dados como direito fundamental antes da EC 115/2022.",
+      "dispositivo": "art-5-inc-xii",
+      "julgado": "adi-6387-mc-ref-adi-6388-mc-ref-adi-6389-mc-ref-adi-6390-mc-ref-e-adi-6393-mc-ref"
+    },
+    {
+      "id": "adpf-572",
+      "caso": "ADPF 572",
+      "tema": "Inquérito das fake news",
+      "data": "2020-06-18",
+      "relatoria": "Edson Fachin",
+      "materia": "estado",
+      "fios": [
+        "democracia"
+      ],
+      "decisao": "Validou, com condicionantes, a portaria que abriu o inquérito diante de ameaças ao Tribunal.",
+      "motivo": "Reconheceu a investigação aberta pelo próprio STF e abriu o ciclo da defesa da democracia.",
+      "dispositivo": "art-2",
+      "julgado": "adpf-572"
+    },
+    {
+      "id": "adpf-709-mc-ref",
+      "caso": "ADPF 709 MC-Ref",
+      "tema": "Povos indígenas na pandemia",
+      "data": "2020-08-05",
+      "relatoria": "Roberto Barroso",
+      "materia": "direitos",
+      "fios": [
+        "indigenas",
+        "estruturais"
+      ],
+      "decisao": "Determinou plano de enfrentamento e barreiras sanitárias para povos indígenas.",
+      "motivo": "Reconhece a legitimidade da articulação indígena para propor ação direta no STF.",
+      "dispositivo": "art-196",
+      "julgado": "adpf-709-mc-ref",
+      "depois": {
+        "nota": "Processo estrutural encerrado em 29/9/2025, com medidas de consolidação e desintrusões remanescentes na Pet 9.585.",
+        "fonte": "/cf/art-231?julgado=adpf-709"
+      }
+    },
+    {
+      "id": "adpf-635-mc",
+      "caso": "ADPF 635 MC",
+      "tema": "Letalidade policial no Rio de Janeiro",
+      "data": "2020-08-18",
+      "relatoria": "Edson Fachin",
+      "materia": "direitos",
+      "fios": [
+        "estruturais"
+      ],
+      "decisao": "Restringiu operações em comunidades e impôs medidas para reduzir mortes.",
+      "motivo": "Submete a política de segurança pública a controle constitucional contínuo.",
+      "dispositivo": "art-144-par-6",
+      "julgado": "adpf-635-mc",
+      "depois": {
+        "nota": "Mérito julgado em 3/4/2025: homologação parcial do plano do Estado, com complementações.",
+        "fonte": "/cf/art-144?julgado=adpf-635"
+      }
+    },
+    {
+      "id": "re-1010606",
+      "caso": "RE 1.010.606",
+      "tema": "Direito ao esquecimento",
+      "data": "2021-02-11",
+      "relatoria": "Dias Toffoli",
+      "materia": "tecnologia",
+      "fios": [
+        "expressao"
+      ],
+      "decisao": "É incompatível com a Constituição impedir, pelo decurso do tempo, a divulgação de fato verídico (Tema 786).",
+      "motivo": "Rejeitou a figura em abstrato e devolveu o controle de abusos ao caso concreto.",
+      "dispositivo": "art-5-inc-ix",
+      "julgado": "re-1010606"
+    },
+    {
+      "id": "adpf-708",
+      "caso": "ADPF 708",
+      "tema": "Fundo Clima",
+      "data": "2022-07-04",
+      "relatoria": "Roberto Barroso",
+      "materia": "ambiente",
+      "fios": [
+        "ambiente",
+        "omissao"
+      ],
+      "decisao": "O Executivo não pode deixar o fundo inoperante; proteger o clima é dever, não escolha política.",
+      "motivo": "Afirma que enfrentar a mudança do clima é dever constitucional e vincula o uso do orçamento.",
+      "dispositivo": "art-225",
+      "julgado": "adpf-708"
+    },
+    {
+      "id": "adpfs-850-851-854-e-1014",
+      "caso": "ADPFs 850, 851, 854 e 1.014",
+      "tema": "Orçamento secreto",
+      "data": "2022-12-19",
+      "relatoria": "Rosa Weber",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "Declarou inconstitucionais as emendas de relator usadas para incluir despesas sem transparência.",
+      "motivo": "Impõe transparência e rastreabilidade ao orçamento, em confronto direto com a prática do Congresso.",
+      "dispositivo": "art-166-par-2",
+      "julgado": "adpf-850-adpf-851-e-adpf-854",
+      "depois": {
+        "nota": "O controle se estendeu às emendas impositivas e “Pix” (ADI 7.697 MC-Ref, 19/8/2024; ADPF 854 Ref, 4/12/2024) e continuava em 2026.",
+        "fonte": "/cf/art-166-par-2?julgado=adpf-854-ref"
+      }
+    },
+    {
+      "id": "adc-51",
+      "caso": "ADC 51",
+      "tema": "Dados em provedor no exterior",
+      "data": "2023-02-23",
+      "relatoria": "Gilmar Mendes",
+      "materia": "tecnologia",
+      "fios": [],
+      "decisao": "A autoridade brasileira pode requisitar os dados diretamente, sem depender só de cooperação internacional.",
+      "motivo": "Afirma a jurisdição brasileira sobre dados guardados em outro país.",
+      "dispositivo": "art-4-inc-ix",
+      "julgado": "adc-51"
+    },
+    {
+      "id": "adpf-779",
+      "caso": "ADPF 779",
+      "tema": "Legítima defesa da honra",
+      "data": "2023-08-01",
+      "relatoria": "Dias Toffoli",
+      "materia": "direitos",
+      "fios": [
+        "mulheres"
+      ],
+      "decisao": "A tese é inconstitucional e não pode ser usada em nenhuma fase do processo nem no júri.",
+      "motivo": "Retira do júri uma tese usada por décadas para absolver autores de violência contra a mulher.",
+      "dispositivo": "art-5-inc-xxxviii",
+      "julgado": "adpf-779"
+    },
+    {
+      "id": "adis-6298-6299-6300-e-6305",
+      "caso": "ADIs 6.298, 6.299, 6.300 e 6.305",
+      "tema": "Juiz das garantias",
+      "data": "2023-08-24",
+      "relatoria": "Luiz Fux",
+      "materia": "penal",
+      "fios": [],
+      "decisao": "Validou o instituto, com ajustes, e fixou prazo para sua implantação.",
+      "motivo": "Mudou a estrutura da persecução penal; ficou fora da lista do STF, que exclui matéria penal.",
+      "dispositivo": "art-22-inc-i",
+      "julgado": "adi-6298-adi-6299-adi-6300-e-adi-6305"
+    },
+    {
+      "id": "re-1017365",
+      "caso": "RE 1.017.365",
+      "tema": "Marco temporal",
+      "data": "2023-09-27",
+      "relatoria": "Edson Fachin",
+      "materia": "direitos",
+      "fios": [
+        "indigenas"
+      ],
+      "decisao": "O direito à terra tradicional independe de ocupação em 5/10/1988 (Tema 1.031).",
+      "motivo": "Rejeita o marco temporal e define o regime de indenização e de demarcação.",
+      "dispositivo": "art-231",
+      "julgado": "re-1017365",
+      "depois": {
+        "nota": "O Congresso reagiu com a Lei 14.701/2023, e o STF afastou o marco também na lei (ADC 87 e ADIs 7.582, 7.583 e 7.586, 19/12/2025).",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2025"
+      }
+    },
+    {
+      "id": "adpf-347",
+      "caso": "ADPF 347",
+      "tema": "Sistema carcerário",
+      "data": "2023-10-04",
+      "relatoria": "Roberto Barroso (redação do acórdão)",
+      "materia": "direitos",
+      "fios": [
+        "estruturais"
+      ],
+      "decisao": "Reconheceu o estado de coisas inconstitucional e exigiu planos nacional e locais.",
+      "motivo": "Incorpora ao direito brasileiro a técnica do estado de coisas inconstitucional.",
+      "dispositivo": "art-5-inc-xlix",
+      "julgado": "adpf-347",
+      "depois": {
+        "nota": "Plano “Pena Justa” homologado com ressalvas em 18/12/2024.",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2024"
+      }
+    },
+    {
+      "id": "ado-20",
+      "caso": "ADO 20",
+      "tema": "Licença-paternidade",
+      "data": "2023-12-14",
+      "relatoria": "Edson Fachin (redação do acórdão)",
+      "materia": "direitos",
+      "fios": [
+        "familias",
+        "omissao"
+      ],
+      "decisao": "Declarou a mora do Congresso e fixou 18 meses para legislar.",
+      "motivo": "Leva o Congresso a regular um direito previsto desde 1988.",
+      "dispositivo": "art-7-inc-xix",
+      "julgado": "ado-20",
+      "depois": {
+        "nota": "Omissão suprida pela Lei 15.371/2026: 10 dias em 2027, 15 em 2028 e 20 a partir de 2029.",
+        "fonte": "https://www.camara.leg.br/noticias/1259716-lei-amplia-licenca-paternidade-para-20-dias-e-cria-salario-paternidade"
+      }
+    },
+    {
+      "id": "re-1211446",
+      "caso": "RE 1.211.446",
+      "tema": "Licença da mãe não gestante",
+      "data": "2024-03-13",
+      "relatoria": "Alexandre de Moraes",
+      "materia": "direitos",
+      "fios": [
+        "familias"
+      ],
+      "decisao": "A mãe não gestante em união homoafetiva tem licença; se a companheira já a usou, vale o prazo da licença-paternidade (Tema 1.072).",
+      "motivo": "Leva a dupla maternidade à proteção previdenciária e trabalhista.",
+      "dispositivo": "art-7-inc-xviii",
+      "julgado": "re-1211446"
+    },
+    {
+      "id": "adpf-760-e-ado-54",
+      "caso": "ADPF 760 e ADO 54",
+      "tema": "Desmatamento da Amazônia",
+      "data": "2024-03-14",
+      "relatoria": "André Mendonça (redação do acórdão)",
+      "materia": "ambiente",
+      "fios": [
+        "ambiente",
+        "estruturais"
+      ],
+      "decisao": "A omissão ou a insuficiência estatal na proteção do bioma é inconstitucional.",
+      "motivo": "Consolida a litigância climática estrutural iniciada na ADPF 708.",
+      "dispositivo": "art-225",
+      "julgado": "adpf-760-e-ado-54"
+    },
+    {
+      "id": "adi-6457",
+      "caso": "ADI 6.457",
+      "tema": "Forças Armadas não são poder moderador",
+      "data": "2024-04-09",
+      "relatoria": "Luiz Fux",
+      "materia": "estado",
+      "fios": [
+        "democracia"
+      ],
+      "decisao": "O art. 142 não autoriza as Forças Armadas a arbitrar conflitos entre os Poderes.",
+      "motivo": "Encerra a leitura intervencionista do art. 142.",
+      "dispositivo": "art-142",
+      "julgado": "adi-6457"
+    },
+    {
+      "id": "hc-208240",
+      "caso": "HC 208.240",
+      "tema": "Perfilamento racial",
+      "data": "2024-04-11",
+      "relatoria": "Edson Fachin",
+      "materia": "direitos",
+      "fios": [
+        "igualdade-racial"
+      ],
+      "decisao": "A busca pessoal sem mandado exige indícios objetivos e não pode se basear em raça ou aparência.",
+      "motivo": "Fixa parâmetro do Plenário contra a filtragem racial, de efeito imediato na atividade policial.",
+      "dispositivo": "art-5-inc-x",
+      "julgado": "hc-208240"
+    },
+    {
+      "id": "adpf-1107",
+      "caso": "ADPF 1.107",
+      "tema": "Desqualificação da vítima mulher",
+      "data": "2024-05-23",
+      "relatoria": "Cármen Lúcia",
+      "materia": "direitos",
+      "fios": [
+        "mulheres"
+      ],
+      "decisao": "É vedado explorar a vida sexual ou o modo de vida da vítima em crimes de violência contra a mulher.",
+      "motivo": "Completa a ADPF 779 e impõe perspectiva de gênero à prova.",
+      "dispositivo": "art-5-inc-i",
+      "julgado": "adpf-1107"
+    },
+    {
+      "id": "re-635659",
+      "caso": "RE 635.659",
+      "tema": "Porte de maconha para uso pessoal",
+      "data": "2024-06-26",
+      "relatoria": "Gilmar Mendes",
+      "materia": "penal",
+      "fios": [],
+      "decisao": "O porte para consumo não é infração penal; até 40 g presume-se usuário, de forma relativa (Tema 506).",
+      "motivo": "Retira do direito penal uma conduta tipificada em lei, com base na intimidade.",
+      "dispositivo": "art-5-inc-x",
+      "julgado": "re-635659"
+    },
+    {
+      "id": "re-566471-e-re-1366243",
+      "caso": "RE 566.471 e RE 1.366.243",
+      "tema": "Medicamentos não incorporados ao SUS",
+      "data": "2024-09-26",
+      "relatoria": "Roberto Barroso (redator, RE 566.471) e Gilmar Mendes (RE 1.366.243)",
+      "materia": "direitos",
+      "fios": [
+        "estruturais"
+      ],
+      "decisao": "A concessão judicial é excepcional e depende de requisitos cumulativos (Temas 6 e 1.234; SVs 60 e 61).",
+      "motivo": "Reordena a judicialização da saúde por acordo federativo homologado.",
+      "dispositivo": "art-196",
+      "julgado": "re-566471",
+      "depois": {
+        "nota": "O Tema 1.234 foi atualizado em 2026 para medicamentos oncológicos.",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2024"
+      }
+    },
+    {
+      "id": "adi-2135",
+      "caso": "ADI 2.135",
+      "tema": "Fim do regime jurídico único obrigatório",
+      "data": "2024-11-06",
+      "relatoria": "Gilmar Mendes (redação do acórdão)",
+      "materia": "estado",
+      "fios": [],
+      "decisao": "Validou a mudança do art. 39 pela EC 19/1998, suspensa desde 2007.",
+      "motivo": "Altera o regime de pessoal de toda a administração após 24 anos de processo.",
+      "dispositivo": "art-39",
+      "julgado": "adi-2135"
+    },
+    {
+      "id": "mi-7452",
+      "caso": "MI 7.452",
+      "tema": "Maria da Penha e casais homoafetivos",
+      "data": "2025-02-24",
+      "relatoria": "Alexandre de Moraes",
+      "materia": "direitos",
+      "fios": [
+        "mulheres",
+        "omissao"
+      ],
+      "decisao": "Aplicou a lei, por analogia, a casais homoafetivos masculinos, travestis e mulheres trans.",
+      "motivo": "Usa o mandado de injunção para estender proteção legal diante da omissão.",
+      "dispositivo": "art-226-par-8",
+      "julgado": "mi-7452"
+    },
+    {
+      "id": "re-1037396-e-re-1057258",
+      "caso": "RE 1.037.396 e RE 1.057.258",
+      "tema": "Responsabilidade das plataformas digitais",
+      "data": "2025-06-26",
+      "relatoria": "Dias Toffoli (RE 1.037.396) e Luiz Fux (RE 1.057.258)",
+      "materia": "tecnologia",
+      "fios": [
+        "expressao",
+        "democracia"
+      ],
+      "decisao": "O art. 19 do Marco Civil da Internet é parcialmente inconstitucional; ampliou-se a responsabilidade sem ordem judicial (Temas 987 e 533).",
+      "motivo": "Refaz o regime da responsabilidade na internet no país.",
+      "dispositivo": "art-220",
+      "julgado": "re-1037396",
+      "depois": {
+        "nota": "Embargos julgados em junho de 2026 ajustaram a tese: lista fechada de crimes graves e 60 dias para as medidas estruturais.",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2025"
+      }
+    },
+    {
+      "id": "ap-2668",
+      "caso": "AP 2.668",
+      "tema": "Tentativa de golpe de Estado",
+      "data": "2025-09-11",
+      "relatoria": "Alexandre de Moraes, Primeira Turma",
+      "materia": "penal",
+      "fios": [
+        "democracia",
+        "foro"
+      ],
+      "decisao": "Condenou o núcleo central; golpe e abolição violenta do Estado de Direito são crimes autônomos.",
+      "motivo": "Primeira condenação de ex-presidente da República por golpe. É de Turma: exceção ao critério de Plenário.",
+      "dispositivo": "art-102-al-b",
+      "julgado": "ap-2668",
+      "depois": {
+        "nota": "A Lei da Dosimetria (Lei 15.402/2026), que alterou penas e execução, foi validada em 15/12/2026.",
+        "fonte": "https://portal.stf.jus.br/textos/verTexto.asp?servico=jurisprudenciaPesquisaGeral&pagina=casos_notorios_2025"
+      }
+    },
+    {
+      "id": "adpf-973",
+      "caso": "ADPF 973",
+      "tema": "Racismo estrutural",
+      "data": "2025-12-18",
+      "relatoria": "Luiz Fux",
+      "materia": "direitos",
+      "fios": [
+        "igualdade-racial",
+        "estruturais"
+      ],
+      "decisao": "Reconheceu o racismo estrutural, mas afastou o estado de coisas inconstitucional.",
+      "motivo": "O Plenário nomeia o fenômeno e delimita quando cabe a técnica do estado de coisas inconstitucional.",
+      "dispositivo": "art-3-inc-iv",
+      "julgado": "adpf-973"
+    },
+    {
+      "id": "adc-87-e-adis-7582-7583-e-7586",
+      "caso": "ADC 87 e ADIs 7.582, 7.583 e 7.586",
+      "tema": "Marco temporal na Lei 14.701/2023",
+      "data": "2025-12-19",
+      "relatoria": "Gilmar Mendes",
+      "materia": "direitos",
+      "fios": [
+        "indigenas"
+      ],
+      "decisao": "São inconstitucionais os dispositivos que reproduzem o marco temporal.",
+      "motivo": "Caso exemplar de diálogo e reação entre Congresso e STF.",
+      "dispositivo": "art-231",
+      "julgado": "adc-87-adi-7582-adi-7583-e-adi-7586"
+    }
+  ]
+}

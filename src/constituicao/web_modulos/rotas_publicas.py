@@ -20,6 +20,7 @@ from .. import SCHEMA_VERSION
 from ..consultas import (
     listar_atualizacoes_editoriais,
     listar_dispositivos_destaque,
+    listar_historicos,
     listar_secoes,
     listar_slugs_para_sitemap,
     listar_sumulas_vinculantes,
@@ -121,6 +122,7 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
         for rota_hub, prio in (
             ('/sumulas-vinculantes', '0.9'),
             ('/repercussao-geral', '0.9'),
+            ('/julgados-historicos', '0.9'),
             ('/atualizacoes', '0.8'),
             ('/planos', '0.8'),
             ('/sobre', '0.6'),
@@ -215,6 +217,37 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
                 total_itens=dados['total'],
                 pagina_anterior_url=pagina_anterior_url,
                 pagina_proxima_url=pagina_proxima_url,
+                **seo,
+            )
+        )
+
+    @app.get('/julgados-historicos')
+    def pagina_julgados_historicos() -> Response:
+        q = (request.args.get('q') or '').strip()[:200]
+        dados = listar_historicos(
+            q=q,
+            fio=request.args.get('fio') or '',
+            materia=request.args.get('materia') or '',
+            caminho_banco=web.db_path(),
+        )
+        seo = web.seo_pagina_simples(
+            '/julgados-historicos',
+            'Julgados históricos do STF',
+            f'Linha do tempo com {dados["total_geral"]} julgados que marcaram a Constituição de '
+            '1988: o que o STF decidiu, por que é histórico e o que mudou depois.',
+        )
+        return make_response(
+            render_template(
+                'indices.html',
+                tipo_indice='historicos',
+                kicker='Linha do tempo da Corte · STF',
+                titulo_pagina='Julgados históricos',
+                subtitulo=(
+                    'Decisões que mudaram a leitura da Constituição desde 1988, com o que veio '
+                    'depois de cada uma.'
+                ),
+                termo_busca=q,
+                historicos=dados,
                 **seo,
             )
         )

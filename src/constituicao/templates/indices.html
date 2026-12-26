@@ -51,6 +51,9 @@
         <p class="leitor-kicker">{{ kicker }}</p>
         <h1>{{ titulo_pagina }}</h1>
         <p class="editorial-sub">{{ subtitulo }}</p>
+        {% if tipo_indice in ['sv', 'rg'] %}
+        <p class="indice-veja">Veja também: <a href="{{ url_for('pagina_julgados_historicos') }}">Julgados históricos do STF</a></p>
+        {% endif %}
       </header>
 
       {% if tipo_indice in ['sv', 'rg'] %}
@@ -66,7 +69,10 @@
       </p>
       {% endif %}
 
-      {% if tipo_indice == 'sv' %}
+      {% if tipo_indice == 'historicos' %}
+        {% include '_historicos.html' %}
+
+      {% elif tipo_indice == 'sv' %}
         {% if not itens %}
         <p class="indice-vazio">
           {% if sumula_sem_efeito %}
@@ -199,5 +205,8 @@
   </main>
 
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
+  {% if tipo_indice == 'historicos' %}
+  <script src="{{ asset_url('js/historicos.js') }}" defer></script>
+  {% endif %}
 </body>
 </html>

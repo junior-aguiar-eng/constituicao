@@ -80,6 +80,9 @@
                 {% if j.anterior_ec %}
                 <span class="badge-cat anterior-ec">{{ j.anterior_ec }}</span>
                 {% endif %}
+                {% if j.historico %}
+                <span class="badge-cat historico">Histórico</span>
+                {% endif %}
                 {% for s in j.situacoes %}
                 <span class="badge-cat situacao {{ s.tipo }}">{{ s.rotulo }}</span>
                 {% endfor %}
@@ -110,6 +113,9 @@
                 </p>
               </div>
               {% endfor %}
+              {% if j.historico %}
+              <p class="tl-historico"><strong>Por que é histórico: </strong>{{ j.historico.motivo }} <a class="tl-fonte-link" href="{{ j.historico.href }}">Ver na linha do tempo do STF →</a></p>
+              {% endif %}
               {% if j.tese %}
               <blockquote class="tl-tese"><strong>Tese</strong>{{ j.tese }}</blockquote>
               {% endif %}

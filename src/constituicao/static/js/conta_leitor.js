@@ -1005,6 +1005,52 @@
     }
   }
 
+  // Fios de julgados históricos que passam por este dispositivo (ADR-0017).
+  function criarGrupoFios(fios) {
+    if (!fios?.length) return null;
+    const cartao = (fio) =>
+      el(
+        'details',
+        { class: 'lei-cartao' },
+        el(
+          'summary',
+          {},
+          el('strong', { text: fio.rotulo }),
+          el('span', { class: 'lei-meta', text: `${fio.casos.length} julgados, de ${fio.casos[0].ano} a ${fio.casos.at(-1).ano}` }),
+        ),
+        el(
+          'div',
+          { class: 'lei-corpo' },
+          el('p', { class: 'lei-ementa', text: fio.resumo }),
+          el(
+            'ol',
+            { class: 'fio-casos' },
+            ...fio.casos.map((c) =>
+              el(
+                'li',
+                {},
+                el('span', { class: 'fio-ano', text: c.ano }),
+                el(
+                  'span',
+                  {},
+                  el('a', { href: c.href, text: c.tema }),
+                  ` ${c.caso}`,
+                  c.aqui ? el('strong', { class: 'fio-aqui', text: ' (neste dispositivo)' }) : null,
+                ),
+              ),
+            ),
+          ),
+          el('a', { class: 'btn-acao-discreta', href: fio.href, text: 'Abrir na linha do tempo →' }),
+        ),
+      );
+    return el(
+      'div',
+      { class: 'remissoes-grupo' },
+      el('h3', { class: 'mesa-rotulo', text: 'Fios de julgados históricos' }),
+      el('div', { class: 'leis-cartoes' }, ...fios.map(cartao)),
+    );
+  }
+
   async function preencherRelacoes(bloco) {
     const painel = Mesa.painelDe(bloco, 'relacoes');
     const slug = bloco.dataset.dispositivoSlug || '';
@@ -1076,6 +1122,7 @@
       );
       const grupos = [
         window.CFRedacoes?.criarGrupo(dados.redacoes),
+        criarGrupoFios(dados.fios),
         window.CFLeis?.criarGrupo(dados.leis),
         g1,
         g2,
@@ -1085,7 +1132,7 @@
         grupos.push(
           el('p', {
             class: 'mesa-vazio',
-            text: 'Nenhuma redação anterior, lei, remissão ou julgado em comum registrado para este dispositivo.',
+            text: 'Nenhuma redação anterior, lei, remissão, fio histórico ou julgado em comum registrado para este dispositivo.',
           }),
         );
       }

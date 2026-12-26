@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..db import caminho_banco_padrao, conectar
 from . import ROTULOS_SITUACAO, carregar_essenciais, carregar_situacoes
+from .historicos import carregar_historicos
 from .redacoes import carregar_redacoes, texto_sem_rotulo
 
 
@@ -66,6 +67,22 @@ def listar_problemas_redacoes(db: sqlite3.Connection) -> list[str]:
             problemas.append(f'{slug}: dispositivo com redação anterior ausente da base')
         elif texto_sem_rotulo(textos[slug]) == registros[-1]['texto']:
             problemas.append(f'{slug}: redação anterior igual ao texto atual')
+    return problemas
+
+
+def listar_problemas_historicos(db: sqlite3.Connection) -> list[str]:
+    """Caso ligado a julgado que não está no dispositivo, ou com outra data de julgamento."""
+    vinculos = _vinculos(db)
+    datas = dict(db.execute('SELECT id_canonico, data_julgamento FROM julgados'))
+    problemas = []
+    for caso in carregar_historicos()['casos']:
+        julgado = caso.get('julgado')
+        if julgado is None:
+            continue
+        if caso['dispositivo'] not in vinculos.get(julgado, {}):
+            problemas.append(f'{caso["id"]}: {julgado} não está em {caso["dispositivo"]}')
+        elif datas[julgado] != caso.get('data_na_base', caso['data']):
+            problemas.append(f'{caso["id"]}: data {caso["data"]}, na base {datas[julgado]}')
     return problemas
 
 
@@ -127,24 +144,73 @@ def gerar_documento(db: sqlite3.Connection) -> str:
     return '\n'.join(linhas)
 
 
+def gerar_documento_historicos() -> str:
+    """Textos dos julgados históricos em ordem de leitura, para a revisão antes do merge."""
+    lista = carregar_historicos()
+    linhas = [
+        '# Conferência dos julgados históricos',
+        '',
+        'Gerado por `python -m constituicao.editorial.conferir --historicos`. Para mudar um texto,',
+        'edite `src/constituicao/editorial/historicos.json` e gere de novo.',
+        '',
+        f'**Proposta em:** {lista["proposto_em"]}. **Responsável:** {lista["responsavel"]}. '
+        f'**Aprovação:** {lista["aprovado_em"] or "pendente"}.',
+        '',
+        '## Fios',
+        '',
+    ]
+    for chave, fio in lista['fios'].items():
+        casos = ', '.join(c['caso'] for c in lista['casos'] if chave in c['fios'])
+        linhas.append(f'- **{fio["rotulo"]}:** {fio["resumo"]} Casos: {casos}.')
+    linhas += ['', f'## Casos ({len(lista["casos"])})', '']
+    for n, c in enumerate(lista['casos'], 1):
+        data = '/'.join(reversed(c['data'].split('-')))
+        linhas += [
+            f'### {n}. {c["caso"]}: {c["tema"]}',
+            '',
+            f'{data} · {c["relatoria"]} · {lista["materias"][c["materia"]]}',
+            '',
+            f'- **Decisão:** {c["decisao"]}',
+            f'- **Por que é histórico:** {c["motivo"]}',
+        ]
+        if 'depois' in c:
+            fonte = c['depois']['fonte']
+            fonte = f'https://constituicaoeosupremo.com.br{fonte}' if fonte[0] == '/' else fonte
+            linhas.append(f'- **O que mudou depois:** {c["depois"]["nota"]} ([fonte]({fonte}))')
+        if 'julgado' in c:
+            url = (
+                f'https://constituicaoeosupremo.com.br/cf/{c["dispositivo"]}?julgado={c["julgado"]}'
+            )
+            linhas.append(f'- [Texto oficial no site]({url})')
+        else:
+            linhas.append(f'- Fora da base do site: [processo no STF]({c["fonte"]})')
+        linhas.append('')
+    return '\n'.join(linhas)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog='python -m constituicao.editorial.conferir')
     parser.add_argument('--db', default=None)
     parser.add_argument('--documento', default=None, help='Grava o documento de revisão.')
+    parser.add_argument('--historicos', default=None, help='Grava só a revisão dos históricos.')
     args = parser.parse_args(argv)
+    if args.historicos:
+        Path(args.historicos).write_text(gerar_documento_historicos(), encoding='utf-8')
+        return 0
     caminho = Path(args.db) if args.db else caminho_banco_padrao()
     if not caminho.is_file():
         print(f'Banco SQLite não encontrado: {caminho}', file=sys.stderr)
         return 1
     with conectar(caminho, somente_leitura=True) as db:
         problemas = listar_problemas(db) + listar_problemas_redacoes(db)
+        problemas += listar_problemas_historicos(db)
         for problema in problemas:
             print(problema, file=sys.stderr)
         if problemas:
             return 1
         if args.documento:
             Path(args.documento).write_text(gerar_documento(db), encoding='utf-8')
-    print('Essenciais, situações e redações anteriores conferem com a base.')
+    print('Essenciais, situações, redações anteriores e históricos conferem com a base.')
     return 0
 
 

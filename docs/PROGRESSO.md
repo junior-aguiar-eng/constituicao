@@ -577,7 +577,21 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **`src/constituicao/static/js/` (`app.js` 1.445L → 597L):** extraídos `leitor_timeline.js` (770L, renderização da linha do tempo + menu "Mais") e `leitor_busca.js` (150L, busca global FTS5/híbrida), carregados com `defer` em `inicio.html` e `leitor.html`.
 - **Sem alteração visual ou de contrato:** `node --check`, `ruff`, `unittest` e validação Playwright em 1440, 768 e 360 px aprovados.
 
+## Julgados históricos (26/12/2026)
+
+- **Branch:** `claude/project-thread-0lhixo` sobre `main` `c8eb02a`. PR em rascunho, sem merge e sem deploy.
+- **Página `/julgados-historicos`:** 66 casos por ano, 11 fios, filtro por matéria e busca. Está na capa, nos índices de
+  súmulas e de repercussão geral e no sitemap. O menu não mudou.
+- **Mesa:** marca "Histórico" no cartão e fios na aba Relações.
+- **Decisão:** [ADR-0017](adr/0017-julgados-historicos.md), proposta. Sem mudança de schema e sem gasto de IA.
+- **Dados:** 59 casos conferidos com a API pública em 26/12/2026 (vínculo e data). Os outros 7 não estão na base e apontam
+  para o processo no STF. O comando `conferir` contra o SQLite completo não foi executado.
+- **Pendente:** revisão dos [textos](historicos/CONFERENCIA_HISTORICOS.md) e preenchimento de `aprovado_em`.
+
 ## Próximo passo
+
+- **Julgados históricos:** revisar os textos, aprovar a ADR-0017 e corrigir na base a citação da ADPF 635 MC (traz 2022; o
+  julgamento foi em 18/8/2020) e a das ADIs 7.925 a 7.930 ("Tema 966" pertence ao RE 1.059.466).
 
 - **Cronograma:** revisar o PR e aprovar a ADR-0016. Depois do deploy, conferir uma trilha antiga com login real.
 
