@@ -23,7 +23,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
-  <link rel="stylesheet" href="{{ asset_url('css/app.css') }}">
+  {% include '_estilos.html' %}
   <script src="{{ asset_url('js/tema.js') }}"></script>
   {% if analytics_script_src %}
   <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
@@ -285,6 +285,8 @@
 
   <script id="estado-inicial" type="application/json">{{ estado_inicial | tojson }}</script>
   <script src="{{ asset_url('js/mesa.js') }}" defer></script>
+  <script src="{{ asset_url('js/leitor_timeline.js') }}" defer></script>
+  <script src="{{ asset_url('js/leitor_busca.js') }}" defer></script>
   <script src="{{ asset_url('js/app.js') }}" defer></script>
   <script src="{{ asset_url('js/grifos.js') }}" defer></script>
   <script src="{{ asset_url('js/leis.js') }}" defer></script>
