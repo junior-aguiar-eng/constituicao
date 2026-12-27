@@ -1,0 +1,204 @@
+{#- Exposição dos julgados históricos (ADR-0017 e ADR-0018). Todo o conteúdo vem do servidor;
+   historicos.js monta a apresentação e a busca com o que já está na página. -#}
+{% set h = historicos %}
+{% set filtrada = h.fio or h.materia or termo_busca %}
+{% macro campos_busca() %}
+<input type="search" name="q" value="{{ termo_busca }}" placeholder="Processo ou tema" aria-label="Buscar por processo, tema ou relatoria" autocomplete="off">
+<select name="materia" aria-label="Matéria">
+  <option value="">Todas as matérias</option>
+  {% for chave, rotulo in h.materias.items() %}
+  <option value="{{ chave }}"{% if chave == h.materia %} selected{% endif %}>{{ rotulo }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  {% include '_estilos.html' %}
+  <link rel="stylesheet" href="{{ asset_url('css/historicos.css') }}">
+  <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
+  <script src="{{ asset_url('js/historicos.js') }}" defer></script>
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body class="museu">
+  <a class="pular" href="#salas">Ir para as salas</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        {% include '_marca.html' %}
+        {% include '_nav.html' %}
+      </div>
+    </div>
+  </header>
+
+  <main id="exposicao">
+    <header class="mu-abertura">
+      <img src="{{ asset_url('img/museu/palacio.svg') }}" width="1600" height="900" fetchpriority="high" alt="Palácio do Supremo Tribunal Federal à noite, com as colunas iluminadas e um visitante na entrada">
+      <div>
+        <h1>Julgados históricos</h1>
+        <p>Uma visita ao Supremo Tribunal Federal em {{ h.salas | length }} salas e {{ h.total_geral }} decisões que mudaram a leitura da Constituição, de {{ h.salas[0].de }} a {{ h.salas[-1].ate }}.</p>
+        <div class="mu-acoes">
+          <a class="mu-botao cheio" href="#sala-1">Começar a visita</a>
+          <button type="button" class="mu-botao mu-so-js" id="mu-apresentar">Apresentar em tela cheia</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="mu-barra" aria-label="Exposição">
+      <strong id="mu-onde">Entrada</strong>
+      <a class="mu-botao" href="#visitas">Visitas<span class="mu-oculto-celular">&nbsp;guiadas</span></a>
+      <button type="button" class="mu-botao mu-so-js" id="mu-abrir-busca">Buscar</button>
+      <i id="mu-andou"></i>
+    </nav>
+
+    <noscript>
+      <form method="get" class="mu-busca-simples" role="search">
+        {{ campos_busca() }}
+        <button type="submit" class="mu-botao">Buscar</button>
+      </form>
+    </noscript>
+    {% if filtrada %}
+    <p class="mu-filtro" id="mu-filtro">{{ h.total }} {{ 'julgado' if h.total == 1 else 'julgados' }}{% if h.fio %} na visita “{{ h.fios[h.fio].rotulo }}”{% endif %}. <a href="{{ request.path }}">Ver todos</a></p>
+    {% endif %}
+
+    <div id="salas" tabindex="-1">
+      {% for s in h.salas %}
+      {% set d = s.destaque %}
+      <section class="mu-sala mu-cor-{{ s.numero }}" id="sala-{{ s.numero }}" data-titulo="Sala {{ s.numero }}, {{ s.de }} a {{ s.ate }}" aria-labelledby="sala-{{ s.numero }}-titulo"{% if not s.visivel %} hidden{% endif %}>
+        <div class="mu-porta">
+          <p class="mu-periodo">{{ s.de }}–{{ s.ate }}</p>
+          <div>
+            <h2 id="sala-{{ s.numero }}-titulo">{{ s.titulo }}</h2>
+            <p>{{ s.texto }}</p>
+          </div>
+        </div>
+        <div class="mu-peca">
+          <img src="{{ asset_url('img/museu/' ~ s.desenho ~ '.svg') }}" width="1600" height="760" loading="lazy" alt="{{ s.descricao }}">
+          <div class="mu-placa">
+            <h3>{{ d.tema }}</h3>
+            <p class="mu-processo">{{ d.caso }}, {{ d.dia_e_mes }} de {{ d.ano }}</p>
+            <p>{{ d.motivo }}</p>
+            <a class="mu-botao" href="#{{ d.id }}" data-caso="{{ d.id }}">Ver a decisão</a>
+          </div>
+        </div>
+        <div class="mu-eixo">
+          {% for grupo in s.anos %}
+          <section class="mu-ano" aria-labelledby="ano-{{ grupo.ano }}"{% if not grupo.visivel %} hidden{% endif %}>
+            <h3 id="ano-{{ grupo.ano }}">{{ grupo.ano }}</h3>
+            <ol>
+              {% for c in grupo.casos %}
+              <li class="mu-caso {{ c.lado }}" id="{{ c.id }}" data-fios="{{ c.fios | join(' ') }}" data-materia="{{ c.materia }}" data-corpus="{{ c.corpus }}" data-ano="{{ c.ano }}" data-dia="{{ c.dia_e_mes }} de {{ c.ano }}" data-cor="{{ s.numero }}"{% if not c.visivel %} hidden{% endif %}>
+                <h4><a href="#{{ c.id }}" data-caso="{{ c.id }}">{{ c.tema }}</a></h4>
+                <p class="mu-processo"><span class="mu-numero">{{ c.caso }}</span>, {{ c.dia_e_mes }}</p>
+                <p class="mu-decisao">{{ c.decisao }}</p>
+                {% if c.situacoes or c.depois %}
+                <p class="mu-avisos">{% for s in c.situacoes %}{{ s.rotulo }}. {% endfor %}{% if c.depois %}Teve desdobramento.{% endif %}</p>
+                {% endif %}
+                <details class="mu-ficha">
+                  <summary>Mais sobre o julgado</summary>
+                  <div>
+                    <dl>
+                      <div><dt>Por que é histórico</dt><dd>{{ c.motivo }}</dd></div>
+                      {% if c.depois %}
+                      <div><dt>O que mudou depois</dt><dd>{{ c.depois.nota }}
+                        {% if c.depois.fonte.startswith('/') %}<a href="{{ c.depois.fonte }}">Ver o julgado posterior</a>
+                        {% else %}<a href="{{ c.depois.fonte }}" target="_blank" rel="noopener noreferrer">Fonte oficial ↗</a>{% endif %}</dd></div>
+                      {% endif %}
+                      <div><dt>Relatoria</dt><dd>{{ c.relatoria }}</dd></div>
+                      {% if c.fios_rotulos %}
+                      <div><dt>{{ 'Visita guiada' if c.fios_rotulos | length == 1 else 'Visitas guiadas' }}</dt><dd>{% for chave, rotulo in c.fios_rotulos %}<a href="{{ request.path }}?fio={{ chave }}#{{ c.id }}" data-fio="{{ chave }}" data-caso="{{ c.id }}">{{ rotulo }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+                      {% endif %}
+                    </dl>
+                    {% if c.href %}
+                    <a class="mu-botao" href="{{ c.href }}">Ler em {{ c.dispositivo_rotulo }}</a>
+                    {% elif c.fonte %}
+                    <a class="mu-botao" href="{{ c.fonte }}" target="_blank" rel="noopener noreferrer">Ver o processo no STF ↗</a>
+                    {% endif %}
+                  </div>
+                </details>
+              </li>
+              {% endfor %}
+            </ol>
+          </section>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <section class="mu-fim" id="visitas" aria-labelledby="visitas-titulo">
+      <h2 id="visitas-titulo">Visitas guiadas</h2>
+      <p>Cada visita reúne decisões sobre o mesmo problema, em ordem de data. Um caso por tela, como em uma apresentação.</p>
+      <ul class="mu-visitas">
+        {% for chave, f in h.fios.items() %}
+        <li><a href="{{ request.path }}?fio={{ chave }}" data-fio="{{ chave }}"><b>{{ f.rotulo }}</b> <em>{{ f.total }}<span class="mu-oculto"> casos</span></em> <span>{{ f.resumo }}</span></a></li>
+        {% endfor %}
+      </ul>
+
+      <h2>A próxima sala ainda está fechada</h2>
+      <p>As decisões de 2026 esperam a distância do tempo. Aqui entram os julgados que inauguraram ou viraram um entendimento, mudaram instituições ou criaram uma técnica de decisão. Ser histórico não significa continuar valendo: confira sempre o que mudou depois.</p>
+      <p class="mu-nota">Seleção editorial própria, com informações conferidas em {{ h.conferido_em }} e ilustrações do site. O STF mantém uma seleção com outros critérios, <a href="https://portal.stf.jus.br/hotsites/casosrelevantes/index.html" target="_blank" rel="noopener noreferrer">Casos Relevantes ↗</a>.</p>
+    </section>
+  </main>
+
+  <footer class="rodape-editorial mu-rodape" aria-label="Nota editorial de transparência">
+    <p><strong>Constituição e o Supremo</strong> é um projeto independente de estudo e organização da Constituição Federal de 1988, construído sobre dados públicos oficiais do Supremo Tribunal Federal e, nas leis regulamentadoras, do Planalto, sem vínculo institucional com o Tribunal.</p>
+    <nav class="rodape-links" aria-label="Links institucionais">
+      <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+      <a href="{{ url_for('pagina_privacidade') }}">Privacidade (LGPD)</a>
+      <a href="{{ url_for('pagina_termos') }}">Termos de uso</a>
+      <a href="{{ url_for('pagina_contato') }}">Contato e correções</a>
+    </nav>
+  </footer>
+
+  <dialog class="mu-sala mu-tela" id="mu-tela" aria-labelledby="mu-visita">
+    <div class="mu-cabeca"><span id="mu-visita"></span><button type="button" class="mu-botao" id="mu-fechar">Fechar</button></div>
+    <div class="mu-quadro" id="mu-quadro" tabindex="-1"></div>
+    <div>
+      <div class="mu-regua"><i id="mu-anda"></i></div>
+      <div class="mu-pe">
+        <button type="button" class="mu-botao" id="mu-volta">Anterior</button>
+        <span id="mu-conta" role="status"></span>
+        <button type="button" class="mu-botao" id="mu-vai">Próximo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="mu-busca" id="mu-busca" aria-label="Buscar um caso">
+    <form role="search">
+      <div class="mu-cabeca"><span>Buscar um caso</span><button type="button" class="mu-botao" id="mu-sair">Fechar</button></div>
+      {{ campos_busca() }}
+      <p id="mu-contador" role="status"></p>
+      <ul id="mu-resultados"></ul>
+    </form>
+  </dialog>
+</body>
+</html>

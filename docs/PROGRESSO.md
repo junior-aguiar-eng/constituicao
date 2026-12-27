@@ -588,9 +588,18 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   para o processo no STF. O comando `conferir` contra o SQLite completo não foi executado.
 - **Pendente:** revisão dos [textos](historicos/CONFERENCIA_HISTORICOS.md) e preenchimento de `aprovado_em`.
 
+## Exposição dos julgados históricos (27/12/2026)
+
+- **Branch:** `claude/project-thread-0lhixo` sobre `main` `6039dd3` (PR #68 integrado). PR em rascunho, sem merge e sem deploy.
+- **`/julgados-historicos`:** seis salas por período, eixo central, ilustrações próprias, apresentação com um caso por
+  tela, visitas guiadas (os fios) e busca. Endereços com `?fio=` e `#caso` continuam válidos.
+- **Decisão:** [ADR-0018](adr/0018-exposicao-julgados-historicos.md), proposta. Sem mudança de schema, slug ou texto dos casos.
+- **Pendente:** revisar os textos das salas junto com os dos casos, no mesmo [documento](historicos/CONFERENCIA_HISTORICOS.md).
+  Safari, iPhone e leitor de tela não foram testados.
+
 ## Próximo passo
 
-- **Julgados históricos:** revisar os textos, aprovar a ADR-0017 e corrigir na base a citação da ADPF 635 MC (traz 2022; o
+- **Julgados históricos:** revisar os textos, aprovar as ADRs 0017 e 0018 e corrigir na base a citação da ADPF 635 MC (traz 2022; o
   julgamento foi em 18/8/2020) e a das ADIs 7.925 a 7.930 ("Tema 966" pertence ao RE 1.059.466).
 
 - **Cronograma:** revisar o PR e aprovar a ADR-0016. Depois do deploy, conferir uma trilha antiga com login real.

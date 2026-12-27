@@ -31,6 +31,7 @@ Origem inicial: extração auditada da captura HTML oficial do STF (`data/bruto/
 1. **Identidade visual sóbria e editorial:**
    - Paleta linho/papel (`#f6f7f3` / `#ffffff`), verde institucional (`#174b3a`), ocre/palha (`#7d5225` / `#f8eee0`) para sinalizar precedentes vinculantes/qualificados, e terracota (`#b4532a`) como linha de foco ativo.
    - **Sem símbolos geométricos decorativos (bolinhas, losangos ou trapézios):** a hierarquia entre vinculante e correlato é comunicada apenas por cor tipográfica sóbria e badges claros; o eixo temporal usa linha vertical fina + traço horizontal conectando o ano aos cartões.
+   - **Exceção:** a exposição `/julgados-historicos` tem linguagem visual própria, nos limites da [ADR-0018](adr/0018-exposicao-julgados-historicos.md) (proposta).
 2. **Aproveitamento amplo da tela + Leitura Focada:**
    - Container amplo (`max-width: 116rem`), **Sumário recuado à esquerda** (`14rem`, retrátil via botão ou `[`), maximizando a largura da folha de leitura.
    - **Leitura focada** (botão no topo ou tecla `F`): retrai o sumário e expande o texto constitucional horizontalmente (até `92rem`), mantendo um seletor compacto de título no topo da folha.

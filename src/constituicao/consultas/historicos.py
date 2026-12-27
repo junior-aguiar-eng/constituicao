@@ -11,6 +11,21 @@ from ..editorial import ROTULOS_SITUACAO, situacoes_do_julgado
 from ..editorial.historicos import CAMINHO, carregar_historicos
 from .base import _formatar_data_br, _normalizar_busca
 
+MESES = (
+    *('janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'),
+    *('julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'),
+)
+
+
+def _dia_e_mes(data_iso: str) -> str:
+    _, mes, dia = map(int, data_iso.split('-'))
+    return f'{"1º" if dia == 1 else dia} de {MESES[mes - 1]}'
+
+
+def _normalizar(texto: str) -> str:
+    """Sem ponto: quem digita "ADI 4277" encontra a ADI 4.277."""
+    return _normalizar_busca(texto).replace('.', '')
+
 
 def _dispositivos_na_base(db: sqlite3.Connection) -> dict[str, dict[str, str]]:
     """Rótulo de cada dispositivo ligado ao julgado, na ordem da Constituição."""
@@ -33,23 +48,30 @@ def _dispositivos_na_base(db: sqlite3.Connection) -> dict[str, dict[str, str]]:
 def listar_historicos(
     *, q: str = '', fio: str = '', materia: str = '', caminho_banco: Path | None = None
 ) -> dict[str, Any]:
-    """Todos os casos por ano; o filtro só marca `visivel`, e a página refiltra sem recarregar."""
+    """Casos em salas e anos. O filtro só marca `visivel`: a página usa a lista inteira."""
     lista = carregar_historicos()
     fio = fio if fio in lista['fios'] else ''
     materia = materia if materia in lista['materias'] else ''
-    termo = _normalizar_busca(q)
+    termo = _normalizar(q)
     with conectar(caminho_banco, somente_leitura=True) as db:
         na_base = _dispositivos_na_base(db)
 
-    anos: list[dict[str, Any]] = []
+    salas = [
+        {**sala, 'numero': n, 'anos': [], 'casos': 0, 'visivel': False}
+        for n, sala in enumerate(lista['salas'], 1)
+    ]
     total = 0
     for caso in lista['casos']:
         dispositivos = na_base.get(caso.get('julgado', ''), {})
         # Se o vínculo escolhido sair da base, vale o primeiro que restar.
         slug = caso.get('dispositivo', '')
         slug = slug if slug in dispositivos else next(iter(dispositivos), None)
-        corpus = _normalizar_busca(
-            f'{caso["caso"]} {caso["tema"]} {caso["decisao"]} {caso["motivo"]} {caso["relatoria"]}'
+        fios_rotulos = [(f, lista['fios'][f]['rotulo']) for f in caso['fios']]
+        corpus = _normalizar(
+            ' '.join(
+                [caso[c] for c in ('caso', 'tema', 'decisao', 'motivo', 'relatoria')]
+                + [rotulo for _, rotulo in fios_rotulos]
+            )
         )
         visivel = (
             (not fio or fio in caso['fios'])
@@ -59,9 +81,10 @@ def listar_historicos(
         total += visivel
         item = {
             **caso,
-            'data_br': _formatar_data_br(caso['data']),
+            'ano': caso['data'][:4],
+            'dia_e_mes': _dia_e_mes(caso['data']),
             'materia_rotulo': lista['materias'][caso['materia']],
-            'fios_rotulos': [(f, lista['fios'][f]['rotulo']) for f in caso['fios']],
+            'fios_rotulos': fios_rotulos,
             'corpus': corpus,
             'visivel': visivel,
             # Fora da base, o cartão aponta só para o STF.
@@ -72,19 +95,28 @@ def listar_historicos(
                 for s in situacoes_do_julgado(caso.get('julgado', ''), slug)
             ],
         }
-        ano = caso['data'][:4]
-        if not anos or anos[-1]['ano'] != ano:
-            anos.append({'ano': ano, 'casos': [], 'visivel': False})
-        anos[-1]['casos'].append(item)
-        anos[-1]['visivel'] |= visivel
+        sala = next(s for s in salas if s['de'] <= int(item['ano']) <= s['ate'])
+        # Os casos alternam de lado no eixo ao longo da sala inteira.
+        item['lado'] = 'direita' if sala['casos'] % 2 else 'esquerda'
+        sala['casos'] += 1
+        if caso['id'] == sala['destaque']:
+            sala['destaque'] = item
+        if not sala['anos'] or sala['anos'][-1]['ano'] != item['ano']:
+            sala['anos'].append({'ano': item['ano'], 'casos': [], 'visivel': False})
+        sala['anos'][-1]['casos'].append(item)
+        sala['anos'][-1]['visivel'] |= visivel
+        sala['visivel'] |= visivel
 
     return {
-        'anos': anos,
+        'salas': salas,
         'total': total,
         'total_geral': len(lista['casos']),
         'fio': fio,
         'materia': materia,
-        'fios': lista['fios'],
+        'fios': {
+            chave: {**f, 'total': sum(chave in c['fios'] for c in lista['casos'])}
+            for chave, f in lista['fios'].items()
+        },
         'materias': lista['materias'],
         'conferido_em': _formatar_data_br(lista['conferido_em']),
     }

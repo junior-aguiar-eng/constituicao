@@ -3,6 +3,62 @@
   "proposto_em": "2026-12-26",
   "aprovado_em": null,
   "conferido_em": "2026-12-26",
+  "salas": [
+    {
+      "de": 1993,
+      "ate": 2005,
+      "titulo": "O Tribunal descobre a nova Constituição",
+      "texto": "A Corte define até onde vai seu próprio poder. Nem a emenda constitucional escapa do controle, as CPIs ganham limites e o racismo é lido como construção social.",
+      "destaque": "ms-22164",
+      "desenho": "pantanal",
+      "descricao": "Pantanal ao entardecer, com garças à beira da água"
+    },
+    {
+      "de": 2006,
+      "ate": 2010,
+      "titulo": "Os direitos ganham efeito",
+      "texto": "Greve, pesquisa científica, imprensa, prisão civil. O Tribunal supre a omissão do legislador e afasta restrições à liberdade.",
+      "destaque": "adi-3510",
+      "desenho": "celulas",
+      "descricao": "Células em divisão"
+    },
+    {
+      "de": 2011,
+      "ate": 2014,
+      "titulo": "A igualdade chega ao Plenário",
+      "texto": "Em menos de um ano, a Corte reconhece a união homoafetiva e valida a Lei Maria da Penha, a Ficha Limpa e as cotas universitárias.",
+      "destaque": "adi-4277-e-adpf-132",
+      "desenho": "aliancas",
+      "descricao": "Duas alianças entrelaçadas"
+    },
+    {
+      "de": 2015,
+      "ate": 2019,
+      "titulo": "A política em julgamento",
+      "texto": "Impeachment, dinheiro nas campanhas, foro e prisão. As grandes crises do país passam pelo Plenário, ao lado de novas lutas por identidade e família.",
+      "destaque": "adpf-378-mc",
+      "desenho": "congresso",
+      "descricao": "Congresso Nacional, com as cúpulas do Senado e da Câmara"
+    },
+    {
+      "de": 2020,
+      "ate": 2023,
+      "titulo": "Emergência e transformação",
+      "texto": "A pandemia testa a Federação. O Tribunal acompanha políticas públicas inteiras, do sistema carcerário à proteção dos povos indígenas.",
+      "destaque": "re-1017365",
+      "desenho": "rio",
+      "descricao": "Rio na floresta visto do alto, com uma aldeia na margem"
+    },
+    {
+      "de": 2024,
+      "ate": 2025,
+      "titulo": "O presente em disputa",
+      "texto": "Plataformas digitais, democracia, racismo e terra indígena. São decisões recentes, cujo alcance ainda está em construção.",
+      "destaque": "re-1037396-e-re-1057258",
+      "desenho": "telas",
+      "descricao": "Multidão de balões de conversa"
+    }
+  ],
   "materias": {
     "direitos": "Direitos fundamentais",
     "estado": "Estado e democracia",

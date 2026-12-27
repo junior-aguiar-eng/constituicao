@@ -5,6 +5,15 @@ edite `src/constituicao/editorial/historicos.json` e gere de novo.
 
 **Proposta em:** 2026-12-26. **Responsável:** Equipe editorial do Constituição e o Supremo. **Aprovação:** pendente.
 
+## Salas
+
+- **1. O Tribunal descobre a nova Constituição (1993 a 2005):** A Corte define até onde vai seu próprio poder. Nem a emenda constitucional escapa do controle, as CPIs ganham limites e o racismo é lido como construção social. Destaque: MS 22.164. Ilustração: Pantanal ao entardecer, com garças à beira da água.
+- **2. Os direitos ganham efeito (2006 a 2010):** Greve, pesquisa científica, imprensa, prisão civil. O Tribunal supre a omissão do legislador e afasta restrições à liberdade. Destaque: ADI 3.510. Ilustração: Células em divisão.
+- **3. A igualdade chega ao Plenário (2011 a 2014):** Em menos de um ano, a Corte reconhece a união homoafetiva e valida a Lei Maria da Penha, a Ficha Limpa e as cotas universitárias. Destaque: ADI 4.277 e ADPF 132. Ilustração: Duas alianças entrelaçadas.
+- **4. A política em julgamento (2015 a 2019):** Impeachment, dinheiro nas campanhas, foro e prisão. As grandes crises do país passam pelo Plenário, ao lado de novas lutas por identidade e família. Destaque: ADPF 378 MC. Ilustração: Congresso Nacional, com as cúpulas do Senado e da Câmara.
+- **5. Emergência e transformação (2020 a 2023):** A pandemia testa a Federação. O Tribunal acompanha políticas públicas inteiras, do sistema carcerário à proteção dos povos indígenas. Destaque: RE 1.017.365. Ilustração: Rio na floresta visto do alto, com uma aldeia na margem.
+- **6. O presente em disputa (2024 a 2025):** Plataformas digitais, democracia, racismo e terra indígena. São decisões recentes, cujo alcance ainda está em construção. Destaque: RE 1.037.396 e RE 1.057.258. Ilustração: Multidão de balões de conversa.
+
 ## Fios
 
 - **Povos indígenas:** Da proteção do grupo contra o genocídio ao direito à terra tradicional. O marco temporal, rejeitado em 2023, voltou por lei e foi afastado de novo em 2025. Casos: RE 351.487, Pet 3.388, ADPF 709 MC-Ref, RE 1.017.365, ADC 87 e ADIs 7.582, 7.583 e 7.586.
