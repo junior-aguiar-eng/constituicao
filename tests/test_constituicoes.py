@@ -109,6 +109,11 @@ class PaginaConstituicoesTest(unittest.TestCase):
         self.assertIn('/constituicoes-do-brasil</loc>', self._html('/sitemap.xml'))
         for origem in ('/', '/sumulas-vinculantes', '/repercussao-geral'):
             self.assertIn('href="/constituicoes-do-brasil"', self._html(origem))
+        self.assertIn(
+            '<a href="/constituicoes-do-brasil" aria-current="page">Constituições</a>',
+            self._html('/constituicoes-do-brasil'),
+        )
+        self.assertIn('class="capa-exposicao capa-exposicao-cartas"', self._html('/'))
 
     def test_audio_aceita_leitura_por_partes(self) -> None:
         resp = self.cliente.get(

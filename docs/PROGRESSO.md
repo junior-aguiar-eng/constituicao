@@ -602,10 +602,11 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 
 ## Constituições do Brasil (27/12/2026)
 
-- **Branch:** `claude/project-thread-d0s8sj` sobre `main` `d1c6755` (PR #69 integrado). PR em rascunho, sem merge e sem deploy.
+- **Branch:** `claude/project-thread-d0s8sj` sobre `main` `d1c6755`. PR #70 integrado; deploy por aprovar.
 - **`/constituicoes-do-brasil`:** uma cena por carta, contagem de 1969 com as duas leituras, filme de 1988 com a voz de
   Ulysses Guimarães, comparador de dez temas e treino. Está na capa, nos índices de súmulas e de repercussão geral e no
-  sitemap. O menu não mudou.
+  sitemap.
+- **Entrada:** item "Constituições" no menu do cabeçalho e cartão ilustrado na capa, em PR próprio, depois do #71.
 - **Decisão:** [ADR-0019](adr/0019-constituicoes-do-brasil.md). Sem mudança de schema ou slug e sem gasto de IA.
 - **Textos:** Boni aprovou o esboço em 26/12/2026. A lista está em [conferência](constituicoes/CONFERENCIA_CONSTITUICOES.md).
 - **Pendente:** Safari, iPhone e leitor de tela não foram testados.
