@@ -4,6 +4,7 @@
 **Nome do projeto:** **Constituição e o Supremo**
 **Natureza:** Projeto independente de estudo da Constituição Federal de 1988 com linhas do tempo jurisprudenciais do STF por dispositivo (artigo, parágrafo, inciso e alínea), construído sobre dados públicos oficiais do Supremo Tribunal Federal.
 **Ampliação de 25/12/2026:** oito leis que regulamentam diretamente a Constituição, em lista fechada, exibidas apenas a partir do dispositivo que disciplinam ([ADR-0012](adr/0012-leis-que-regulamentam-a-constituicao.md)). O conteúdo programático de edital entra como texto do próprio aluno, para montar trilha privada, e não como fonte do site ([ADR-0013](adr/0013-trilhas-por-edital.md)).
+**Ampliação de 27/12/2026:** as constituições de 1824 a 1967 e a Emenda nº 1/1969, em lista fechada, como história e comparação em página própria, fora da leitura por dispositivo ([ADR-0019](adr/0019-constituicoes-do-brasil.md)).
 
 > **Nota de transparência editorial:** A interface e a documentação pública devem informar de forma clara que o projeto é uma iniciativa independente de organização e estudo baseada em dados públicos oficiais do STF, sem vínculo institucional com o Tribunal.
 
@@ -31,7 +32,7 @@ Origem inicial: extração auditada da captura HTML oficial do STF (`data/bruto/
 1. **Identidade visual sóbria e editorial:**
    - Paleta linho/papel (`#f6f7f3` / `#ffffff`), verde institucional (`#174b3a`), ocre/palha (`#7d5225` / `#f8eee0`) para sinalizar precedentes vinculantes/qualificados, e terracota (`#b4532a`) como linha de foco ativo.
    - **Sem símbolos geométricos decorativos (bolinhas, losangos ou trapézios):** a hierarquia entre vinculante e correlato é comunicada apenas por cor tipográfica sóbria e badges claros; o eixo temporal usa linha vertical fina + traço horizontal conectando o ano aos cartões.
-   - **Exceção:** a exposição `/julgados-historicos` tem linguagem visual própria, nos limites da [ADR-0018](adr/0018-exposicao-julgados-historicos.md) (proposta).
+   - **Exceção:** a exposição `/julgados-historicos` tem linguagem visual própria, nos limites da [ADR-0018](adr/0018-exposicao-julgados-historicos.md) (proposta). A página `/constituicoes-do-brasil` segue os da [ADR-0019](adr/0019-constituicoes-do-brasil.md).
 2. **Aproveitamento amplo da tela + Leitura Focada:**
    - Container amplo (`max-width: 116rem`), **Sumário recuado à esquerda** (`14rem`, retrátil via botão ou `[`), maximizando a largura da folha de leitura.
    - **Leitura focada** (botão no topo ou tecla `F`): retrai o sumário e expande o texto constitucional horizontalmente (até `92rem`), mantendo um seletor compacto de título no topo da folha.
