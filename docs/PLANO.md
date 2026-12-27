@@ -243,4 +243,4 @@ Aba diária independente, conforme a [ADR-0020](adr/0020-hoje-na-constituicao.md
 3. Conferir navegação, downloads, temas e três larguras com Playwright. Revalidar o leitor.
 
 Critério de saída local: fontes oficiais rastreáveis, edição acessível sem rede no GET,
-testes de coleta parcial e navegação sem regressão. Operação em nuvem exige ativação separada.
+testes de coleta parcial e navegação sem regressão. Operação em nuvem conforme a ADR-0020.

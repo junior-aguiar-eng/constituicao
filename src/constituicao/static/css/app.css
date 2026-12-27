@@ -618,7 +618,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .erro-sub { font-size: var(--letra-2); color: var(--suave); }
 
 /* Com a aba Hoje, reservar espaço para a busca e a conta sem perder os rótulos acessíveis. */
-@media (min-width: 1361px) and (max-width: 1520px) {
+@media (min-width: 1361px) and (max-width: 1680px) {
   .pg-leitor .btn-vista span {
     position: absolute;
     width: 1px;

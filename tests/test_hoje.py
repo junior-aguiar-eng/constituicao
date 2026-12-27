@@ -167,3 +167,45 @@ class RevistaTest(unittest.TestCase):
             html = self.cli.get('/hoje').text.split('class="notaDia"')[1].split('</aside>')[0]
             for fim in ['05/02/2027', '28/12/2026']:
                 self.assertIn(fim, html)
+
+    def test_nuvem_condiciona_envio_e_reaproveita_ultima_edicao(self):
+        from unittest.mock import Mock
+
+        from google.api_core.exceptions import NotFound
+
+        from constituicao.hoje.nuvem import Leitor, publicar
+
+        blob = Mock()
+        blob.reload.side_effect = NotFound('primeiro ciclo')
+
+        def coletar(pasta, dia):
+            from constituicao.hoje.coleta import atualizar
+
+            return atualizar(pasta, dia, pesquisa, votacao)
+
+        self.assertFalse(publicar(blob, self.dia, coletar))
+        chamada = blob.upload_from_string.call_args
+        self.assertEqual(chamada.kwargs['if_generation_match'], 0)
+        blob.reload.side_effect = None
+        blob.generation = 35
+        blob.download_as_bytes.return_value = chamada.args[0]
+        self.assertFalse(publicar(blob, self.dia, coletar))
+        self.assertEqual(blob.upload_from_string.call_args.kwargs['if_generation_match'], 35)
+        leitor = Leitor(lambda: blob)
+        self.assertEqual(leitor.ler()['informativos']['itens'][0]['numero'], 1241)
+        with patch('constituicao.hoje.nuvem.monotonic', return_value=10**12):
+            blob.download_as_bytes.side_effect = TimeoutError()
+            self.assertEqual(leitor.ler()['informativos']['itens'][0]['numero'], 1241)
+
+    def test_nuvem_nao_publica_estreia_vazia(self):
+        from unittest.mock import Mock
+
+        from google.api_core.exceptions import NotFound
+
+        from constituicao.hoje.nuvem import publicar
+
+        blob = Mock()
+        blob.reload.side_effect = NotFound('ausente')
+        with self.assertRaises(ValueError):
+            publicar(blob, self.dia, lambda p, d: ['sessoes', 'informativos'])
+        blob.upload_from_string.assert_not_called()

@@ -73,6 +73,8 @@ class UsoDiarioTest(unittest.TestCase):
             '/julgados-historicos': 'Julgados históricos',
             '/sumulas-vinculantes': 'Súmulas',
             '/repercussao-geral': 'Repercussão Geral',
+            '/hoje': 'Hoje',
+            '/hoje/mensal': 'Hoje',
             '/atualizacoes': 'Atualizações',
             '/planos': 'Planos',
             '/sobre': None,

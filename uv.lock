@@ -294,6 +294,7 @@ source = { editable = "." }
 dependencies = [
     { name = "firebase-admin" },
     { name = "flask" },
+    { name = "google-cloud-storage" },
     { name = "google-genai" },
     { name = "reportlab" },
     { name = "stripe" },
@@ -309,6 +310,7 @@ dev = [
 requires-dist = [
     { name = "firebase-admin", specifier = ">=6.6,<8" },
     { name = "flask", specifier = ">=3.1,<4" },
+    { name = "google-cloud-storage", specifier = ">=3.18.1,<4" },
     { name = "google-genai", specifier = ">=1.0,<2" },
     { name = "reportlab", specifier = ">=5.2,<6" },
     { name = "stripe", specifier = ">=11.0,<15" },

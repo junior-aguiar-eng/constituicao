@@ -1,6 +1,7 @@
 """Projeção somente leitura da edição de Brasília. Nenhum GET consulta o STF."""
 
 import calendar
+import os
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -128,22 +129,31 @@ def _chamadas(ativas, edicoes, dia):
     return chamadas
 
 
-def _edicoes(pasta):
-    dados = carregar(pasta, 'informativos')
+def _edicoes(dados):
     for v, arte in zip(dados['itens'], ARTES, strict=False):
         v.update(arte=arte, pdf=f'{PDF_STF}{v["numero"]}.pdf')
     return dados
 
 
 def registrar_hoje(app, web):
-    def pasta():
-        return Path(app.config.get('HOJE_DIR') or diretorio(web.db_path()))
+    bucket = os.environ.get('CONSTITUICAO_GCS_BUCKET')
+    remoto = None
+    if bucket and os.environ.get('K_SERVICE') and not app.testing:
+        from .nuvem import Leitor, objeto
+
+        remoto = Leitor(lambda: objeto(bucket))
+
+    def edicao():
+        if remoto:
+            return remoto.ler()
+        pasta = Path(app.config.get('HOJE_DIR') or diretorio(web.db_path()))
+        return {nome: carregar(pasta, nome) for nome in ('informativos', 'sessoes')}
 
     @app.get('/hoje/<int:numero>.pdf')
     def resumo_hoje(numero):
         from .pdf import caderno
 
-        for volume in _edicoes(pasta())['itens']:
+        for volume in _edicoes(edicao()['informativos'])['itens']:
             if volume['numero'] == numero:
                 r = make_response(caderno(volume))
                 r.mimetype = 'application/pdf'
@@ -156,9 +166,10 @@ def registrar_hoje(app, web):
     def pagina_hoje():
         mensal = request.path.endswith('/mensal')
         dia = hoje_brasilia()
-        info = _edicoes(pasta())
+        dados = edicao()
+        info = _edicoes(dados['informativos'])
         edicoes = info['itens']
-        agenda = carregar(pasta(), 'sessoes')
+        agenda = dados['sessoes']
         ativas, grupos = _agenda(agenda, dia)
         trecho, casos = do_acervo(web.db_path(), dia)
         titulo = 'Seleção mensal' if mensal else 'Hoje na Constituição'

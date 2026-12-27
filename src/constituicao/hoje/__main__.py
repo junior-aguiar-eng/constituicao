@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import os
 import time
 from datetime import datetime, timedelta
 
@@ -12,11 +13,20 @@ from .coleta import atualizar
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    modo = parser.add_mutually_exclusive_group()
+    modo.add_argument(
+        '--nuvem', action='store_true', help='Atualizar o objeto privado da revista no GCS.'
+    )
+    modo.add_argument(
         '--continuo', action='store_true', help='Também atualizar todo dia às 6h de Brasília.'
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+    if args.nuvem:
+        from .nuvem import objeto, publicar
+
+        blob = objeto(os.environ['CONSTITUICAO_GCS_BUCKET'])
+        return 2 if publicar(blob, datetime.now(BRASILIA).date(), atualizar) else 0
     pasta = diretorio(caminho_banco_padrao())
     while True:
         agora = datetime.now(BRASILIA)

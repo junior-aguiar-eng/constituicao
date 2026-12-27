@@ -58,6 +58,22 @@ falha de uma fonte. Conferir os logs e as datas dos arquivos. O diretório padr�
 ao lado do SQLite. `CONSTITUICAO_HOJE_DIR` permite escolher um diretório compartilhado entre
 o escritor e o servidor, com substituição atômica no mesmo sistema de arquivos.
 
-Uma implantação com instâncias separadas exige planejar armazenamento compartilhado e agendamento
-persistente antes de ativar a coleta. A imagem do Cloud Run sozinha não compartilha o disco de um
-job com o serviço. Não iniciar o coletor em cada worker. Nenhum recurso de nuvem é criado pelo código.
+## Execução em nuvem
+
+O Cloud Scheduler aciona o Cloud Run Job `constituicao-hoje` às 06h em `America/Sao_Paulo`.
+O comando do job é `python -X utf8 -m constituicao.hoje --nuvem`. Usar uma tarefa, sem o
+entrypoint do site, com a variável `CONSTITUICAO_GCS_BUCKET` e uma identidade limitada ao
+objeto privado `producao/hoje/edicao-v1.json`. A conta que aciona o job precisa de
+`roles/run.invoker` no job. O agendador usa OAuth, sem chave em arquivo.
+
+O job lê a geração atual e envia a próxima com precondição de geração. Em falha de uma fonte,
+preserva o último conteúdo válido datado daquela fonte. Uma estreia sem as duas coleções falha.
+O site no Cloud Run lê o objeto em memória por até dois minutos por worker e conserva a última
+leitura íntegra em falha de rede. Não há dependência do disco do job ou de um computador ligado.
+
+A publicação do site testa a revisão sem tráfego, incluindo uma sessão, o caderno mensal e um PDF.
+Para atualizar a imagem do job, usar uma imagem validada do projeto e repetir a execução com
+`gcloud run jobs execute constituicao-hoje --wait --region=southamerica-east1 --project=constituicao-e-o-supremo`.
+Em falha, conferir os logs, a data das duas coleções e a última execução bem-sucedida. Pausar
+`constituicao-hoje-diario` para interromper novas coletas sem excluir a edição ou alterar o banco.
+Reverter o site direcionando o tráfego à revisão anterior e o job restaurando seu digest anterior.

@@ -37,3 +37,11 @@ verificar /entrar 200 'Entrar'
 verificar /api/conta/me 200 'autenticado'
 verificar /conta 302 '/entrar'
 verificar /revisao 302 '/revisao/entrar'
+
+# Não direcionar tráfego se a revisão só exibir o estado sem dados.
+verificar /hoje/mensal 200 'class="jornal catalogo mensal"'
+verificar /hoje 200 'class="livro"'
+grep -q 'class="periodo"' "$corpo"
+pdf=$(grep -Eo '/hoje/[0-9]+[.]pdf' "$corpo" | sed -n '1p')
+test -n "$pdf"
+verificar "$pdf" 200 '%PDF-'

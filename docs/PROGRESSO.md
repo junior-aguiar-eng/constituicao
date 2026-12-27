@@ -622,8 +622,10 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   768 e 360 px. A revista foi testada em claro e escuro, com fontes sintéticas e dados reais.
   O teste do leitor passou a conferir os oito essenciais do art. 5º, LV antes de testar 6+10 em Todos,
   conforme a ADR-0014. A suposição anterior de seis na abertura falhava também na base d1c6755.
-- Sem deploy, agendamento persistente ou teste de nuvem. Pauta geral e redação de notícias não
-  têm coleta integral validada. Antes de publicar, definir armazenamento compartilhado e agendamento.
+- Integração sobre a base com as PRs #70 e #71. Coleta diária em Cloud Run Job com armazenamento
+  privado e verificação da revisão candidata, conforme a ADR-0020. O registro de execução em
+  produção fica no Cloud Scheduler, no histórico do job e no workflow Deploy.
+  A cobertura da pauta geral e da redação de notícias permanece parcial.
 
 ## Próximo passo
 
