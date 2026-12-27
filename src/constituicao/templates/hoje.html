@@ -8,21 +8,32 @@
   {% if mensal %}
     <a href="{{ url_for('pagina_hoje') }}">← Hoje na Constituição</a>
     <header>
-      <p class="et">Seleção do projeto · {{ mes }} de {{ dia.year }}</p>
-      <h1>Leituras do mês</h1>
-      <small>Uma leitura de cada um dos últimos informativos disponíveis.</small>
+      <p class="et">Seleção do projeto</p>
+      <h1>Retrospectiva{% if mes_edicao %} · {{ meses_edicao[mes_edicao] }}{% endif %}</h1>
+      <small>O julgamento em destaque em cada edição da Semana Constitucional.</small>
+      {% if meses_edicao|length > 1 %}
+      <nav class="meses-retro" aria-label="Retrospectivas anteriores">
+        {% for chave, rotulo in meses_edicao.items() %}
+          <a href="?mes={{ chave }}" {% if chave == mes_edicao %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
     </header>
-    {% for v, nota in selecao %}
+    {% for s in selecao %}
+      {% set nota = s.destaques[0] %}
       <section class="jornal catalogo mensal">
         <div class="capaDia">
-          <img src="{{ asset_url('img/museu/' ~ v.arte ~ '.svg') }}" alt="">
+          <img src="{{ asset_url('img/museu/' ~ nota.arte ~ '.svg') }}" alt="">
           <div class="et">{{ nota.processo }}</div>
           <h2>{{ nota.titulo }}</h2>
         </div>
         <div class="dep">
-          <b class="et">Informativo {{ v.numero }}</b>
+          <b class="et">Informativo {{ nota.numero }} · {{ br(s.inicio)[:5] }} a {{ br(s.fim) }}</b>
           <p>{{ nota.resumo }}</p>
-          <a href="{{ v.pdf }}">PDF do STF ↗</a>
+          <div class="linhaDia">
+            <a href="{{ url_for('pagina_hoje', semana=s.inicio) }}#semana">Rever a semana →</a>
+            <a href="{{ url_for('resumo_hoje', numero=nota.numero) }}">Baixar resumos</a>
+          </div>
         </div>
       </section>
     {% else %}
@@ -116,6 +127,7 @@
         <p>Informativos temporariamente indisponíveis. Consulte as edições no acervo oficial.</p>
       {% endif %}
     </section>
+    {% include '_semana.html' %}
     <div class="jornal">
       <section class="dep">
         <div class="et">Leitura do dia</div>
@@ -145,7 +157,7 @@
         <div class="linhaDia filtros" hidden>
           <select aria-label="Edição" id="volume">
             <option value="">Todas as edições</option>
-            {% for v in edicoes %}<option>{{ v.numero }}</option>{% endfor %}
+            {% for v in catalogo %}<option>{{ v.numero }}</option>{% endfor %}
           </select>
           <select aria-label="Ramo do direito" id="area">
             <option value="">Todas as áreas</option>
@@ -154,12 +166,17 @@
           <small id="qt" aria-live="polite"></small>
         </div>
         <div class="assuntos">
-        {% for v in edicoes %}
-          {% for n in v.notas %}
-          <details id="nota-{{ v.numero }}-{{ loop.index0 }}" data-n="{{ v.numero }}" data-area="{{ n.areas|tojson|forceescape }}">
+        {% from '_semana.html' import referencias with context %}
+        {% for v in catalogo %}
+          {% for n in v.fichas %}
+          <details id="nota-{{ v.numero }}-{{ n.chave }}" data-n="{{ v.numero }}" data-area="{{ n.areas|tojson|forceescape }}">
             <summary>{{ n.processo }} · {{ n.titulo }}</summary>
+            {% for i in n.originais %}<span hidden id="nota-{{ v.numero }}-{{ i }}"></span>{% endfor %}
             <small>Informativo {{ v.numero }} · {{ n.areas|join(' / ') }}</small>
+            <small>Julgamento em {{ br(n.julgamento) }}{% if n.orgao %} · {{ n.orgao }}{% endif %}</small>
             <p>{{ n.resumo }}</p>
+            {{ referencias(n) }}
+            <a class="fonte-nota" href="{{ v.pdf }}">Informativo {{ v.numero }} no STF ↗</a>
           </details>
           {% endfor %}
         {% endfor %}
@@ -197,8 +214,8 @@
           <a href="https://portal.stf.jus.br/pauta/pesquisarCalendario.asp">Pauta presencial ↗</a>
         </div>
         <div><b class="et">Seleção do mês</b>
-          <a href="/hoje/mensal">{{ mes }} · Leituras do projeto →</a>
-          <small>Seleção independente dos informativos</small>
+          <a href="/hoje/mensal">Retrospectiva mensal →</a>
+          <small>Destaques das semanas</small>
         </div>
       </div>
     </section>

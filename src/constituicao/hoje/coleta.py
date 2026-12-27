@@ -16,6 +16,7 @@ from ..vigilancia.sentinela_stf import (
     transporte_http_stf,
 )
 from . import PDF_STF, carregar
+from .semana import arquivar, artigos_cf
 
 LOG = logging.getLogger(__name__)
 FALHAS = (OSError, HTTPException, TransporteSTFError, KeyError, ValueError, TypeError, IndexError)
@@ -79,6 +80,10 @@ def informativos(transporte):
                 titulo=_texto(d['titulo_noticia']),
                 resumo=_texto(d['resumo_noticia']),
                 areas=[_texto(a) for a in areas],
+                rg=d.get('is_repercussao_geral') is True,
+                tem_tese=bool(d.get('documental_tese_texto')),
+                orgao=_texto(d['orgao_julgador']) if d.get('orgao_julgador') else '',
+                artigos=artigos_cf(d.get('documental_legislacao_citada_texto')),
                 julgamento=date.fromisoformat(d['julgamento_data'][:10]).isoformat(),
             )
         volumes.append({'numero': n, 'notas': list(notas.values())})
@@ -204,8 +209,10 @@ def atualizar(
         try:
             if nome == 'sessoes':
                 itens, parcial, pendentes = sessoes(dia, anterior, transporte, votacao)
+                dados = dict(
+                    data=dia.isoformat(), itens=itens, parcial=parcial, pendentes=pendentes
+                )
             else:
-                pendentes = []
                 itens = informativos(transporte)
                 parcial = False
                 if anterior['itens'] and anterior['itens'][0]['numero'] > itens[0]['numero']:
@@ -213,11 +220,8 @@ def atualizar(
                 anteriores = {v['numero']: len(v['notas']) for v in anterior['itens']}
                 if any(len(v['notas']) < anteriores.get(v['numero'], 0) for v in itens):
                     raise ValueError('Edição recebida com menos registros')
-            _gravar(
-                pasta,
-                nome,
-                dict(data=dia.isoformat(), itens=itens, parcial=parcial, pendentes=pendentes),
-            )
+                dados = arquivar(anterior, itens, dia)
+            _gravar(pasta, nome, dados)
             LOG.info('%s: %d registros', nome, len(itens))
             if parcial:
                 falhas.append(nome)

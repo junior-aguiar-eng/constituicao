@@ -244,3 +244,12 @@ Aba diária independente, conforme a [ADR-0020](adr/0020-hoje-na-constituicao.md
 
 Critério de saída local: fontes oficiais rastreáveis, edição acessível sem rede no GET,
 testes de coleta parcial e navegação sem regressão. Operação em nuvem conforme a ADR-0020.
+
+## A Semana Constitucional
+
+1. Ampliar os campos aproveitados na consulta existente dos Informativos STF.
+2. Reunir processos com texto e julgamento comuns e manter os incidentes distintos.
+3. Ligar os destaques semanais às fichas por tema e usar uma seleção por semana no mês.
+4. Validar o arquivo, a rotação das edições, links, PDFs e telas clara e escura.
+
+Critérios e limites na [ADR-0021](adr/0021-semana-constitucional.md).
