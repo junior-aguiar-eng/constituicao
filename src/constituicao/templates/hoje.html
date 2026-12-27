@@ -1,0 +1,212 @@
+{% extends 'indices.html' %}
+{% block recursos %}
+  <link rel="stylesheet" href="{{ asset_url('css/hoje.css') }}">
+  <script src="{{ asset_url('js/hoje.js') }}" defer></script>
+{% endblock %}
+{% block conteudo %}
+<main class="mini" id="conteudo-indice" tabindex="-1" data-dia="{{ dia.isoformat() }}">
+  {% if mensal %}
+    <a href="{{ url_for('pagina_hoje') }}">← Hoje na Constituição</a>
+    <header>
+      <p class="et">Seleção do projeto · {{ mes }} de {{ dia.year }}</p>
+      <h1>Leituras do mês</h1>
+      <small>Uma leitura de cada um dos últimos informativos disponíveis.</small>
+    </header>
+    {% for v, nota in selecao %}
+      <section class="jornal catalogo mensal">
+        <div class="capaDia">
+          <img src="{{ asset_url('img/museu/' ~ v.arte ~ '.svg') }}" alt="">
+          <div class="et">{{ nota.processo }}</div>
+          <h2>{{ nota.titulo }}</h2>
+        </div>
+        <div class="dep">
+          <b class="et">Informativo {{ v.numero }}</b>
+          <p>{{ nota.resumo }}</p>
+          <a href="{{ v.pdf }}">PDF do STF ↗</a>
+        </div>
+      </section>
+    {% else %}
+      <p>As edições ainda não estão disponíveis. <a href="https://portal.stf.jus.br/textos/vertexto.asp?servico=informativostf">Consultar o STF ↗</a></p>
+    {% endfor %}
+  {% else %}
+    <header class="linhaDia">
+      <h1>Hoje na Constituição</h1>
+      <time datetime="{{ dia.isoformat() }}">{{ data_extensa }}</time>
+    </header>
+    <div class="jornal">
+      <section class="capaDia" aria-label="Destaques">
+        <div aria-live="polite" aria-atomic="true">
+        {% for c in chamadas %}
+          <div data-chamada {% if not loop.first %}hidden{% endif %}>
+            <img src="{{ asset_url('img/museu/' ~ c.arte ~ '.svg') }}" alt="">
+            <div class="et">{{ c.etiqueta }}</div>
+            <h2>{{ c.titulo }}</h2>
+            <a href="{{ c.link }}">{{ c.acao }}</a>
+          </div>
+        {% else %}
+          <img src="{{ asset_url('img/museu/palacio.svg') }}" alt="">
+          <div class="et">Do acervo</div>
+          <h2>Julgados que marcaram a Constituição</h2>
+          <a href="{{ url_for('pagina_julgados_historicos') }}">Visitar a exposição →</a>
+        {% endfor %}
+        </div>
+        {% if chamadas|length > 1 %}
+        <div class="troca" hidden>
+          <span id="pos">1 / {{ chamadas|length }}</span>
+          <button id="antes" aria-label="Destaque anterior">←</button>
+          <button id="depois" aria-label="Próximo destaque">→</button>
+        </div>
+        {% endif %}
+      </section>
+      <aside class="agendaDia">
+        <div class="et">Sessões acompanhadas</div>
+        <div class="linhaDia">
+          <button id="ant" aria-label="Mês anterior" hidden>‹</button>
+          <h3 id="mes" aria-live="polite">{{ meses[0].titulo }}</h3>
+          <button id="prox" aria-label="Mês seguinte" hidden>›</button>
+        </div>
+        {% for m in meses %}
+          <div class="dias" data-mes="{{ m.titulo }}" aria-hidden="true" {% if not loop.first %}hidden{% endif %}>
+            {% for letra in 'DSTQQSS' %}<b>{{ letra }}</b>{% endfor %}
+            {% for _ in range(m.espacos) %}<span></span>{% endfor %}
+            {% for d in m.dias %}<span class="{{ 'faixa' if d.day in m.marcados }} {{ 'atual' if d == dia }}">{{ d.day }}</span>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="notaDia">
+          {% if periodos %}
+            {% for inicio, fim in periodos %}
+              <strong>{{ br(inicio) }} — {{ br(fim) }}</strong>
+            {% endfor %}
+            <small>Período previsto · Sessão virtual</small>
+            <a href="#sessoes">Ver processos acompanhados ↓</a>
+          {% else %}
+            <small>Sem período confirmado nesta seleção.</small>
+            <a href="https://portal.stf.jus.br/pauta/pesquisarCalendario.asp">Consultar a pauta do STF ↗</a>
+          {% endif %}
+          {% if data_agenda %}<small>{{ 'Consulta parcial' if parcial else 'Consulta' }} em {{ data_agenda }}</small>{% endif %}
+        </div>
+      </aside>
+    </div>
+    <section class="estante">
+      <div class="linhaDia">
+        <h2>Informativos do STF</h2>
+        <a href="https://portal.stf.jus.br/textos/vertexto.asp?servico=informativostf">Acervo oficial ↗</a>
+      </div>
+      {% if edicoes %}
+      <div class="tres">
+        {% for v in edicoes %}
+        <article class="caderno">
+          <a class="livro" href="#por-tema" data-ed="{{ v.numero }}" aria-label="Ver temas da edição {{ v.numero }}">
+            <img alt="" src="{{ asset_url('img/museu/' ~ v.arte ~ '.svg') }}">
+            <b>Leituras</b><span>{{ v.numero }}</span>
+          </a>
+          <div class="infoDia">
+            <h3>Edição {{ v.numero }}</h3>
+            <a class="baixar" href="{{ url_for('resumo_hoje', numero=v.numero) }}" aria-label="Baixar resumos da edição {{ v.numero }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+              Resumos
+            </a>
+            <a href="{{ v.pdf }}" aria-label="PDF original do STF {{ v.numero }}">PDF do STF ↗</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <small class="legenda">Resumos do STF em cadernos do projeto. Consulta em {{ data_edicoes }}.</small>
+      {% else %}
+        <p>Informativos temporariamente indisponíveis. Consulte as edições no acervo oficial.</p>
+      {% endif %}
+    </section>
+    <div class="jornal">
+      <section class="dep">
+        <div class="et">Leitura do dia</div>
+        {% if trecho %}
+          <h2>{{ trecho.rotulo }}</h2>
+          <details>
+            <summary>Ler trecho da Constituição</summary>
+            <p>{{ trecho.texto }}</p>
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=trecho.slug) }}">Abrir na Constituição →</a>
+          </details>
+        {% else %}<a href="{{ url_for('ver_titulo', slug='titulo-1') }}">Abrir a Constituição →</a>{% endif %}
+      </section>
+      <section class="dep">
+        <h2 class="et">A Constituição nos julgados</h2>
+        {% for c in casos %}
+          <div class="pub">
+            <a href="{{ url_for('ver_dispositivo', slug_dispositivo=trecho.slug, julgado=c.id_canonico) }}">{{ c.titulo }}</a>
+            <small>{{ br(c.data_julgamento) }}</small>
+          </div>
+        {% else %}<a href="{{ url_for('pagina_julgados_historicos') }}">Conhecer julgados históricos →</a>{% endfor %}
+      </section>
+    </div>
+    <div class="jornal catalogo">
+      {% if edicoes %}
+      <section id="por-tema" tabindex="-1">
+        <h2>Por tema</h2>
+        <div class="linhaDia filtros" hidden>
+          <select aria-label="Edição" id="volume">
+            <option value="">Todas as edições</option>
+            {% for v in edicoes %}<option>{{ v.numero }}</option>{% endfor %}
+          </select>
+          <select aria-label="Ramo do direito" id="area">
+            <option value="">Todas as áreas</option>
+            {% for area in areas %}<option>{{ area }}</option>{% endfor %}
+          </select>
+          <small id="qt" aria-live="polite"></small>
+        </div>
+        <div class="assuntos">
+        {% for v in edicoes %}
+          {% for n in v.notas %}
+          <details id="nota-{{ v.numero }}-{{ loop.index0 }}" data-n="{{ v.numero }}" data-area="{{ n.areas|tojson|forceescape }}">
+            <summary>{{ n.processo }} · {{ n.titulo }}</summary>
+            <small>Informativo {{ v.numero }} · {{ n.areas|join(' / ') }}</small>
+            <p>{{ n.resumo }}</p>
+          </details>
+          {% endfor %}
+        {% endfor %}
+        </div>
+        <button id="mais" hidden>Ver mais</button>
+      </section>
+      {% endif %}
+      <section class="historico" id="sessoes">
+        <h2>Sessões por processo</h2>
+        <small>Seleção de sessões virtuais. O encerramento não confirma o resultado.</small>
+        {% for principal, registros in grupos.items() %}
+        <details>
+          <summary>{{ registros[0].processo }}</summary>
+          {% for s in registros %}
+          <div class="periodo">
+            <b>{{ 'Encerrada' if s.encerrada else ('Previsão anterior' if s.fim < dia.isoformat() else 'Prevista') }}</b>
+            <span>{{ br(s.inicio) }} — {{ br(s.fim) }}</span>
+            <small>{{ s.orgao }} · {{ s.processo }}</small>
+          </div>
+          {% endfor %}
+          <a href="https://portal.stf.jus.br/processos/detalhe.asp?incidente={{ principal }}">Andamento no STF ↗</a>
+        </details>
+        {% else %}<p>Não foi possível confirmar sessões recentes.</p>{% endfor %}
+      </section>
+    </div>
+    <section class="catalogo">
+      <h2>Mais do Supremo</h2>
+      <div class="editorias">
+        <div><b class="et">Notícias</b>
+          <a href="https://noticias.stf.jus.br/">Redação do STF ↗</a>
+          <a href="https://portal.stf.jus.br/textos/verTexto.asp?pagina=Plenario_Virtual&amp;servico=codi">Plenário Virtual em Evidência ↗</a>
+        </div>
+        <div><b class="et">Boletim</b>
+          <a href="https://portal.stf.jus.br/textos/verTexto.asp?pagina=conteudoEsquerdo&amp;servico=jurisprudenciaRepercussaoInformacaoGeral">Repercussão Geral em Pauta ↗</a>
+          <a href="https://portal.stf.jus.br/pauta/pesquisarCalendario.asp">Pauta presencial ↗</a>
+        </div>
+        <div><b class="et">Seleção do mês</b>
+          <a href="/hoje/mensal">{{ mes }} · Leituras do projeto →</a>
+          <small>Seleção independente dos informativos</small>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+  <footer class="linhaDia">
+    <a href="{{ url_for('pagina_atualizacoes') }}">Atualizações do acervo →</a>
+    <a href="{{ url_for('pagina_sobre') }}">Sobre e metodologia</a>
+    {% include '_tema.html' %}
+  </footer>
+</main>
+{% endblock %}

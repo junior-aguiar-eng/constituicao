@@ -23,3 +23,4 @@ Decisões arquiteturais duradouras do projeto **Constituição e o Supremo**. No
 | [0017](0017-julgados-historicos.md) | Julgados históricos em linha do tempo da Corte, com fios e seleção própria | Proposto | 2026-12-26 |
 | [0018](0018-exposicao-julgados-historicos.md) | Exposição visual dos julgados históricos, exceção à identidade sóbria | Proposto | 2026-12-27 |
 | [0019](0019-constituicoes-do-brasil.md) | Constituições do Brasil de 1824 a 1988, com fontes, contagem de 1969 e gravação da promulgação | Aprovado | 2026-12-27 |
+| [0020](0020-hoje-na-constituicao.md) | Revista diária, sessões acompanhadas e informativos | Proposto | 2026-12-27 |

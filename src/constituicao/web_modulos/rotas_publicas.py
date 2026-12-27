@@ -29,6 +29,7 @@ from ..consultas import (
     numero_sumula_consultado,
     obter_estatisticas_gerais,
 )
+from ..hoje.pagina import registrar_hoje
 from ..sumulas_vinculantes import SUMULAS_SEM_EFEITO
 from .contexto import ContextoWeb
 from .seguranca import _url_https_segura
@@ -37,6 +38,8 @@ from .ssr import _parse_int_param
 
 def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
     """Registra capa, SEO, índices orgânicos, páginas institucionais e `/saude`."""
+
+    registrar_hoje(app, web)
 
     @app.get('/favicon.ico')
     def favicon_ico() -> Response:
@@ -125,6 +128,8 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
             ('/repercussao-geral', '0.9'),
             ('/julgados-historicos', '0.9'),
             ('/constituicoes-do-brasil', '0.9'),
+            ('/hoje', '0.8'),
+            ('/hoje/mensal', '0.7'),
             ('/atualizacoes', '0.8'),
             ('/planos', '0.8'),
             ('/sobre', '0.6'),

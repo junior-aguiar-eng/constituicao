@@ -610,6 +610,21 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Textos:** Boni aprovou o esboço em 26/12/2026. A lista está em [conferência](constituicoes/CONFERENCIA_CONSTITUICOES.md).
 - **Pendente:** Safari, iPhone e leitor de tela não foram testados.
 
+## Hoje na Constituição (27/12/2026)
+
+- Implementação local em `feat/hoje-na-constituicao`, base `d1c6755`. [ADR-0020 e operação](adr/0020-hoje-na-constituicao.md).
+  Aba pública `/hoje`, seleção `/hoje/mensal`, leitura do acervo, calendário de sessões acompanhadas,
+  informativos por área e cadernos PDF. Sem alteração de schema ou publicação na linha do tempo.
+- A coleta direta local registrou 20 participações em sessões, três processos com período aberto
+  e 16 registros das edições 1241, 1240 e 1239. Os PDFs gerados preservaram os títulos, processos
+  e resumos conferidos por extração de texto. O download externo depende do servidor do STF.
+- Verificação local com Python 3.12, 365 testes aprovados. Ruff e Playwright passaram em 1440,
+  768 e 360 px. A revista foi testada em claro e escuro, com fontes sintéticas e dados reais.
+  O teste do leitor passou a conferir os oito essenciais do art. 5º, LV antes de testar 6+10 em Todos,
+  conforme a ADR-0014. A suposição anterior de seis na abertura falhava também na base d1c6755.
+- Sem deploy, agendamento persistente ou teste de nuvem. Pauta geral e redação de notícias não
+  têm coleta integral validada. Antes de publicar, definir armazenamento compartilhado e agendamento.
+
 ## Próximo passo
 
 - **Julgados históricos:** revisar os textos, aprovar as ADRs 0017 e 0018 e corrigir na base a citação da ADPF 635 MC (traz 2022; o
