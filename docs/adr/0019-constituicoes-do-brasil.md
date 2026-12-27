@@ -2,6 +2,7 @@
 
 **Data:** 27/12/2026
 **Status:** Aprovado
+**Revisão em 27/12/2026:** a página ganhou item próprio no menu e cartão ilustrado na capa.
 
 ## Contexto
 
@@ -22,7 +23,7 @@ anteriores nem citação doutrinária, e a ADR-0018 reservou a exceção visual 
 4. Os textos ficam em `editorial/constituicoes.json`. O servidor escreve todo o conteúdo; o script só monta o filme, a
    troca de contagem, o comparador e o treino. Sem banco novo e sem IA.
 5. A página é uma segunda exceção visual, com template, folha, ilustrações e letras de época próprios. As demais páginas
-   não reutilizam esses elementos. As letras são recortes de fontes com licença OFL, hospedados no site.
+   não reutilizam esses elementos, salvo a ilustração de 1988 no cartão de entrada da capa. As letras são recortes de fontes com licença OFL, hospedados no site.
 6. O filme de 1988 usa quatro trechos da gravação da sessão de promulgação, do Arquivo da Câmara dos Deputados, sob
    licença Creative Commons BY. O crédito e o aviso de recorte ficam na página. A legenda segue o Diário e a revisão da
    Câmara, que diferem da fala em palavras isoladas.
