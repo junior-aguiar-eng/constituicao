@@ -103,10 +103,18 @@ def validar_lacunas(page, url, nome):
 
 
 def validar_menu(page, url, nome):
-    for rota in ('/', '/titulo/titulo-1', '/sumulas-vinculantes', '/planos', '/sobre', '/conta'):
+    for rota in (
+        '/',
+        '/titulo/titulo-1',
+        '/julgados-historicos',
+        '/sumulas-vinculantes',
+        '/planos',
+        '/sobre',
+        '/conta',
+    ):
         page.goto(url + rota, wait_until='networkidle')
         contexto = f'{nome}{rota}'
-        link = page.locator('.nav-lista a', has_text='Repercussão Geral')
+        link = page.locator('.nav-lista a', has_text='Julgados históricos')
         botao = page.locator('.btn-menu')
         if nome == 'desktop':
             expect(botao).to_be_hidden()

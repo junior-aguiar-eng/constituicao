@@ -826,9 +826,6 @@ mark.cf-grifo[data-cor="lavanda"], [data-cor="lavanda"] { background-color: var(
   .capa-busca-exemplos::-webkit-scrollbar { display: none; }
   .capa-chip, .capa-busca-exemplos-rotulo { flex-shrink: 0; white-space: nowrap; }
 }
-@media (min-width: 1100px) {
-  .capa-hero-principal { align-self: center; }
-}
 .capa-previa-rotulo {
   font-size: var(--letra-1);
   font-weight: 700;

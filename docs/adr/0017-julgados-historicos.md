@@ -2,6 +2,8 @@
 
 **Data:** 26/12/2026
 **Status:** Proposto
+**Revisão em 27/12/2026:** a página ganhou item próprio no menu e entrada ilustrada na capa. A primeira versão deixava o menu
+de fora por falta de espaço, e a ferramenta ficou escondida.
 
 ## Contexto
 
@@ -27,7 +29,6 @@ decisões ligadas a artigos diferentes. O STF publicou em 2025 a obra *Casos Rel
 
 - **Reproduzir os 50 casos do STF:** a seleção e os resumos podem ter proteção como compilação, e a lista exclui casos
   sobretudo penais e tributários.
-- **Sétimo item no menu:** o cabeçalho já está cheio. A entrada fica na capa e nos índices.
 - **Escolher por número de citações ou por IA:** nenhum dos dois explica por que o caso importa.
 
 ## Consequências

@@ -840,11 +840,12 @@ h1, h2, h3, h4, p { margin: 0; }
   justify-content: space-between;
   gap: .75rem;
 }
-@media (max-width: 1180px) {
-  .nav-principal a { font-size: var(--letra-1); padding-inline: .5rem; }
+/* No leitor, os controles e a busca dividem a barra com o menu: até 1500 px, a marca fica só no ícone */
+@media (min-width: 1241px) and (max-width: 1500px) {
+  .pg-leitor .marca-nome { display: none; }
 }
-/* Abaixo de 980 px a navegação abre pelo botão Menu, em todas as páginas */
-@media (max-width: 980px) {
+/* Abaixo de 1240 px a navegação abre pelo botão Menu, em todas as páginas */
+@media (max-width: 1240px) {
   .nav-principal { order: 9; margin-left: auto; }
   .barra:has(.busca-topo) .nav-principal { margin-left: 0; }
   .btn-menu { display: inline-flex; }
@@ -874,7 +875,7 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 /* Navegador sem popover: a lista vira faixa rolável, sempre visível */
 @supports not selector(:popover-open) {
-  @media (max-width: 980px) {
+  @media (max-width: 1240px) {
     .btn-menu { display: none; }
     .nav-principal { order: 5; flex: 1 0 100%; overflow-x: auto; }
     .nav-lista[popover] { position: static; display: flex; width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; }
@@ -1088,6 +1089,13 @@ h1, h2, h3, h4, p { margin: 0; }
   background: var(--papel);
 }
 .capa-hoje[hidden] { display: none; }
+/* Entrada da exposição: única ilustração fora dela (ADR-0018) */
+.capa-exposicao { display: grid; grid-template-columns: minmax(6rem, 2fr) 3fr; min-height: 9rem; overflow: hidden; border-radius: var(--raio-3); background: #071f19; color: #f3f1e7; text-decoration: none; }
+.capa-exposicao img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 85% center; }
+.capa-exposicao-texto { display: grid; align-content: center; gap: .25rem; padding: 1rem 1.25rem; font-size: var(--letra-2); line-height: 1.5; }
+.capa-exposicao .leitor-kicker { color: #f2c879; }
+.capa-exposicao strong { font: 500 var(--letra-6)/1.15 var(--serif); }
+.capa-exposicao:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .capa-hoje h2 { margin-top: -.25rem; font: 500 var(--letra-5)/1.25 var(--serif); color: var(--texto); }
 .capa-hoje-lista { list-style: none; margin: 0; padding: 0; display: grid; }
 .capa-hoje-lista li + li { border-top: 1px solid var(--linha); }

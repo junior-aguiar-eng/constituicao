@@ -70,7 +70,8 @@ class UsoDiarioTest(unittest.TestCase):
         paginas = {
             '/': None,
             '/titulo/titulo-1': 'CF/88',
-            '/sumulas-vinculantes': 'Súmulas Vinculantes',
+            '/julgados-historicos': 'Julgados históricos',
+            '/sumulas-vinculantes': 'Súmulas',
             '/repercussao-geral': 'Repercussão Geral',
             '/atualizacoes': 'Atualizações',
             '/planos': 'Planos',
