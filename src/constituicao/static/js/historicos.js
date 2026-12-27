@@ -1,85 +1,200 @@
-// Julgados históricos: refiltra a linha do tempo sem recarregar e abre o caso do endereço.
+// Exposição dos julgados históricos: apresentação com um caso por tela, visitas guiadas e busca.
+// Tudo é montado com o que o servidor já escreveu na página.
 (() => {
   'use strict';
 
-  const raiz = document.getElementById('historicos');
-  if (!raiz) return;
-  const form = raiz.querySelector('form');
-  const { fio, q, materia } = form.elements;
-  const cartoes = [...raiz.querySelectorAll('.tl-card')];
-  const chips = [...raiz.querySelectorAll('.chip-filtro')];
-  const resumo = document.getElementById('hist-resumo');
-  const normalizar = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const $ = (id) => document.getElementById(id);
+  const tela = $('mu-tela');
+  if (!tela) return;
+  const busca = $('mu-busca');
+  const quadro = $('mu-quadro');
+  const { q, materia } = busca.querySelector('form').elements;
+  const casos = [...document.querySelectorAll('.mu-caso')];
+  const porId = new Map(casos.map((c) => [c.id, c]));
+  const rotulos = new Map(
+    [...document.querySelectorAll('.mu-visitas a')].map((a) => [a.dataset.fio, a.querySelector('b').textContent])
+  );
+  const doFio = (fio) => casos.filter((c) => c.dataset.fios.split(' ').includes(fio));
 
-  function aplicar({ historico = 'replace' } = {}) {
+  function criar(tag, classe, texto) {
+    const e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto) e.textContent = texto;
+    return e;
+  }
+
+  // O servidor esconde o que não passa no filtro; aqui o filtro vira visita ou busca.
+  document.querySelectorAll('#salas [hidden]').forEach((e) => { e.hidden = false; });
+  $('mu-filtro')?.remove();
+
+  // Apresentação
+  let lista = casos;
+  let n = 0;
+  let fioAtual = '';
+  let abertaDasVisitas = false;
+
+  function mostrar() {
+    const caso = lista[n];
+    const texto = (seletor) => caso.querySelector(seletor).textContent;
+    const data = criar('div', 'mu-muda');
+    data.append(criar('p', 'mu-grande', caso.dataset.ano), criar('p', 'mu-dia', caso.dataset.dia));
+    const corpo = criar('div', 'mu-muda');
+    corpo.append(
+      criar('h2', '', texto('h4')),
+      criar('p', 'mu-processo', texto('.mu-numero')),
+      criar('p', 'mu-decisao', texto('.mu-decisao')),
+      ...[...caso.querySelectorAll('.mu-avisos, .mu-ficha > div > *')].map((e) => e.cloneNode(true))
+    );
+    quadro.replaceChildren(data, corpo);
+    quadro.scrollTop = 0;
+    tela.className = `mu-sala mu-tela mu-cor-${caso.dataset.cor}`;
+    $('mu-conta').textContent = `${n + 1} de ${lista.length}`;
+    $('mu-anda').style.transform = `scaleX(${(n + 1) / lista.length})`;
+    $('mu-volta').disabled = n === 0;
+    $('mu-vai').disabled = n === lista.length - 1;
+  }
+
+  const endereco = () => `${location.pathname}${fioAtual ? `?fio=${fioAtual}` : ''}#${lista[n].id}`;
+
+  function apresentar(fio, id, { registrar = true } = {}) {
+    fioAtual = rotulos.has(fio) ? fio : '';
+    lista = fioAtual ? doFio(fioAtual) : casos;
+    if (id && !lista.includes(porId.get(id))) {
+      fioAtual = '';
+      lista = casos;
+    }
+    n = Math.max(0, lista.indexOf(porId.get(id)));
+    $('mu-visita').textContent = fioAtual ? `Visita guiada: ${rotulos.get(fioAtual)}` : 'Exposição completa';
+    if (busca.open) busca.close();
+    mostrar();
+    if (registrar) window.history[tela.open ? 'replaceState' : 'pushState'](null, '', endereco());
+    if (!tela.open) tela.showModal();
+    quadro.focus({ preventScroll: true });
+  }
+
+  function passar(passo) {
+    if (!lista[n + passo]) return;
+    n += passo;
+    mostrar();
+    window.history.replaceState(null, '', endereco());
+    // O botão que chegou ao fim fica desligado e perderia o foco.
+    if (!tela.contains(document.activeElement) || document.activeElement.disabled) quadro.focus();
+  }
+
+  document.addEventListener('click', (ev) => {
+    const link = ev.target.closest('a[data-caso], a[data-fio]');
+    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button) return;
+    ev.preventDefault();
+    abertaDasVisitas = Boolean(link.closest('.mu-visitas'));
+    apresentar(link.dataset.fio, link.dataset.caso);
+  });
+  $('mu-apresentar').addEventListener('click', async () => {
+    abertaDasVisitas = false;
+    // A tela cheia vem antes: pedida depois, a página cobriria a apresentação.
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      // Sem permissão ou suporte, a apresentação ocupa só a janela.
+    }
+    apresentar();
+  });
+  $('mu-volta').addEventListener('click', () => passar(-1));
+  $('mu-vai').addEventListener('click', () => passar(1));
+  $('mu-fechar').addEventListener('click', () => tela.close());
+  tela.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const passo = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[ev.key];
+    if (!passo) return;
+    ev.preventDefault();
+    passar(passo);
+  });
+  tela.addEventListener('close', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    if (location.search || porId.has(location.hash.slice(1))) {
+      window.history.replaceState(null, '', location.pathname);
+    }
+    if (busca.open || abertaDasVisitas) return;
+    lista[n].scrollIntoView({ block: 'center', behavior: 'instant' });
+    lista[n].querySelector('h4 a').focus({ preventScroll: true });
+  });
+
+  let toque = null;
+  tela.addEventListener('touchstart', (ev) => {
+    toque = ev.touches.length === 1 ? ev.touches[0] : null;
+  }, { passive: true });
+  tela.addEventListener('touchend', (ev) => {
+    if (!toque) return;
+    const x = ev.changedTouches[0].clientX - toque.clientX;
+    const y = ev.changedTouches[0].clientY - toque.clientY;
+    if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) passar(x < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // Busca
+  const normalizar = (s) => s.normalize('NFD').replace(/[\u0300-\u036f.]/g, '').toLowerCase().trim();
+
+  function buscar() {
     const termo = normalizar(q.value);
-    let total = 0;
-    cartoes.forEach((c) => {
-      const visivel =
-        (!fio.value || c.dataset.fios.split(' ').includes(fio.value)) &&
-        (!materia.value || c.dataset.materia === materia.value) &&
-        (!termo || c.dataset.corpus.includes(termo));
-      c.hidden = !visivel;
-      if (visivel) total += 1;
-    });
-    raiz.querySelectorAll('.tl-grupo-ano').forEach((g) => {
-      g.hidden = !g.querySelector('.tl-card:not([hidden])');
-    });
-    chips.forEach((chip) => {
-      if (chip.dataset.fio === fio.value) chip.setAttribute('aria-current', 'true');
-      else chip.removeAttribute('aria-current');
-    });
-    resumo.textContent = chips.find((c) => c.dataset.fio === fio.value)?.dataset.resumo || '';
-    resumo.hidden = !resumo.textContent;
-    document.getElementById('hist-contador').textContent = `${total} ${total === 1 ? 'julgado' : 'julgados'}`;
-    document.getElementById('hist-vazio').hidden = total > 0;
-
-    if (!historico) return;
-    const params = new URLSearchParams();
-    for (const campo of [fio, q, materia]) if (campo.value.trim()) params.set(campo.name, campo.value.trim());
-    const busca = params.size ? `?${params}` : '';
-    window.history[`${historico}State`](null, '', location.pathname + busca);
+    const achados = casos.filter(
+      (c) => c.dataset.corpus.includes(termo) && (!materia.value || c.dataset.materia === materia.value)
+    );
+    $('mu-contador').textContent = achados.length
+      ? `${achados.length} ${achados.length === 1 ? 'julgado' : 'julgados'}`
+      : 'Nenhum julgado encontrado. Tente o número do processo ou outra palavra.';
+    $('mu-resultados').replaceChildren(
+      ...achados.map((c) => {
+        const link = criar('a');
+        link.href = `#${c.id}`;
+        link.dataset.caso = c.id;
+        link.append(
+          criar('em', '', c.dataset.ano),
+          criar('b', '', c.querySelector('h4').textContent),
+          criar('small', '', c.querySelector('.mu-numero').textContent)
+        );
+        const item = criar('li');
+        item.append(link);
+        return item;
+      })
+    );
   }
+  function abrirBusca() {
+    buscar();
+    if (!busca.open) busca.showModal();
+    q.focus();
+  }
+  $('mu-abrir-busca').addEventListener('click', abrirBusca);
+  $('mu-sair').addEventListener('click', () => busca.close());
+  q.addEventListener('input', buscar);
+  materia.addEventListener('change', buscar);
+  busca.querySelector('form').addEventListener('submit', (ev) => ev.preventDefault());
 
+  // O endereço decide o que abre: ?fio= é visita, #caso é o caso, ?q= e ?materia= são a busca.
   function abrirDoEndereco() {
-    const alvo = cartoes.find((c) => c.id === decodeURIComponent(location.hash.slice(1)));
-    if (!alvo) return;
-    if (alvo.hidden) {
-      form.reset();
-      fio.value = q.value = materia.value = '';
-      aplicar({ historico: null });
-    }
-    alvo.open = true;
-    alvo.scrollIntoView({ block: 'start' });
-  }
-
-  raiz.addEventListener('click', (ev) => {
-    const link = ev.target.closest('a[data-fio]');
-    if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
-    ev.preventDefault();
-    fio.value = link.dataset.fio;
-    // O fio mostra a sequência inteira; outros filtros esconderiam parte dela.
-    q.value = materia.value = '';
-    aplicar({ historico: 'push' });
-    if (!link.classList.contains('chip-filtro')) {
-      const chip = chips.find((c) => c.dataset.fio === fio.value);
-      chip.focus();
-      chip.scrollIntoView({ block: 'center' });
-    }
-  });
-  form.addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    aplicar();
-  });
-  q.addEventListener('input', () => aplicar());
-  materia.addEventListener('change', () => aplicar());
-  window.addEventListener('popstate', () => {
     const params = new URLSearchParams(location.search);
-    for (const campo of [fio, q, materia]) campo.value = params.get(campo.name) || '';
-    aplicar({ historico: null });
-  });
-  window.addEventListener('hashchange', abrirDoEndereco);
+    const id = location.hash.slice(1);
+    if (porId.has(id) || rotulos.has(params.get('fio'))) {
+      abertaDasVisitas = false;
+      apresentar(params.get('fio'), porId.has(id) ? id : null, { registrar: false });
+    } else {
+      if (tela.open) tela.close();
+      if (params.get('q') || params.get('materia')) abrirBusca();
+    }
+  }
+  window.addEventListener('popstate', abrirDoEndereco);
 
-  form.querySelector('button').hidden = true;
+  // Sala atual e progresso na barra
+  const salas = [...document.querySelectorAll('#salas > .mu-sala')];
+  let pedido = 0;
+  function acompanhar() {
+    pedido = 0;
+    const meio = window.innerHeight / 2;
+    const percurso = $('salas').getBoundingClientRect();
+    const sala = salas.filter((s) => s.getBoundingClientRect().top < meio).at(-1);
+    const nasVisitas = $('visitas').getBoundingClientRect().top < meio;
+    $('mu-onde').textContent = nasVisitas ? 'Visitas guiadas' : sala?.dataset.titulo || 'Entrada';
+    const andou = Math.min(1, Math.max(0, (meio - percurso.top) / percurso.height));
+    $('mu-andou').style.transform = `scaleX(${andou})`;
+  }
+  window.addEventListener('scroll', () => { pedido ||= requestAnimationFrame(acompanhar); }, { passive: true });
+  acompanhar();
   abrirDoEndereco();
 })();

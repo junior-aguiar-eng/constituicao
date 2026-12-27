@@ -156,9 +156,16 @@ def gerar_documento_historicos() -> str:
         f'**Proposta em:** {lista["proposto_em"]}. **Responsável:** {lista["responsavel"]}. '
         f'**Aprovação:** {lista["aprovado_em"] or "pendente"}.',
         '',
-        '## Fios',
+        '## Salas',
         '',
     ]
+    for n, sala in enumerate(lista['salas'], 1):
+        destaque = next(c for c in lista['casos'] if c['id'] == sala['destaque'])
+        linhas.append(
+            f'- **{n}. {sala["titulo"]} ({sala["de"]} a {sala["ate"]}):** {sala["texto"]} '
+            f'Destaque: {destaque["caso"]}. Ilustração: {sala["descricao"]}.'
+        )
+    linhas += ['', '## Fios', '']
     for chave, fio in lista['fios'].items():
         casos = ', '.join(c['caso'] for c in lista['casos'] if chave in c['fios'])
         linhas.append(f'- **{fio["rotulo"]}:** {fio["resumo"]} Casos: {casos}.')

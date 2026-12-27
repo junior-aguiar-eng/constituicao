@@ -222,6 +222,7 @@ a abertura comercial (S17 e S18). Etapas S19 a S25 concluídas e integradas na `
 ## Julgados históricos
 
 Página pública com a linha do tempo da Corte, fios temáticos e marca na mesa de estudo, autorizada em 26/12/2026.
-Critérios e limites na [ADR-0017](adr/0017-julgados-historicos.md).
+Critérios e limites na [ADR-0017](adr/0017-julgados-historicos.md); apresentação em estilo de museu na
+[ADR-0018](adr/0018-exposicao-julgados-historicos.md), autorizada em 27/12/2026.
 
 **Critério de saída.** Textos aprovados por pessoa, vínculos conferidos com a base e página testada em 1440, 768 e 360 px.

@@ -69,10 +69,7 @@
       </p>
       {% endif %}
 
-      {% if tipo_indice == 'historicos' %}
-        {% include '_historicos.html' %}
-
-      {% elif tipo_indice == 'sv' %}
+      {% if tipo_indice == 'sv' %}
         {% if not itens %}
         <p class="indice-vazio">
           {% if sumula_sem_efeito %}
@@ -205,8 +202,5 @@
   </main>
 
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
-  {% if tipo_indice == 'historicos' %}
-  <script src="{{ asset_url('js/historicos.js') }}" defer></script>
-  {% endif %}
 </body>
 </html>

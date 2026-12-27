@@ -1,4 +1,4 @@
-"""Julgados históricos em navegador real: fios, busca, endereço direto e mesa, em 3 telas."""
+"""Julgados históricos em navegador real (3 telas): salas, visitas, busca, endereço direto, mesa."""
 
 import logging
 import sys
@@ -16,49 +16,105 @@ from validar_mesa import _checar_contraste
 from validar_navegador import VIEWPORTS, _checar_sem_overflow, _lancar_navegador
 
 
+def _assentar(page):
+    """Espera as animações com relógio; as ligadas à rolagem só terminam rolando."""
+    page.evaluate(
+        """() => Promise.all(document.getAnimations()
+          .filter((a) => a.timeline === document.timeline).map((a) => a.finished))"""
+    )
+
+
 def validar_historicos(page, url, nome, capturas):
     def foto(etapa):
         if capturas:
             page.screenshot(path=capturas / f'{nome.replace(" ", "-")}-{etapa}.png')
 
-    page.goto(f'{url}/julgados-historicos', wait_until='networkidle')
-    cartoes = page.locator('.hist .tl-card:visible')
-    contador = page.locator('#hist-contador')
-    expect(cartoes).to_have_count(66)
-    _checar_sem_overflow(page, f'{nome}: históricos')
-    _checar_contraste(page, f'{nome}: históricos')
-    foto('pagina')
+    def conferir(etapa):
+        _assentar(page)
+        _checar_sem_overflow(page, f'{nome}: {etapa}')
+        _checar_contraste(page, f'{nome}: {etapa}')
+        foto(etapa)
 
-    # Fio só com teclado, endereço compartilhável e volta do navegador
-    chip = page.locator('.chip-filtro[data-fio="indigenas"]')
-    chip.focus()
+    pagina = f'{url}/julgados-historicos'
+    page.goto(pagina, wait_until='networkidle')
+    tela, quadro = page.locator('#mu-tela'), page.locator('#mu-quadro')
+    conta = page.locator('#mu-conta')
+    expect(page.locator('.mu-caso:visible')).to_have_count(66)
+    conferir('abertura')
+    for n in range(1, 7):
+        page.locator(f'#sala-{n} .mu-porta').scroll_into_view_if_needed()
+        page.locator(f'#sala-{n} .mu-placa').scroll_into_view_if_needed()
+        desenho = page.locator(f'#sala-{n} .mu-peca img')
+        expect(desenho).to_have_js_property('complete', True)
+        assert desenho.evaluate('e => e.naturalWidth') > 0, f'{nome}: sala {n} sem ilustração'
+        foto(f'sala-{n}')
+        page.locator(f'#sala-{n} .mu-caso').first.scroll_into_view_if_needed()
+        foto(f'sala-{n}-eixo')
+    expect(page.locator('#mu-onde')).to_have_text('Sala 6, 2024 a 2025')
+
+    # Visita guiada só com teclado, endereço compartilhável e volta do navegador
+    visita = page.locator('.mu-visitas a[data-fio="indigenas"]')
+    visita.focus()
     page.keyboard.press('Enter')
-    expect(chip).to_have_attribute('aria-current', 'true')
-    expect(contador).to_have_text('5 julgados')
-    expect(page.locator('#hist-resumo')).to_contain_text('marco temporal')
-    assert page.url.endswith('/julgados-historicos?fio=indigenas'), page.url
-    cartoes.last.locator('> summary').click()
-    expect(cartoes.last.locator('.tl-ficha')).to_contain_text('Por que é histórico')
-    # A cor dos fios muda com transição; mede só depois que ela termina.
-    page.evaluate('() => Promise.all(document.getAnimations().map((a) => a.finished))')
-    _checar_sem_overflow(page, f'{nome}: fio')
-    _checar_contraste(page, f'{nome}: fio')
-    foto('fio')
+    expect(tela).to_be_visible()
+    expect(conta).to_have_text('1 de 5')
+    expect(page.locator('#mu-visita')).to_have_text('Visita guiada: Povos indígenas')
+    expect(quadro).to_contain_text('Por que é histórico')
+    expect(page.locator('#mu-volta')).to_be_disabled()
+    conferir('visita')
+    for _ in range(6):
+        page.keyboard.press('ArrowRight')
+    expect(conta).to_have_text('5 de 5')
+    expect(page.locator('#mu-vai')).to_be_disabled()
+    assert '?fio=indigenas#' in page.url, page.url
     page.go_back()
-    expect(cartoes).to_have_count(66)
+    expect(tela).to_be_hidden()
+    page.go_forward()
+    expect(conta).to_have_text('5 de 5')
+    page.keyboard.press('Escape')
+    expect(tela).to_be_hidden()
+    page.wait_for_url(pagina)
 
-    # Busca sem acento e resultado vazio
-    busca = page.get_by_label('Buscar por processo, tema ou relatoria')
-    busca.fill('legitima defesa')
+    # Todas as cores de sala na apresentação; ao fechar, o foco volta ao caso visto
+    for caso in ('ms-22164', 'adi-3510', 'adc-19', 'adpf-378-mc', 'adpf-347', 're-1017365'):
+        page.goto(f'{pagina}#{caso}', wait_until='networkidle')
+        expect(tela).to_be_visible()
+        conferir(f'caso-{caso}')
+    page.locator('#mu-vai').click()
+    seguinte = page.url.split('#')[1]
+    page.locator('#mu-fechar').click()
+    expect(page.locator(f'#{seguinte} h4 a')).to_be_focused()
+    expect(page.locator(f'#{seguinte}')).to_be_in_viewport()
+
+    # Tela cheia
+    page.evaluate('() => window.scrollTo({ top: 0, behavior: "instant" })')
+    page.locator('#mu-apresentar').click()
+    expect(conta).to_have_text('1 de 66')
+    page.locator('#mu-vai').click()
+    expect(conta).to_have_text('2 de 66')
+    page.locator('#mu-fechar').click()
+
+    # Busca sem acento, sem ponto e sem resultado
+    page.locator('#mu-abrir-busca').click()
+    campo = page.locator('#mu-busca').get_by_label('Buscar por processo, tema ou relatoria')
+    contador = page.locator('#mu-contador')
+    expect(campo).to_be_focused()
+    expect(contador).to_have_text('66 julgados')
+    campo.fill('legitima defesa')
     expect(contador).to_have_text('1 julgado')
-    busca.fill('zzz')
-    expect(page.locator('#hist-vazio')).to_be_visible()
+    conferir('busca')
+    campo.fill('zzz')
+    expect(contador).to_contain_text('Nenhum julgado encontrado')
+    campo.fill('adi 4277')
+    page.locator('#mu-resultados a').click()
+    expect(quadro.locator('h2')).to_have_text('União homoafetiva')
+    page.goto(f'{pagina}?materia=ambiente', wait_until='networkidle')
+    expect(page.locator('#mu-busca')).to_be_visible()
 
-    # O endereço com o caso abre o cartão certo; dele se vai à mesa e se volta
-    page.goto(f'{url}/julgados-historicos#adpf-779', wait_until='networkidle')
-    caso = page.locator('#adpf-779')
-    expect(caso).to_have_attribute('open', '')
-    expect(caso).to_be_in_viewport()
+    # O endereço com o caso abre a apresentação nele; dela se vai à mesa e se volta
+    page.goto(f'{pagina}#adpf-779', wait_until='networkidle')
+    expect(tela).to_be_visible()
+    caso = quadro
     caso.get_by_role('link', name='Ler em').click()
     cartao = page.locator('.tl-card[data-julgado-id="adpf-779"]')
     expect(cartao.locator('.badge-cat.historico')).to_be_visible()
@@ -73,7 +129,23 @@ def validar_historicos(page, url, nome, capturas):
     _checar_contraste(page, f'{nome}: relações')
     foto('relacoes')
     fio.get_by_role('link', name='Lei Maria da Penha', exact=True).click()
-    expect(page.locator('#adc-19')).to_have_attribute('open', '')
+    expect(page.locator('#mu-visita')).to_have_text('Visita guiada: Proteção da mulher')
+    expect(quadro.locator('.mu-processo')).to_contain_text('ADC 19')
+
+
+def validar_sem_javascript(navegador, url):
+    contexto = navegador.new_context(java_script_enabled=False)
+    page = contexto.new_page()
+    page.goto(f'{url}/julgados-historicos?fio=indigenas')
+    expect(page.locator('.mu-caso:visible')).to_have_count(5)
+    ficha = page.locator('.mu-caso:visible .mu-ficha').first
+    ficha.locator('summary').click()
+    expect(ficha).to_contain_text('Por que é histórico')
+    page.locator('.mu-busca-simples [name="q"]').fill('homoafetiva')
+    page.locator('.mu-busca-simples button').click()
+    expect(page.locator('#adi-4277-e-adpf-132')).to_be_visible()
+    contexto.close()
+    print('ok sem JavaScript: julgados históricos')
 
 
 def executar(capturas=None):
@@ -100,6 +172,7 @@ def executar(capturas=None):
                         assert not erros, f'{nome} {esquema}: {erros}'
                         page.close()
                     print(f'ok {nome}: julgados históricos')
+                validar_sem_javascript(navegador, url)
                 navegador.close()
         finally:
             servidor.shutdown()

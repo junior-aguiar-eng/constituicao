@@ -372,7 +372,7 @@
 @media (max-width: 760px) { .simulado-form { grid-template-columns: minmax(0, 1fr); } }
 
 
-/* Julgados históricos (ADR-0017): página pública, marca no cartão e fios na aba Relações. */
+/* Julgados históricos (ADR-0017): marca no cartão e fios na aba Relações. A página tem folha própria. */
 .badge-cat.historico { border: 1px solid var(--verde); background: var(--papel); }
 .tl-historico { margin: 0; font-size: var(--letra-2); line-height: 1.5; }
 .fio-casos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: var(--letra-2); }
@@ -380,25 +380,4 @@
 .fio-casos a { color: var(--verde-escuro); font-weight: 600; }
 .fio-ano { font-weight: 700; color: var(--verde-escuro); font-variant-numeric: tabular-nums; }
 .indice-veja { margin-top: .5rem; font-size: var(--letra-2); color: var(--suave); }
-.indice-veja a, .hist a:not(.chip-filtro, .btn-cruzado) { color: var(--verde-escuro); font-weight: 600; }
-.hist [hidden] { display: none; }
-.hist-fios { display: grid; gap: .5rem; margin-bottom: 1.25rem; }
-.hist-rotulo { font-size: var(--letra-2); font-weight: 700; }
-.hist .chip-filtro { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .875rem; font-size: var(--letra-2); text-decoration: none; }
-.hist .chip-filtro[aria-current] { background: var(--verde-escuro); border-color: var(--verde-escuro); color: var(--sobre-verde); }
-.hist-resumo { max-width: 46rem; padding: .75rem 1rem; border-radius: var(--raio-2); background: var(--menta); line-height: 1.55; }
-.hist-busca :is(input, select, button) { height: 2.75rem; }
-.hist-busca select { flex: 0 1 14rem; min-width: 0; padding: 0 .75rem; border: 1px solid var(--linha-forte); border-radius: var(--raio-2); background: var(--papel); color: var(--texto); font: inherit; font-size: var(--letra-2); }
-.hist-tema { grid-column: 1; margin: 0; font: 600 var(--letra-4)/1.3 var(--serif); color: var(--texto); }
-.hist .tl-card-titulo { font-weight: 500; color: var(--suave); }
-.hist .tl-card { scroll-margin-top: calc(var(--topo-h) + 1rem); }
-.hist .tl-ficha { line-height: 1.6; }
-.hist .tl-ficha > * { max-width: 46rem; }
-.hist-relatoria { font-size: var(--letra-1); color: var(--suave); }
-.hist-criterio { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--linha); display: grid; gap: .5rem; max-width: 46rem; line-height: 1.6; }
-.hist-criterio h2 { font: 600 var(--letra-5)/1.28 var(--serif); }
-@media (max-width: 680px) {
-  .hist-fios .tl-filtros { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1.25rem; padding: .25rem 1.25rem; scrollbar-width: thin; }
-  .hist .chip-filtro { flex: none; }
-  .hist-busca select { flex: 1 1 100%; }
-}
+.indice-veja a { color: var(--verde-escuro); font-weight: 600; }

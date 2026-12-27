@@ -238,14 +238,7 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
         )
         return make_response(
             render_template(
-                'indices.html',
-                tipo_indice='historicos',
-                kicker='Linha do tempo da Corte · STF',
-                titulo_pagina='Julgados históricos',
-                subtitulo=(
-                    'Decisões que mudaram a leitura da Constituição desde 1988, com o que veio '
-                    'depois de cada uma.'
-                ),
+                'historicos.html',
                 termo_busca=q,
                 historicos=dados,
                 **seo,
