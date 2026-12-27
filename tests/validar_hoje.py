@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from werkzeug.serving import make_server
 
 from constituicao.hoje.coleta import atualizar
@@ -42,7 +42,9 @@ def validar(page, url):
     assert page.locator('.faixa:visible').count() == 5
     page.locator('#depois').click()
     page.locator('[data-chamada]:visible a').click()
-    assert page.locator('.assuntos details[open]:visible').count() == 1
+    # O hashchange roda depois do clique. Confirmar a nota de destino, não só a contagem.
+    expect(page.locator('.assuntos details[open]:visible')).to_have_count(1)
+    expect(page.locator('.assuntos details[open]:target')).to_contain_text('RE 55 · ARE 56')
     page.locator('[data-ed="1239"]').click()
     assert page.locator('.assuntos details:visible').count() == 1
     page.locator('#volume').select_option('')
@@ -68,7 +70,8 @@ def validar(page, url):
     page.keyboard.press('Enter')
     page.locator('.treinar-semana a').click()
     ficha = page.locator('.assuntos details[open]:visible')
-    assert ficha.count() == 1
+    expect(ficha).to_have_count(1)
+    expect(page.locator('.assuntos details[open]:target')).to_be_visible()
     assert 'RE 55 · ARE 56' in ficha.inner_text()
     assert page.locator('#volume').input_value() == '1240'
     _checar_sem_overflow(page, 'Semana Constitucional')

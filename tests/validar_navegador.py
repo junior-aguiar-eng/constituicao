@@ -7,6 +7,7 @@ Execução local recomendada:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import tempfile
 import threading
@@ -431,8 +432,18 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     mark_el = bloco_estudo.locator('mark.cf-grifo').first
                     expect(mark_el).to_be_visible()
                     _checar_sem_overflow(page, f'{nome_vp}/grifo-criado')
+                    # O mark otimista (tmp-) ainda não aceita ações até o POST ser confirmado.
+                    expect(mark_el).to_have_attribute('data-grifo-id', re.compile(r'^(?!tmp-).+'))
+                    grifo_id = mark_el.get_attribute('data-grifo-id')
                     mark_el.click()
-                    page.locator('.cf-grifo-popover .cf-grifo-remover').click()
+                    with page.expect_response(
+                        lambda resp, grifo_id=grifo_id: (
+                            resp.request.method == 'DELETE'
+                            and resp.url.endswith(f'/api/conta/marcacoes/{grifo_id}')
+                        )
+                    ) as remocao:
+                        page.locator('.cf-grifo-popover .cf-grifo-remover').click()
+                    assert remocao.value.ok, remocao.value.status
                     expect(bloco_estudo.locator('mark.cf-grifo')).to_have_count(0)
 
                     # 8d. Aba Relações (S6.3) + prévia inline (S7.1) sem overflow
