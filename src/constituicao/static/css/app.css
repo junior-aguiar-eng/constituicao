@@ -617,6 +617,16 @@ h1, h2, h3, h4, p { margin: 0; }
 .pagina-erro h1 { font: 500 var(--letra-6)/1.25 var(--serif); color: var(--texto); }
 .erro-sub { font-size: var(--letra-2); color: var(--suave); }
 
+/* Com a aba Hoje, reservar espaço para a busca e a conta sem perder os rótulos acessíveis. */
+@media (min-width: 1361px) and (max-width: 1680px) {
+  .pg-leitor .btn-vista span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (max-width: 1360px) {
   .barra { flex-wrap: wrap; padding-block: .5rem; }
 }

@@ -233,3 +233,14 @@ Página pública com as cartas de 1824 a 1988, comparador, treino e filme da pro
 Critérios e limites na [ADR-0019](adr/0019-constituicoes-do-brasil.md).
 
 **Critério de saída.** Artigos conferidos em fonte oficial, licença do áudio registrada e página testada em 1440, 768 e 360 px.
+
+## Hoje na Constituição
+
+Aba diária independente, conforme a [ADR-0020](adr/0020-hoje-na-constituicao.md).
+
+1. Validar a coleta de edições e a consulta de sessões por incidente, com falhas isoladas.
+2. Integrar leitura diária, destaques, calendário, PDFs, filtros e seleção mensal ao Flask.
+3. Conferir navegação, downloads, temas e três larguras com Playwright. Revalidar o leitor.
+
+Critério de saída local: fontes oficiais rastreáveis, edição acessível sem rede no GET,
+testes de coleta parcial e navegação sem regressão. Operação em nuvem conforme a ADR-0020.
