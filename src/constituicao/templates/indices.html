@@ -31,6 +31,7 @@
   {% for bloco_ld in seo_jsonld %}
   <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
   {% endfor %}
+  {% block recursos %}{% endblock %}
 </head>
 <body>
   <a class="pular" href="#conteudo-indice">Ir para o índice</a>
@@ -45,6 +46,7 @@
     </div>
   </header>
 
+  {% block conteudo %}
   <main class="editorial-wrap" id="conteudo-indice" tabindex="-1">
     <div class="editorial-folha">
       <header class="leitor-cabecalho">
@@ -200,6 +202,7 @@
       </footer>
     </div>
   </main>
+  {% endblock %}
 
   <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
 </body>

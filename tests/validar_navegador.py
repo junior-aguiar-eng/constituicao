@@ -247,6 +247,15 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     assert page.locator('.cf-bloco.aberto .inline-tl').count() == 1, (
                         'Hidratação SSR não pode duplicar .inline-tl.'
                     )
+                    if usando_base_completa:
+                        # A ADR-0014 exibe a seleção inteira. A paginação 6+10 é de Todos.
+                        filtros = page.locator('.cf-bloco.aberto .chip-filtro')
+                        essenciais = filtros.filter(has_text='Essenciais (8)')
+                        expect(essenciais).to_have_attribute('aria-pressed', 'true')
+                        cards = page.locator('.cf-bloco.aberto .tl-card')
+                        expect(cards).to_have_count(8)
+                        filtros.filter(has_text='Todos (').click()
+                        expect(cards).to_have_count(6)
                     cards_iniciais = page.locator('.cf-bloco.aberto .tl-card').count()
                     assert cards_iniciais == 6, (
                         f'Esperava 6 cards iniciais em {alvo_denso}, veio {cards_iniciais}'
@@ -275,6 +284,8 @@ def executar_validacao(*, salvar_screenshots: Path | None = None) -> None:
                     for rota_extra in (
                         '/sumulas-vinculantes',
                         '/repercussao-geral',
+                        '/hoje',
+                        '/hoje/mensal',
                         '/atualizacoes',
                         '/planos',
                         '/sobre',

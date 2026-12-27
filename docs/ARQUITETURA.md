@@ -41,3 +41,4 @@ O sistema separa rigidamente **ingestão offline**, **leitura web somente leitur
 - [ADR-0013 — Trilhas por edital com dicionário revisado e conferência do aluno](adr/0013-trilhas-por-edital.md)
 - [ADR-0014 — Julgados essenciais e situação do precedente com trecho oficial](adr/0014-essenciais-e-situacao-do-precedente.md)
 - [ADR-0015 — Lacunas com revisão, simulado sem IA nova e redação anterior](adr/0015-lacunas-simulado-e-redacao-anterior.md)
+- [ADR-0020 — Hoje na Constituição, coleta diária separada da timeline](adr/0020-hoje-na-constituicao.md)
