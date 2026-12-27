@@ -209,3 +209,65 @@ class RevistaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             publicar(blob, self.dia, lambda p, d: ['sessoes', 'informativos'])
         blob.upload_from_string.assert_not_called()
+
+    def test_semana_e_mes_reutilizam_fichas_sem_repetir_processos(self):
+        from constituicao.hoje.coleta import atualizar
+
+        def juntos(q):
+            r = pesquisa(q)
+            nota = r['documentos'][0]
+            if 'volume_informativo' in nota:
+                nota.update(
+                    documental_legislacao_citada_texto='CF/1988: art. 1º', is_repercussao_geral=True
+                )
+                r['documentos'].append(dict(nota, id='outro', titulo='ARE 88'))
+            return r
+
+        atualizar(self.root, self.dia, juntos, votacao)
+        html = self.cli.get('/hoje').text
+        self.assertIn('A Semana Constitucional', html)
+        self.assertIn('ADI 9000 · ARE 88', html)
+        self.assertIn('/cf/art-1"', html)
+        self.assertEqual(html.count('class="semana-chamada"'), 1)
+        self.assertIn('Repercussão geral', html)
+        mensal = self.cli.get('/hoje/mensal').text
+        self.assertEqual(mensal.count('class="jornal catalogo mensal"'), 1)
+        self.assertIn('Retrospectiva', mensal)
+        self.assertEqual(self.cli.get('/hoje?semana=2024-02-33').status_code, 404)
+        self.assertEqual(self.cli.get('/hoje/mensal?mes=2099-01').status_code, 404)
+
+    def test_recupera_ficha_e_pdf_de_semana_que_saiu_da_estante(self):
+        from constituicao.hoje.coleta import atualizar
+
+        chamadas = []
+
+        def fonte(ultima):
+            def consultar(q):
+                chamadas.append(q)
+                resposta = pesquisa(q)
+                item = resposta['documentos'][0]
+                if 'volume_informativo' in item:
+                    if q['size'] == 1:
+                        item['volume_informativo'] = ultima
+                    n = item['volume_informativo']
+                    item['titulo'] = f'ADI {n}'
+                    item['titulo_noticia'] = f'Direito à educação em {n}'
+                return resposta
+
+            return consultar
+
+        atualizar(self.root, self.dia, fonte(1241), votacao)
+        atualizar(self.root, date(2027, 2, 4), fonte(1242), votacao)
+        self.assertEqual(len(chamadas), 10)
+        with patch('constituicao.hoje.pagina.hoje_brasilia', return_value=date(2027, 2, 4)):
+            atual = self.cli.get('/hoje').text
+            self.assertNotIn('data-ed="1239"', atual)
+            self.assertNotIn('Direito à educação em 1239', atual)
+            antiga = self.cli.get('/hoje?semana=2026-11-30').text
+            self.assertIn('Direito à educação em 1239', antiga)
+            self.assertIn('data-n="1239"', antiga)
+            self.assertEqual(self.cli.get('/hoje/1239.pdf').mimetype, 'application/pdf')
+            self.assertIn(
+                'Direito à educação em 1239', self.cli.get('/hoje/mensal?mes=2026-12').text
+            )
+            self.assertNotIn('Direito à educação em 1239', self.cli.get('/hoje/mensal').text)

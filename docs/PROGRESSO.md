@@ -628,6 +628,17 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
   produção fica no Cloud Scheduler, no histórico do job e no workflow Deploy.
   A cobertura da pauta geral e da redação de notícias permanece parcial.
 
+## A Semana Constitucional (27/12/2026)
+
+- Branch `feat/semana-constitucional` a partir de `59b62ad`. [ADR-0021](adr/0021-semana-constitucional.md).
+- Curadoria do STF dentro de `/hoje`, arquivo de edições, revisão por pergunta, links aos artigos
+  citados e retrospectiva mensal derivada dos destaques. Sem novo job ou alteração da timeline.
+- Validação local com as edições 1239 a 1241. Os 16 registros resultaram em 14 fichas e nove
+  destaques. Três PDFs conferidos por extração de texto. Navegação e filtros em 1440, 768
+  e 360 px, em temas claro e escuro, com dados reais e sintéticos.
+- Python 3.12 com 385 testes aprovados. Ruff, build, verificação de publicação local e Playwright do leitor e da revista aprovados.
+- Para ativar em produção, publicar a aplicação e atualizar a imagem do coletor diário existente.
+
 ## Próximo passo
 
 - **Julgados históricos:** revisar os textos, aprovar as ADRs 0017 e 0018 e corrigir na base a citação da ADPF 635 MC (traz 2022; o

@@ -1,0 +1,60 @@
+{% macro periodo(s) -%}{{ br(s.inicio)[:5] }} a {{ br(s.fim) }}{%- endmacro %}
+{% macro cabecalho(n) -%}
+  <span class="et">{{ n.motivo }} · {{ n.processo }}</span>
+  <h3>{{ n.titulo }}</h3>
+{%- endmacro %}
+{% macro referencias(n) -%}
+  {% set citados = n.artigos|select('in', artigos)|list %}
+  {% if citados %}
+  <div class="remissoes">
+    <strong>Na Constituição</strong>
+    {% for numero in citados %}
+      <a href="{{ url_for('ver_dispositivo', slug_dispositivo=artigos[numero].slug) }}">{{ artigos[numero].rotulo }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+{%- endmacro %}
+{% if semana %}
+<section class="semana" id="semana" aria-labelledby="titulo-semana">
+  <header class="linhaDia">
+    <div>
+      <h2 id="titulo-semana">A Semana Constitucional</h2>
+      <small>Seleção do projeto · {{ periodo(semana) }}</small>
+    </div>
+    {% if arquivo|length > 1 %}
+    <form action="{{ url_for('pagina_hoje') }}#semana" method="get" class="arquivo-semanas">
+      <select name="semana" aria-label="Edições semanais">
+        {% for s in arquivo %}<option value="{{ s.inicio }}" {% if s.inicio == semana.inicio %}selected{% endif %}>{{ periodo(s) }}</option>{% endfor %}
+      </select>
+      <button type="submit">Abrir semana</button>
+    </form>
+    {% endif %}
+  </header>
+  <div class="selecao-semanal">
+    {% for n in semana.destaques %}
+    <article class="semana-chamada">
+      <a href="#{{ n.ancora }}" class="chamada-ficha">
+        <img src="{{ asset_url('img/museu/' ~ n.arte ~ '.svg') }}" alt="" width="400" height="225">
+        <div>
+          {{ cabecalho(n) }}
+          <span class="acao-ficha">Entenda o julgamento →</span>
+        </div>
+      </a>
+      {% if loop.first %}{{ referencias(n) }}{% endif %}
+      <details class="treinar-semana">
+        <summary>Como pode cair na prova</summary>
+        <p>{{ n.pergunta }}</p>
+        <a href="#{{ n.ancora }}">Conferir no resumo do STF →</a>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="linhaDia apoio-semana">
+    <details>
+      <summary>Como escolhemos</summary>
+      <p>A seleção prioriza repercussão geral, controle concentrado e referências constitucionais nos informativos do STF. Reunimos processos com o mesmo julgamento, título e resumo. A data é da semana editorial. Sem novos destaques, mantemos a última edição.</p>
+    </details>
+    <a href="{{ url_for('pagina_hoje') }}/mensal?mes={{ semana.mes }}">Retrospectiva de {{ meses_edicao[semana.mes] }} →</a>
+  </div>
+</section>
+{% endif %}

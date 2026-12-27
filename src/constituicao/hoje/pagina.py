@@ -11,6 +11,7 @@ from ..consultas.base import _formatar_data_br
 from ..consultas.historicos import MESES
 from ..db import conectar
 from . import PDF_STF, carregar, diretorio, hoje_brasilia
+from .semana import agrupar, semanas
 
 DIAS = (
     'Segunda-feira',
@@ -116,23 +117,62 @@ def _chamadas(ativas, edicoes, dia):
         indice = dia.toordinal() % len(chamadas)
         return chamadas[indice:] + chamadas[:indice]
     for v in edicoes:
-        nota = leitura(v['notas'], dia)
+        nota = leitura(v['fichas'], dia)
         chamadas.append(
             dict(
                 titulo=nota['titulo'],
                 arte=v['arte'],
                 etiqueta=f'Informativo {v["numero"]} · {nota["processo"]}',
-                link=f'#nota-{v["numero"]}-{v["notas"].index(nota)}',
+                link=f'#nota-{v["numero"]}-{nota["chave"]}',
                 acao='Ler resumo →',
             )
         )
     return chamadas
 
 
-def _edicoes(dados):
-    for v, arte in zip(dados['itens'], ARTES, strict=False):
-        v.update(arte=arte, pdf=f'{PDF_STF}{v["numero"]}.pdf')
-    return dados
+def _curadoria(dados, banco):
+    arquivo = semanas(dados)
+    pedido = request.args.get('semana')
+    semana = next((s for s in arquivo if s['inicio'] == pedido), None)
+    if pedido and not semana:
+        abort(404)
+    if not semana and arquivo:
+        semana = arquivo[0]
+    por_mes = {}
+    for s in arquivo:
+        por_mes.setdefault(s['mes'], []).append(s)
+    mes = request.args.get('mes') or next(iter(por_mes), None)
+    if mes and mes not in por_mes:
+        abort(404)
+    rotulos = {k: f'{MESES[int(k[5:]) - 1].capitalize()} de {k[:4]}' for k in por_mes}
+    selecao = por_mes.get(mes, [])
+    # A estante continua com três capas. A semana antiga só acrescenta seus volumes ao filtro.
+    catalogo = dados['itens'].copy()
+    if semana:
+        numeros = {n['numero'] for n in semana['destaques']}
+        catalogo.extend(v for v in dados.get('arquivo', []) if v['numero'] in numeros)
+    with conectar(banco, somente_leitura=True) as db:
+        artigos = {
+            r['slug'][4:]: dict(r)
+            for r in db.execute(
+                'SELECT slug,rotulo_completo AS rotulo FROM dispositivos '
+                "WHERE slug LIKE 'art-%' AND tipo_no='artigo'"
+            )
+        }
+    for i, v in enumerate(catalogo):
+        v['arte'] = ARTES[i % len(ARTES)]
+        v['pdf'] = f'{PDF_STF}{v["numero"]}.pdf'
+        v['fichas'] = agrupar(v['notas'])
+    return dict(
+        semana=semana,
+        arquivo=arquivo,
+        meses_edicao=rotulos,
+        mes_edicao=mes,
+        selecao=selecao,
+        catalogo=catalogo,
+        artigos=artigos,
+        areas=sorted({a for v in catalogo for n in v['notas'] for a in n['areas']}),
+    )
 
 
 def registrar_hoje(app, web):
@@ -153,9 +193,10 @@ def registrar_hoje(app, web):
     def resumo_hoje(numero):
         from .pdf import caderno
 
-        for volume in _edicoes(edicao()['informativos'])['itens']:
+        info = edicao()['informativos']
+        for volume in info['itens'] + info.get('arquivo', []):
             if volume['numero'] == numero:
-                r = make_response(caderno(volume))
+                r = make_response(caderno({**volume, 'pdf': f'{PDF_STF}{numero}.pdf'}))
                 r.mimetype = 'application/pdf'
                 r.headers['Content-Disposition'] = f'attachment; filename="Leituras-{numero}.pdf"'
                 return r
@@ -167,12 +208,13 @@ def registrar_hoje(app, web):
         mensal = request.path.endswith('/mensal')
         dia = hoje_brasilia()
         dados = edicao()
-        info = _edicoes(dados['informativos'])
+        info = dados['informativos']
+        curadoria = _curadoria(info, web.db_path())
         edicoes = info['itens']
         agenda = dados['sessoes']
         ativas, grupos = _agenda(agenda, dia)
         trecho, casos = do_acervo(web.db_path(), dia)
-        titulo = 'Seleção mensal' if mensal else 'Hoje na Constituição'
+        titulo = 'Retrospectiva mensal' if mensal else 'Hoje na Constituição'
         seo = web.seo_pagina_simples(
             request.path,
             titulo,
@@ -192,15 +234,13 @@ def registrar_hoje(app, web):
                 data_edicoes=_formatar_data_br(info.get('data')),
                 data_agenda=_formatar_data_br(agenda.get('data')),
                 parcial=agenda.get('parcial'),
-                areas=sorted({a for v in edicoes for n in v['notas'] for a in n['areas']}),
+                **curadoria,
                 meses=calendario(dia, ativas),
                 periodos=sorted({(s['inicio'], s['fim']) for s in ativas}),
                 grupos=grupos,
                 br=_formatar_data_br,
                 trecho=trecho,
                 casos=casos,
-                mes=MESES[dia.month - 1].capitalize(),
-                selecao=[(v, leitura(v['notas'], dia.replace(day=1))) for v in edicoes],
                 **seo,
             )
         )

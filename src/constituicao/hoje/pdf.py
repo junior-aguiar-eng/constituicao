@@ -8,6 +8,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
+from .semana import agrupar
+
 
 def caderno(volume):
     numero = volume['numero']
@@ -61,11 +63,9 @@ def caderno(volume):
         keepWithNext=True,
     )
     texto = ParagraphStyle('texto', fontName='Helvetica', fontSize=11, leading=16, allowOrphans=0)
-    grupos = {}
-    for nota in volume['notas']:
-        grupos.setdefault((nota['titulo'], nota['resumo']), []).append(nota['processo'])
     corpo = []
-    for (nome, resumo), processos in grupos.items():
+    for ficha in agrupar(volume['notas']):
+        nome, resumo, processos = ficha['titulo'], ficha['resumo'], ficha['processos']
         corpo.extend(
             [
                 Paragraph(escape(' · '.join(processos)), proc),

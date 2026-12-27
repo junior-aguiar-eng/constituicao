@@ -257,3 +257,96 @@
   .mini .troca { right: 1rem; bottom: 1rem; }
   .mini .troca button { margin-left: .15rem; }
 }
+
+/* A Semana Constitucional compartilha as fichas do índice Por tema. */
+.semana {
+  border-block: 1px solid var(--linha);
+  margin-block: var(--gap);
+  padding-block: 1.4rem .7rem;
+  scroll-margin-top: calc(var(--topo-h) + 1rem);
+}
+.mini .semana h2 { font-size: clamp(1.6rem, 3vw, 2rem); margin-bottom: .25rem; }
+.arquivo-semanas, .remissoes, .meses-retro {
+  display: flex;
+  align-items: center;
+  gap: .5rem .85rem;
+  flex-wrap: wrap;
+}
+.arquivo-semanas select { flex: 1 1 auto; min-height: 44px; }
+.mini .arquivo-semanas button {
+  font-size: var(--letra-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.selecao-semanal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  column-gap: var(--gap);
+  margin: 1.35rem 0 .8rem;
+  align-items: start;
+}
+.semana-chamada { min-width: 0; overflow-wrap: anywhere; }
+.semana-chamada:first-child { grid-row: 1 / span 4; }
+.semana-chamada:only-child { grid-column: 1 / -1; grid-row: auto; }
+.mini .chamada-ficha {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  gap: 1rem;
+  align-items: start;
+  text-decoration: none;
+  color: var(--texto);
+}
+.semana-chamada:first-child:not(:only-child) .chamada-ficha { grid-template-columns: 1fr; }
+.chamada-ficha img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--raio-2);
+}
+.semana-chamada:first-child img { aspect-ratio: 2.55; }
+.mini .chamada-ficha h3 {
+  font-size: var(--letra-5);
+  line-height: 1.23;
+  margin: .38rem 0 .6rem;
+  text-wrap: pretty;
+}
+.mini .semana-chamada:first-child h3 { font-size: clamp(1.35rem, 2.1vw, 1.7rem); }
+.chamada-ficha:is(:hover, :focus-visible) h3 { text-decoration: underline; text-underline-offset: .14em; }
+.acao-ficha { color: var(--verde-escuro); }
+.semana-chamada:nth-child(n+3) { border-top: 1px solid var(--linha); padding-top: 1rem; }
+.mini .treinar-semana { margin-bottom: .4rem; }
+.semana-chamada:not(:first-child) .treinar-semana { margin-left: calc(25% + 1rem); }
+.mini .treinar-semana p, .apoio-semana p {
+  max-width: 62ch;
+  margin-bottom: .5rem;
+  line-height: 1.55;
+  color: var(--suave);
+  font-size: var(--letra-2);
+}
+.mini .remissoes { font-size: var(--letra-2); margin-top: 1rem; }
+.mini .remissoes a { display: inline-block; line-height: 1.8; }
+.mini .assuntos .remissoes { margin-top: 0; }
+.fonte-nota { display: inline-block; margin: .8rem 0 1.2rem; }
+.apoio-semana { border-top: 1px solid var(--linha); padding-top: .4rem; }
+.apoio-semana summary { min-width: 11rem; }
+.meses-retro { margin-top: 1.3rem; }
+.meses-retro [aria-current] { color: var(--texto); text-decoration: none; }
+.mini .semana + .jornal .dep { border: 0; padding-top: 0; }
+@media (max-width: 820px) {
+  .selecao-semanal { grid-template-columns: 1fr; }
+  .semana-chamada + .semana-chamada { border-top: 1px solid var(--linha); padding-top: 1rem; }
+  .semana-chamada:first-child { grid-row: auto; }
+  .mini .semana-chamada:first-child .chamada-ficha { grid-template-columns: 1fr; }
+  .semana-chamada:first-child img { aspect-ratio: 2.2; }
+  .arquivo-semanas { width: 100%; }
+  .apoio-semana { padding-bottom: .7rem; }
+}
+@media (max-width: 540px) {
+  .mini .arquivo-semanas select { width: auto; max-width: 100%; }
+  .mini .chamada-ficha h3 { font-size: var(--letra-4); }
+  .mini .chamada-ficha { grid-template-columns: 1fr; gap: .7rem; }
+  .chamada-ficha img { aspect-ratio: 3.2; }
+  .semana-chamada:not(:first-child) .treinar-semana { margin-left: 0; }
+}

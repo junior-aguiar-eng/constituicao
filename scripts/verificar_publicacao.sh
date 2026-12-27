@@ -40,7 +40,10 @@ verificar /revisao 302 '/revisao/entrar'
 
 # Não direcionar tráfego se a revisão só exibir o estado sem dados.
 verificar /hoje/mensal 200 'class="jornal catalogo mensal"'
+grep -q 'Retrospectiva' "$corpo"
 verificar /hoje 200 'class="livro"'
+grep -q 'A Semana Constitucional' "$corpo"
+grep -q 'class="semana-chamada"' "$corpo"
 grep -q 'class="periodo"' "$corpo"
 pdf=$(grep -Eo '/hoje/[0-9]+[.]pdf' "$corpo" | sed -n '1p')
 test -n "$pdf"

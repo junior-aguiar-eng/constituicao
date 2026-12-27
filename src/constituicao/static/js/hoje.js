@@ -48,7 +48,7 @@
       mostrar(mais, total > 3);
       mais.textContent = expandir ? 'Mostrar menos' : 'Ver mais (' + (total - 3) + ')';
       mais.setAttribute('aria-expanded', String(expandir));
-      id('qt').textContent = total ? total + (total === 1 ? ' registro' : ' registros') : 'Nenhum resultado';
+      id('qt').textContent = total ? total + (total === 1 ? ' ficha' : ' fichas') : 'Nenhum resultado';
     }
     mostrar(document.querySelector('.filtros'), true);
     volume.onchange = area.onchange = () => filtrar();
@@ -61,7 +61,7 @@
       };
     });
     function abrirNota(hash) {
-      const nota = id(hash.slice(1));
+      const nota = id(hash.slice(1))?.closest('.assuntos details');
       if (!notas.includes(nota)) return;
       volume.value = nota.dataset.n;
       area.value = '';
@@ -71,9 +71,10 @@
       nota.scrollIntoView();
     }
     filtrar();
-    document.querySelectorAll('[data-chamada] a[href^="#nota-"]').forEach((a) => {
-      a.onclick = () => abrirNota(a.hash);
+    document.querySelectorAll('a[href^="#nota-"]').forEach((a) => {
+      a.onclick = () => { if (a.hash === location.hash) abrirNota(a.hash); };
     });
+    window.addEventListener('hashchange', () => abrirNota(location.hash));
     abrirNota(location.hash);
   }
 
