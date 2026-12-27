@@ -52,7 +52,7 @@
         <h1>{{ titulo_pagina }}</h1>
         <p class="editorial-sub">{{ subtitulo }}</p>
         {% if tipo_indice in ['sv', 'rg'] %}
-        <p class="indice-veja">Veja também: <a href="{{ url_for('pagina_julgados_historicos') }}">Julgados históricos do STF</a></p>
+        <p class="indice-veja">Veja também: <a href="{{ url_for('pagina_julgados_historicos') }}">Julgados históricos do STF</a> e <a href="{{ url_for('pagina_constituicoes') }}">Constituições do Brasil</a></p>
         {% endif %}
       </header>
 

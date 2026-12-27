@@ -600,6 +600,16 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Pendente:** revisar os textos das salas junto com os dos casos, no mesmo [documento](historicos/CONFERENCIA_HISTORICOS.md).
   Safari, iPhone e leitor de tela não foram testados.
 
+## Constituições do Brasil (27/12/2026)
+
+- **Branch:** `claude/project-thread-d0s8sj` sobre `main` `d1c6755` (PR #69 integrado). PR em rascunho, sem merge e sem deploy.
+- **`/constituicoes-do-brasil`:** uma cena por carta, contagem de 1969 com as duas leituras, filme de 1988 com a voz de
+  Ulysses Guimarães, comparador de dez temas e treino. Está na capa, nos índices de súmulas e de repercussão geral e no
+  sitemap. O menu não mudou.
+- **Decisão:** [ADR-0019](adr/0019-constituicoes-do-brasil.md). Sem mudança de schema ou slug e sem gasto de IA.
+- **Textos:** Boni aprovou o esboço em 26/12/2026. A lista está em [conferência](constituicoes/CONFERENCIA_CONSTITUICOES.md).
+- **Pendente:** Safari, iPhone e leitor de tela não foram testados.
+
 ## Próximo passo
 
 - **Julgados históricos:** revisar os textos, aprovar as ADRs 0017 e 0018 e corrigir na base a citação da ADPF 635 MC (traz 2022; o
