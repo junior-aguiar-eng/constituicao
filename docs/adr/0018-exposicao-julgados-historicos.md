@@ -12,7 +12,7 @@ escopo aprovado define uma identidade sóbria, feita para leitura longa do texto
 ## Decisão
 
 1. A página é uma exceção visual, com template e folha de estilo próprios (`historicos.html` e `css/historicos.css`). As
-   demais páginas seguem a ADR-0011 e não reutilizam essas cores, letras ou ilustrações.
+   demais páginas seguem a ADR-0011 e não reutilizam essas cores, letras ou ilustrações, salvo o cartão de entrada na capa.
 2. Os casos ficam em **salas** por período, em `historicos.json`. As salas cobrem a linha do tempo sem lacuna, e cada uma
    tem texto, caso em destaque e ilustração. A divisão é editorial e não periodiza oficialmente o Tribunal.
 3. Os fios da ADR-0017 aparecem ao público como **visitas guiadas**. O parâmetro continua `?fio=`.

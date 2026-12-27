@@ -593,6 +593,9 @@ permanece separada. Sem publicação, migração ou alteração de credenciais.
 - **Branch:** `claude/project-thread-0lhixo` sobre `main` `6039dd3` (PR #68 integrado). PR em rascunho, sem merge e sem deploy.
 - **`/julgados-historicos`:** seis salas por período, eixo central, ilustrações próprias, apresentação com um caso por
   tela, visitas guiadas (os fios) e busca. Endereços com `?fio=` e `#caso` continuam válidos.
+- **Acesso (PR seguinte ao #69):** item "Julgados históricos" no cabeçalho e cartão ilustrado na capa. "Súmulas
+  Vinculantes" virou "Súmulas" no menu, que passa a abrir pelo botão até 1240 px; no leitor, até 1500 px, a marca fica só
+  no ícone. O cabeçalho comporta mais um item curto.
 - **Decisão:** [ADR-0018](adr/0018-exposicao-julgados-historicos.md), proposta. Sem mudança de schema, slug ou texto dos casos.
 - **Pendente:** revisar os textos das salas junto com os dos casos, no mesmo [documento](historicos/CONFERENCIA_HISTORICOS.md).
   Safari, iPhone e leitor de tela não foram testados.
