@@ -13,6 +13,8 @@ from pathlib import Path
 
 from ..db import caminho_banco_padrao, conectar
 from . import ROTULOS_SITUACAO, carregar_essenciais, carregar_situacoes
+from .constituicoes import CAMINHO as CAMINHO_CONSTITUICOES
+from .constituicoes import carregar_constituicoes
 from .historicos import carregar_historicos
 from .redacoes import carregar_redacoes, texto_sem_rotulo
 
@@ -195,12 +197,68 @@ def gerar_documento_historicos() -> str:
     return '\n'.join(linhas)
 
 
+def gerar_documento_constituicoes() -> str:
+    """Textos da seção de constituições em ordem de leitura, para revisão."""
+    lista = carregar_constituicoes()
+    linhas = [
+        '# Conferência das constituições do Brasil',
+        '',
+        'Gerado por `python -m constituicao.editorial.conferir --constituicoes`. Para mudar um',
+        'texto, edite `src/constituicao/editorial/constituicoes.json` e gere de novo.',
+        '',
+        f'**Proposta em:** {lista["proposto_em"]}. **Responsável:** {lista["responsavel"]}. '
+        f'**Aprovação:** {lista["aprovado_em"] or "pendente"}. '
+        f'**Página:** `{CAMINHO_CONSTITUICOES}`.',
+        '',
+        '## Cartas',
+        '',
+    ]
+
+    def fontes(item: dict) -> str:
+        links = [f'[Planalto]({item["planalto"]})']
+        if 'camara' in item:
+            links.append(f'[Câmara]({item["camara"]})')
+        return ' · '.join(links)
+
+    for carta in lista['cartas']:
+        linhas += [f'### {carta["ano"]}: {carta["titulo"]}', '', f'{carta["origem"]}.', '']
+        linhas += [carta['texto'], '']
+        linhas += [f'- **{m["titulo"]}:** {m["texto"]}' for m in carta['marcas']]
+        linhas += [f'- **Atenção na prova:** {carta["prova"]}', f'- Fontes: {fontes(carta)}', '']
+    emenda = lista['emenda_1969']
+    linhas += ['### 1969: emenda ou nova Constituição?', '', emenda['texto'], '']
+    linhas += [
+        f'- **{x["conta"]}. {x["titulo"]}:** {x["texto"]} ([{x["fonte_rotulo"]}]({x["fonte"]}))'
+        for x in emenda['leituras']
+    ]
+    linhas += [f'- {emenda["prova"]}', f'- Fontes: {fontes(emenda)}', '', '## Comparação', '']
+    for tema in lista['temas']:
+        linhas += [f'### {tema["titulo"]}', '', '| Carta | Texto | Artigos |', '|---|---|---|']
+        linhas += [f'| {c["ano"]} | {c["texto"]} | {c["artigos"]} |' for c in tema['cartas']]
+        linhas.append('')
+    linhas += ['## Treino', '']
+    linhas += [f'- “{t["trecho"]}” **{t["resposta"]}.** {t["comentario"]}' for t in lista['treino']]
+    linhas += ['', '## Filme de 1988', '']
+    for n, cena in enumerate(lista['filme'], 1):
+        if 'fala' in cena:
+            fala = lista['falas'][cena['fala']]
+            texto = f'“{" ".join(x["texto"] for x in fala["legendas"])}” {fala["credito"]}.'
+        else:
+            texto = ' '.join(cena[c] for c in ('numero', 'titulo', 'texto') if c in cena)
+        linhas.append(f'{n}. {texto}')
+    return '\n'.join([*linhas, ''])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog='python -m constituicao.editorial.conferir')
     parser.add_argument('--db', default=None)
     parser.add_argument('--documento', default=None, help='Grava o documento de revisão.')
     parser.add_argument('--historicos', default=None, help='Grava só a revisão dos históricos.')
+    parser.add_argument('--constituicoes', default=None, help='Grava só a revisão das cartas.')
     args = parser.parse_args(argv)
+    if args.constituicoes:
+        Path(args.constituicoes).write_text(gerar_documento_constituicoes(), encoding='utf-8')
+        return 0
     if args.historicos:
         Path(args.historicos).write_text(gerar_documento_historicos(), encoding='utf-8')
         return 0

@@ -1,0 +1,218 @@
+{#- Constituições do Brasil (ADR-0019). Todo o conteúdo vem do servidor; constituicoes.js monta o
+   filme, troca a contagem de 1969 e deixa o comparador e o treino interativos. -#}
+{% set d = constituicoes %}
+{% macro fontes(item) %}<a href="{{ item.planalto }}">Planalto</a>{% if item.camara %} e <a href="{{ item.camara }}">Câmara dos Deputados</a>{% endif %}{% endmacro %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{ seo_titulo }}</title>
+  <meta name="description" content="{{ seo_descricao }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Constituição e o Supremo">
+  <meta property="og:title" content="{{ seo_titulo }}">
+  <meta property="og:description" content="{{ seo_descricao }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_titulo }}">
+  <meta name="twitter:description" content="{{ seo_descricao }}">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset_url('img/icon-192.png') }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset_url('img/apple-touch-icon.png') }}">
+  {% include '_estilos.html' %}
+  <link rel="stylesheet" href="{{ asset_url('css/constituicoes.css') }}">
+  <script src="{{ asset_url('js/conta_leitor.js') }}" defer></script>
+  <script src="{{ asset_url('js/constituicoes.js') }}" defer></script>
+  {% if analytics_script_src %}
+  <script defer src="{{ analytics_script_src }}"{% if analytics_domain %} data-domain="{{ analytics_domain }}"{% endif %}></script>
+  {% endif %}
+  {% for bloco_ld in seo_jsonld %}
+  <script type="application/ld+json">{{ bloco_ld | tojson }}</script>
+  {% endfor %}
+</head>
+<body class="cartas">
+  <a class="pular" href="#c{{ d.cartas[0].ano }}">Ir para as constituições</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="barra">
+        {% include '_marca.html' %}
+        {% include '_nav.html' %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <header class="ct-abre">
+      <div class="ct-in">
+        <h1>Constituições do Brasil</h1>
+        <div>
+          <p data-se-conta="7">Do Império à Constituição Cidadã, sete textos em pouco mais de dois séculos. São oito para quem conta a Emenda nº&nbsp;1, de 1969. Cada faixa mede o tempo até a carta seguinte, em anos arredondados; a de 1988 vai até hoje.</p>
+          <p data-se-conta="8" hidden>Do Império à Constituição Cidadã, oito textos em pouco mais de dois séculos, contando a Emenda nº&nbsp;1, de 1969. São sete para quem a trata como emenda. Cada faixa mede o tempo até a carta seguinte, em anos arredondados; a de 1988 vai até hoje.</p>
+          <div class="ct-acoes">
+            <a class="ct-botao cheio" href="#c1824">Começar em 1824</a>
+            <button type="button" class="ct-botao" data-filme hidden>Assistir a 1988</button>
+          </div>
+        </div>
+      </div>
+      <nav class="ct-faixa" id="ct-faixa" data-conta="7" aria-label="Constituições, em faixas proporcionais ao tempo até a seguinte">
+        {% for f in d.faixa %}
+        <a href="#c{{ f.ano }}" class="c{{ f.ano }}"{% for conta, n in f.duracoes.items() %} data-anos-{{ conta }}="{{ n }}"{% endfor %}{% if 7 not in f.duracoes %} hidden{% endif %}><b class="f{{ f.ano }}">{{ f.ano }}</b><span>{{ f.duracoes.get(7, f.duracoes[8]) }} anos</span></a>
+        {% endfor %}
+      </nav>
+    </header>
+
+    <nav class="ct-barra" id="ct-barra" aria-label="Seções">
+      <div>
+        {% for f in d.faixa %}
+        <a class="c{{ f.ano }}" href="#c{{ f.ano }}">{{ f.ano }}</a>
+        {% endfor %}
+        <a href="#comparar">Comparar</a>
+        <a href="#treino">Treinar</a>
+      </div>
+    </nav>
+
+    {% for c in d.cartas %}
+    <section class="ct-cena c{{ c.ano }}" id="c{{ c.ano }}" aria-labelledby="t{{ c.ano }}">
+      <div class="ct-quadro">
+        <img src="{{ asset_url('img/constituicoes/' ~ c.ano ~ '.svg') }}" width="1600" height="860" loading="lazy" alt="{{ c.descricao }}">
+        <p class="ct-ano f{{ c.ano }}">{{ c.ano }}</p>
+      </div>
+      <div class="ct-in ct-texto">
+        <div>
+          <h2 id="t{{ c.ano }}">{{ c.titulo }}</h2>
+          <p class="ct-origem">{{ c.origem }}</p>
+          <p>{{ c.texto }}</p>
+        </div>
+        <dl>
+          {% for m in c.marcas %}
+          <div><dt>{{ m.titulo }}</dt><dd>{{ m.texto }}</dd></div>
+          {% endfor %}
+        </dl>
+        <div class="ct-prova">
+          <h3>Atenção na prova</h3>
+          <div>
+            <p>{{ c.prova }}</p>
+            <p class="ct-nota">Texto completo: {{ fontes(c) }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endfor %}
+
+    <section class="ct-duvida c1969" id="c1969" aria-labelledby="t1969">
+      <div class="ct-in">
+        <h2 id="t1969">1969: emenda ou nova Constituição?</h2>
+        <p>{{ d.emenda_1969.texto }}</p>
+        <div class="ct-lados">
+          {% for x in d.emenda_1969.leituras %}
+          <div>
+            <button type="button" data-conta="{{ x.conta }}" aria-pressed="{{ 'true' if x.conta == 7 else 'false' }}"><b>{{ x.conta }}</b><strong>{{ x.titulo }}</strong>{{ x.texto }}</button>
+            <p class="ct-nota">Fonte da contagem: <a href="{{ x.fonte }}">{{ x.fonte_rotulo }}</a></p>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="ct-nota">{{ d.emenda_1969.prova }} Texto da EC 1/1969: {{ fontes(d.emenda_1969) }}</p>
+      </div>
+    </section>
+
+    <section class="ct-aurora" id="c1988" aria-labelledby="t1988">
+      <img src="{{ asset_url('img/constituicoes/1988.svg') }}" width="1600" height="860" loading="lazy" alt="Multidão diante do Congresso Nacional ao amanhecer">
+      <div class="ct-in">
+        <h2 id="t1988">A Constituição Cidadã</h2>
+        <p>Em 5 de outubro de 1988, uma Assembleia eleita entregou ao país a Constituição que o rege até hoje. Esta sala conta como ela chegou.</p>
+        <div class="ct-acoes">
+          <button type="button" class="ct-botao cheio" data-filme hidden>Assistir ao filme, com som</button>
+          <a class="ct-botao" href="{{ url_for('ver_titulo', slug='preambulo') }}">Ler a Constituição</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="ct-voz" id="voz" aria-labelledby="t-voz">
+      <div class="ct-in">
+        <h2 id="t-voz">A voz da promulgação</h2>
+        <p>Trechos da gravação original da sessão de 5 de outubro de 1988, na voz de Ulysses Guimarães. A transcrição segue o Diário e a revisão da Câmara.</p>
+        <div class="ct-falas">
+          {% for chave, fala in d.falas.items() %}
+          <figure>
+            <blockquote>“{{ fala.legendas | map(attribute='texto') | join(' ') }}”</blockquote>
+            <audio controls preload="none" data-fala="{{ chave }}" src="{{ asset_url('audio/constituicoes/' ~ chave ~ '.mp3') }}" aria-label="Ouvir: {{ fala.legendas[0].texto }}"></audio>
+          </figure>
+          {% endfor %}
+        </div>
+        <p class="ct-nota">Áudio: <a href="https://arquivohistorico.camara.leg.br/index.php/br-dfcd-ac1988-xiv-as-p-1088-341">Arquivo da Câmara dos Deputados</a>, sob a licença <a href="https://www2.camara.leg.br/a-camara/documentos-e-pesquisa/arquivo/acervo-por-tipo/audios">Creative Commons BY</a>. Trechos recortados, com redução de ruído e ajuste de volume.</p>
+      </div>
+    </section>
+
+    <section class="ct-comparar" id="comparar" aria-labelledby="t-comparar">
+      <div class="ct-in">
+        <h2 id="t-comparar">Um tema, todas as cartas</h2>
+        <p>Escolha um assunto e veja como cada texto o tratou. Os artigos citados são da redação original, salvo indicação.</p>
+        <div class="ct-temas" id="ct-temas" hidden>
+          {% for tema in d.temas %}
+          <button type="button" aria-controls="tema-{{ loop.index }}" aria-pressed="false">{{ tema.titulo }}</button>
+          {% endfor %}
+        </div>
+        {% for tema in d.temas %}
+        <div class="ct-tema" id="tema-{{ loop.index }}">
+          <h3>{{ tema.titulo }}</h3>
+          <ol>
+            {% for c in tema.cartas %}
+            <li class="c{{ c.ano }}"><b class="f{{ c.ano }}">{{ c.ano }}</b><p>{{ c.texto }}<small>{{ c.artigos }}</small></p></li>
+            {% endfor %}
+          </ol>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="ct-treino" id="treino" aria-labelledby="t-treino">
+      <div class="ct-in">
+        <h2 id="t-treino">De qual carta é este texto?</h2>
+        {% for t in d.treino %}
+        <div class="ct-questao" data-resposta="{{ t.resposta }}">
+          <blockquote>“{{ t.trecho }}”</blockquote>
+          <p class="ct-nota">{{ t.pergunta or 'Escolha a carta que traz este texto.' }}</p>
+          <div class="ct-opcoes">
+            {% for ano in t.opcoes %}
+            <button type="button" class="f{{ ano }}" value="{{ ano }}" disabled>{{ ano }}</button>
+            {% endfor %}
+          </div>
+          <details><summary>Ver a resposta</summary><p>{{ t.resposta }}. <span>{{ t.comentario }}</span></p></details>
+        </div>
+        {% endfor %}
+        <p id="ct-resultado" role="status"></p>
+        <button type="button" class="ct-botao cheio" id="ct-proximo" hidden>Próximo trecho</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ct-rodape">
+    <p>Artigos conferidos em {{ d.conferido_em }} nos textos publicados pelo Planalto e pela Câmara dos Deputados; a Carta de 1937, só no Planalto. Trechos com ortografia atualizada. Citações de Ulysses Guimarães: Diário da Assembleia Nacional Constituinte, 5/10/1988, e revisão da Câmara. Ilustrações e trilha do filme próprias.</p>
+    <p><a href="{{ url_for('pagina_julgados_historicos') }}">Julgados históricos do STF</a> · <a href="{{ url_for('ver_titulo', slug='titulo-1') }}">Constituição de 1988, por título</a></p>
+  </footer>
+
+  <dialog class="ct-filme" id="ct-filme" aria-label="Filme: a Constituição Cidadã" data-leitura="{{ url_for('ver_titulo', slug='preambulo') }}">
+    {% include '_constituicoes_ceu.html' %}
+    <div class="ct-legenda" id="ct-legenda" tabindex="-1" aria-live="polite"></div>
+    <div class="ct-pe">
+      <i id="ct-andou"></i>
+      <button type="button" class="ct-botao" id="ct-volta">Anterior</button>
+      <button type="button" class="ct-botao" id="ct-pausa">Pausar</button>
+      <button type="button" class="ct-botao" id="ct-vai">Próxima</button>
+      <span id="ct-conta"></span>
+      <button type="button" class="ct-botao" id="ct-som" aria-pressed="false">Ligar som</button>
+      <button type="button" class="ct-botao" id="ct-sai">Fechar</button>
+    </div>
+  </dialog>
+  <script type="application/json" id="ct-dados">{{ {'filme': d.filme, 'falas': d.falas} | tojson }}</script>
+</body>
+</html>

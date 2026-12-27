@@ -25,6 +25,7 @@ from .busca import (
     listar_temas_repercussao_geral,
     numero_sumula_consultado,
 )
+from .constituicoes import listar_constituicoes
 from .estrutura import (
     _calcular_sumario_secao,
     ids_do_artigo,
@@ -78,6 +79,7 @@ __all__ = [
     'fios_do_dispositivo',
     'ids_do_artigo',
     'listar_atualizacoes_editoriais',
+    'listar_constituicoes',
     'listar_dispositivos_destaque',
     'listar_historicos',
     'listar_novidades_por_dispositivos',

@@ -19,6 +19,7 @@ from flask import (
 from .. import SCHEMA_VERSION
 from ..consultas import (
     listar_atualizacoes_editoriais,
+    listar_constituicoes,
     listar_dispositivos_destaque,
     listar_historicos,
     listar_secoes,
@@ -123,6 +124,7 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
             ('/sumulas-vinculantes', '0.9'),
             ('/repercussao-geral', '0.9'),
             ('/julgados-historicos', '0.9'),
+            ('/constituicoes-do-brasil', '0.9'),
             ('/atualizacoes', '0.8'),
             ('/planos', '0.8'),
             ('/sobre', '0.6'),
@@ -243,6 +245,18 @@ def registrar_rotas_publicas(app: Flask, web: ContextoWeb) -> None:
                 historicos=dados,
                 **seo,
             )
+        )
+
+    @app.get('/constituicoes-do-brasil')
+    def pagina_constituicoes() -> Response:
+        seo = web.seo_pagina_simples(
+            '/constituicoes-do-brasil',
+            'Constituições do Brasil, de 1824 a 1988',
+            'As constituições brasileiras do Império à Constituição Cidadã: origem, o que mudou, '
+            'comparação por tema, treino e a voz de Ulysses Guimarães na promulgação de 1988.',
+        )
+        return make_response(
+            render_template('constituicoes.html', constituicoes=listar_constituicoes(), **seo)
         )
 
     @app.get('/atualizacoes')

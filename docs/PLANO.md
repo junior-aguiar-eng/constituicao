@@ -226,3 +226,10 @@ Critérios e limites na [ADR-0017](adr/0017-julgados-historicos.md); apresentaç
 [ADR-0018](adr/0018-exposicao-julgados-historicos.md), autorizada em 27/12/2026.
 
 **Critério de saída.** Textos aprovados por pessoa, vínculos conferidos com a base e página testada em 1440, 768 e 360 px.
+
+## Constituições do Brasil
+
+Página pública com as cartas de 1824 a 1988, comparador, treino e filme da promulgação, autorizada em 26/12/2026.
+Critérios e limites na [ADR-0019](adr/0019-constituicoes-do-brasil.md).
+
+**Critério de saída.** Artigos conferidos em fonte oficial, licença do áudio registrada e página testada em 1440, 768 e 360 px.
